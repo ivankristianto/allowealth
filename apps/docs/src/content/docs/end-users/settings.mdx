@@ -1,0 +1,94 @@
+---
+title: Settings
+description: Every settings page, what it is for and who can change it.
+sidebar:
+  label: Settings
+audience:
+  - user
+---
+
+import Screen from '../../../components/Screen.astro';
+
+Open **Settings** from the menu, or **More → Settings** on a phone. Each row opens its own page, and the arrow at the top brings you back.
+
+<Screen
+  name="settings"
+  alt="Settings on a phone. The You group has Profile, Sign-in and security, Apps and API access, Security activity and Offline copy. The Workspace group starts below it."
+  caption="Settings on a phone, with demo data."
+/>
+
+## You
+
+These are yours alone.
+
+| Page                                                              | What you do there                                                  |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [Profile](/end-users/profile-security/#profile)                   | Name, email, phone and theme                                       |
+| [Sign-in & security](/end-users/profile-security/#security)       | Two-step verification, passkeys, password, Google and your devices |
+| [Apps & API access](/end-users/connect-an-ai-agent/)              | Connect an AI assistant, or make an app password for a script      |
+| [Security activity](/end-users/profile-security/#security-events) | See sign-ins, changes and what each app did                        |
+| [Offline copy](/end-users/on-your-phone/#save-an-offline-copy)    | Save a copy on your phone to read without internet                 |
+
+## Workspace
+
+Everyone in the workspace shares these.
+
+| Page                              | What you do there                                   |
+| --------------------------------- | --------------------------------------------------- |
+| [Workspace](#workspace-page)      | Name, currencies, week start, timezone and decimals |
+| [Members](#members)               | Invite people and remove them                       |
+| [FIRE plan](#fire-plan)           | The numbers behind the FIRE report                  |
+| [Exchange rates](#exchange-rates) | One rate a month between your two currencies        |
+| [Sinking funds](#sinking-funds)   | Cash you set aside for costs you can see coming     |
+| [Data](#data)                     | Import and export transactions                      |
+
+**Notifications** is marked as planned. It does nothing yet.
+
+## Workspace page
+
+- **Name:** only an admin can change it.
+- **Currencies:** choose both before you add anything. They are locked once you have an account, a budget or a transaction.
+- **Week starts on:** Monday or Sunday. Your choice is saved, but pages do not use it yet.
+- **Timezone:** decides which day is today for new transactions, due bills and reports.
+
+Press **Save Changes** when you are done.
+
+### Decimals
+
+**Hide decimals** rounds the amounts you see to whole units, for one currency at a time. Stored amounts, totals, exports and edit forms keep every digit. A total is added up first and rounded after, so it can differ by one from the rounded rows above it.
+
+## Members
+
+Everyone here sees all the money in this workspace. An **Admin** can also invite people, remove them and change the workspace name.
+
+To invite someone, press **Invite Member**, enter their email and choose a role. The link works for 7 days. Until they use it, you can cancel it here.
+
+Invitations go out by email. If the server has no email set up, nobody receives the link. See [Email](/self-host/#email).
+
+There is no button to change someone's role. To remove a person, press the bin beside their name. They lose access at once, and their transactions stay.
+
+## FIRE Plan
+
+These numbers feed the [FIRE report](/end-users/reports/#fire-report):
+
+- **Birth year** and **target FIRE age** (45 to 60). Without a birth year, the simulator counts years instead of ages.
+- **Real return:** the yearly return after inflation, from 4 to 8 percent.
+- **Withdrawal rate** and a **cautious rate** no higher than it. A rate of 4% means a target of 25 times your yearly spending.
+- **Emergency fund, months:** how many months of spending you keep as cash. Cash above it counts as excess.
+- **Default rate:** used for your second currency when no monthly rate is stored.
+
+## Exchange Rates
+
+Keep one rate a month between your two currencies. Type it in, or import a CSV file and check the rows before you save. A month that already has a rate is replaced.
+
+Reports use each month's own rate. If a month has none, they use the closest earlier one, then the closest later one, then the default rate from the FIRE plan.
+
+## Sinking Funds
+
+Set money aside for a cost you can see coming, such as school fees. Each active fund reserves its monthly amount from your cash, up to its target. Spending in a linked category uses the reserve. A paused fund reserves nothing. The FIRE report shows what is left as **Safe-to-Spend**.
+
+## Data
+
+**Import transactions** reads a CSV file. **Export transactions** downloads one. Both are explained in [Transactions](/end-users/transactions/#importing-transactions).
+
+Backup and restore, clearing history and a factory reset are marked as planned. If you run your own server, see [Backup](/self-host/#backup).

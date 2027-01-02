@@ -1,0 +1,282 @@
+/**
+ * Rate Limiting Module
+ *
+ * Implements sliding window rate limiting for API endpoints.
+ * Uses in-memory storage for development, can be extended to Redis for production.
+ *
+ * Features:
+ * - Sliding window algorithm for accurate rate limiting
+ * - Per-key tracking with configurable limits
+ * - Standard rate limit headers (X-RateLimit-*)
+ * - Automatic cleanup of expired entries
+ *
+ * @see https://zuplo.com/learning-center/10-best-practices-for-api-rate-limiting-in-2025
+ */
+import { noteRefusal } from '@/lib/events';
+
+/**
+ * Rate limit configuration for an endpoint
+ */
+export interface RateLimitConfig {
+  maxRequests: number;
+  windowMs: number;
+  /** Custom message for rate limit exceeded */
+  message?: string;
+}
+
+export interface RateLimitResult {
+  allowed: boolean;
+  remaining: number;
+  /** Maximum requests allowed */
+  limit: number;
+  /** Unix timestamp when the rate limit resets */
+  resetTime: number;
+  /** Time until reset in seconds */
+  retryAfter: number;
+}
+
+/**
+ * Maximum number of entries in the rate limit store
+ * Prevents memory exhaustion attacks
+ */
+const MAX_STORE_ENTRIES = 100000;
+
+const rateLimitStore = new Map<string, number[]>();
+
+let cleanupIntervalId: ReturnType<typeof setInterval> | null = null;
+
+/**
+ * Start automatic cleanup of expired entries
+ * @param intervalMs - How often to run cleanup (default: 60 seconds)
+ */
+export function startCleanup(intervalMs = 60000): void {
+  if (cleanupIntervalId) return;
+
+  cleanupIntervalId = setInterval(() => {
+    const now = Date.now();
+    for (const [key, timestamps] of rateLimitStore.entries()) {
+      // Remove timestamps older than the longest possible window (1 hour)
+      const maxWindow = 60 * 60 * 1000;
+      const validTimestamps = timestamps.filter((ts) => now - ts < maxWindow);
+
+      if (validTimestamps.length === 0) {
+        rateLimitStore.delete(key);
+      } else if (validTimestamps.length !== timestamps.length) {
+        rateLimitStore.set(key, validTimestamps);
+      }
+    }
+  }, intervalMs);
+}
+
+export function stopCleanup(): void {
+  if (cleanupIntervalId) {
+    clearInterval(cleanupIntervalId);
+    cleanupIntervalId = null;
+  }
+}
+
+export function clearRateLimitStore(): void {
+  rateLimitStore.clear();
+}
+
+/**
+ * Check rate limit using a custom key (e.g., email address)
+ *
+ * @param key - Custom rate limit key (e.g., "resend:user@example.com")
+ * @param config - Rate limit configuration
+ * @returns Rate limit result
+ */
+export function checkRateLimitByKey(key: string, config: RateLimitConfig): RateLimitResult {
+  const { maxRequests, windowMs } = config;
+  const now = Date.now();
+
+  if (rateLimitStore.size >= MAX_STORE_ENTRIES && !rateLimitStore.has(key)) {
+    const oldestKey = rateLimitStore.keys().next().value;
+    if (oldestKey) {
+      rateLimitStore.delete(oldestKey);
+    }
+  }
+
+  const timestamps = rateLimitStore.get(key) || [];
+  const windowStart = now - windowMs;
+  const validTimestamps = timestamps.filter((ts) => ts > windowStart);
+
+  const oldestTimestamp = validTimestamps[0] || now;
+  const resetTime = Math.floor((oldestTimestamp + windowMs) / 1000);
+  const retryAfter = Math.max(0, Math.ceil((oldestTimestamp + windowMs - now) / 1000));
+
+  if (validTimestamps.length < maxRequests) {
+    validTimestamps.push(now);
+    rateLimitStore.set(key, validTimestamps);
+
+    return {
+      allowed: true,
+      remaining: maxRequests - validTimestamps.length,
+      limit: maxRequests,
+      resetTime,
+      retryAfter: 0,
+    };
+  }
+
+  return {
+    allowed: false,
+    remaining: 0,
+    limit: maxRequests,
+    resetTime,
+    retryAfter,
+  };
+}
+
+/**
+ * Apply rate limit headers to a response
+ *
+ * @param response - The response to add headers to
+ * @param result - Rate limit check result
+ * @returns New response with rate limit headers
+ */
+export function applyRateLimitHeaders(response: Response, result: RateLimitResult): Response {
+  const headers = new Headers(response.headers);
+
+  headers.set('X-RateLimit-Limit', result.limit.toString());
+  headers.set('X-RateLimit-Remaining', result.remaining.toString());
+  headers.set('X-RateLimit-Reset', result.resetTime.toString());
+
+  if (!result.allowed) {
+    headers.set('Retry-After', result.retryAfter.toString());
+  }
+
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
+/**
+ * Create a rate limit exceeded response
+ *
+ * @param result - Rate limit check result
+ * @param message - Optional custom message
+ * @returns 429 Too Many Requests response with headers
+ */
+export function createRateLimitResponse(
+  result: RateLimitResult,
+  message = 'Too many requests. Please try again later.'
+): Response {
+  noteRefusal('RATE_LIMIT_EXCEEDED');
+  const response = new Response(
+    JSON.stringify({
+      success: false,
+      error: {
+        message,
+        code: 'RATE_LIMIT_EXCEEDED',
+        retryAfter: result.retryAfter,
+      },
+    }),
+    {
+      status: 429,
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    }
+  );
+
+  return applyRateLimitHeaders(response, result);
+}
+
+export const RATE_LIMIT_PRESETS = {
+  /**
+   * Strict rate limit for authentication endpoints
+   * 5 requests per 15 minutes per IP
+   */
+  auth: {
+    maxRequests: 5,
+    windowMs: 15 * 60 * 1000,
+    message: 'Too many authentication attempts. Please try again in 15 minutes.',
+  } satisfies RateLimitConfig,
+
+  /**
+   * Moderate rate limit for login specifically
+   * 10 requests per 15 minutes per IP
+   */
+  login: {
+    maxRequests: 10,
+    windowMs: 15 * 60 * 1000,
+    message: 'Too many login attempts. Please try again later.',
+  } satisfies RateLimitConfig,
+
+  /**
+   * Strict rate limit for password reset
+   * 3 requests per hour per IP
+   */
+  passwordReset: {
+    maxRequests: 3,
+    windowMs: 60 * 60 * 1000,
+    message: 'Too many password reset requests. Please try again in an hour.',
+  } satisfies RateLimitConfig,
+
+  /**
+   * Moderate rate limit for signup
+   * 5 requests per hour per IP
+   */
+  signup: {
+    maxRequests: 5,
+    windowMs: 60 * 60 * 1000,
+    message: 'Too many signup attempts. Please try again later.',
+  } satisfies RateLimitConfig,
+
+  /**
+   * Rate limit for resending email change verification
+   * 3 requests per hour per user
+   */
+  resendEmailChange: {
+    maxRequests: 3,
+    windowMs: 60 * 60 * 1000,
+    message: 'Too many resend requests. Please try again later.',
+  } satisfies RateLimitConfig,
+
+  /**
+   * Rate limit for changing the password from settings.
+   * 5 requests per 15 minutes per authenticated user.
+   */
+  passwordChange: {
+    maxRequests: 5,
+    windowMs: 15 * 60 * 1000,
+    message: 'Too many password change attempts. Please try again in 15 minutes.',
+  } satisfies RateLimitConfig,
+
+  /**
+   * Rate limit for requesting an email change.
+   * 5 requests per hour per authenticated user.
+   */
+  emailChange: {
+    maxRequests: 5,
+    windowMs: 60 * 60 * 1000,
+    message: 'Too many email change requests. Please try again later.',
+  } satisfies RateLimitConfig,
+
+  /**
+   * Rate limit for session revocation actions.
+   * 5 requests per minute per authenticated user.
+   */
+  sessionRevocation: {
+    maxRequests: 5,
+    windowMs: 60 * 1000,
+    message: 'Too many session revocation requests. Please try again in a minute.',
+  } satisfies RateLimitConfig,
+
+  /**
+   * Standard API rate limit
+   * 100 requests per minute per IP
+   */
+  api: {
+    maxRequests: 100,
+    windowMs: 60 * 1000,
+    message: 'Rate limit exceeded. Please slow down.',
+  } satisfies RateLimitConfig,
+} as const;
+
+// Start cleanup on module load (for long-running servers)
+if (typeof globalThis !== 'undefined' && import.meta.env?.MODE !== 'test') {
+  startCleanup();
+}

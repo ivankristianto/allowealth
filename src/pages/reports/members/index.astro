@@ -1,0 +1,80 @@
+---
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import { resolveReportView } from '@/lib/reporting/report-view';
+import { buildReportUrl } from '@/lib/reporting/report-state';
+import ReportUpdateStatus from '@/components/partials/ReportUpdateStatus.astro';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import ReportSelector from '@/components/molecules/ReportSelector.astro';
+import CategoryDrillDownModal from '@/components/organisms/CategoryDrillDownModal.astro';
+import { workspaceMetaService } from '@/services';
+import { loadMemberReport } from '@/lib/reporting/member-report';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import MemberReportPartial from '@/components/partials/MemberReportPartial.astro';
+
+const currentPath = '/reports/members';
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) {
+  return Astro.redirect('/login');
+}
+
+const workspaceCurrencyConfig = await workspaceMetaService.getWorkspaceCurrencies(user.workspaceId);
+const workspaceCurrencies = [
+  workspaceCurrencyConfig.primary,
+  ...(workspaceCurrencyConfig.secondary ? [workspaceCurrencyConfig.secondary] : []),
+];
+const {
+  range,
+  period: defaultPeriod,
+  currency,
+  monthlyPeriods,
+  yearlyPeriods,
+  periodUnavailable,
+} = resolveReportView(
+  Astro.url,
+  await workspaceMetaService.getTimezone(user.workspaceId),
+  workspaceCurrencies,
+  Astro.cookies.get('activeCurrency')?.value
+);
+const urlUserId = Astro.url.searchParams.get('user_id') || '';
+
+const memberState = { range, period: defaultPeriod, currency };
+const data = await loadMemberReport(user.workspaceId, memberState, urlUserId || undefined);
+if (!data) return Astro.redirect(buildReportUrl(currentPath, memberState));
+const backLink = data.member
+  ? { href: buildReportUrl(currentPath, memberState), label: 'Member spending' }
+  : { href: buildReportUrl('/reports/expenses', memberState), label: 'Expense report' };
+---
+
+<ProtectedLayout
+  title={data.member?.name ?? 'Member spending'}
+  currentPath={currentPath}
+  backLink={backLink}
+>
+  <div slot="header">
+    <ReportSelector
+      selectedRange={range}
+      selectedPeriod={defaultPeriod}
+      monthlyPeriods={monthlyPeriods}
+      yearlyPeriods={yearlyPeriods}
+    />
+  </div>
+  <div
+    class="space-y-4 pb-10"
+    data-report-page="members"
+    data-current-range={range}
+    data-current-period={defaultPeriod}
+    data-current-currency={currency}
+    data-current-user-id={urlUserId}
+  >
+    <ReportUpdateStatus periodUnavailable={periodUnavailable} />
+    <IslandRegion name="members" class="inert:opacity-50">
+      <MemberReportPartial data={data} currency={currency} range={range} period={defaultPeriod} />
+    </IslandRegion>
+  </div>
+  {data.member && <CategoryDrillDownModal id="member-category-drilldown-modal" />}
+</ProtectedLayout>
+
+<script>
+  import '@/components/organisms/MemberReportsPage.client';
+</script>

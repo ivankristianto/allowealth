@@ -1,0 +1,112 @@
+---
+/**
+ * Native timezone select, enhanced into a searchable combobox (WAI-ARIA APG pattern).
+ * Without JavaScript the select works on its own and submits the same `name`.
+ */
+import { ChevronDown } from '@lucide/astro';
+import { getTimeZoneOptions } from '@/lib/utils/date';
+import { buildTimeZoneChoices } from '@/lib/utils/timezone-search';
+
+export interface Props {
+  id: string;
+  name: string;
+  value: string;
+  describedBy?: string;
+  /** Classes for the native select, so it matches the form it sits in */
+  selectClass?: string;
+  /** Extra attributes for the native select, such as data hooks a page script reads */
+  selectAttrs?: Record<string, string>;
+  /** Classes for the search field that replaces the select once enhanced */
+  inputClass?: string;
+}
+
+const {
+  id,
+  name,
+  value,
+  describedBy,
+  selectClass = '',
+  selectAttrs = {},
+  inputClass = 'input min-h-11 w-full rounded-lg border border-edge pr-12',
+} = Astro.props;
+
+// Offsets are computed per request, so a label is right on the day a zone changes offset
+const choices = buildTimeZoneChoices(getTimeZoneOptions(value));
+const current = choices.find((choice) => choice.value === value);
+const listboxId = `${id}-listbox`;
+---
+
+<div class="relative min-w-0 scroll-mt-24" data-timezone-picker>
+  <select
+    id={id}
+    name={name}
+    class={selectClass}
+    aria-describedby={describedBy}
+    data-timezone-select
+    {...selectAttrs}
+  >
+    {choices.map((choice) => (
+      <option value={choice.value} selected={choice.value === value}>
+        {choice.label}
+      </option>
+    ))}
+  </select>
+
+  <div class="relative" hidden data-timezone-field>
+    <input
+      id={`${id}-search`}
+      type="text"
+      role="combobox"
+      class={inputClass}
+      value={current?.label ?? value}
+      placeholder="Search city, region or offset…"
+      aria-autocomplete="list"
+      aria-expanded="false"
+      aria-controls={listboxId}
+      aria-describedby={describedBy}
+      autocomplete="off"
+      autocapitalize="none"
+      spellcheck="false"
+      enterkeyhint="done"
+      data-timezone-input
+    />
+    <button
+      type="button"
+      tabindex="-1"
+      class="absolute inset-y-0 right-0 flex min-w-11 touch-manipulation items-center justify-center rounded-lg text-ink-muted hover:text-ink"
+      aria-label="Show timezones"
+      aria-controls={listboxId}
+      aria-expanded="false"
+      data-timezone-toggle
+    >
+      <ChevronDown size={18} class="stroke-current" aria-hidden="true" />
+    </button>
+  </div>
+
+  <div
+    class="absolute inset-x-0 top-full z-30 mt-2 rounded-lg border border-edge bg-surface p-1 shadow-lg data-[placement=top]:top-auto data-[placement=top]:bottom-full data-[placement=top]:mt-0 data-[placement=top]:mb-2"
+    hidden
+    data-timezone-popup
+  >
+    {/* Options are built in the browser from the select above, so the page carries the list once */}
+    <div
+      id={listboxId}
+      role="listbox"
+      aria-label="Timezones"
+      translate="no"
+      class="max-h-80 overflow-y-auto overscroll-contain"
+      data-timezone-listbox
+    ></div>
+    <p class="px-3 py-3 text-sm text-ink-muted" hidden data-timezone-empty>
+      No timezone matches
+    </p>
+  </div>
+  <p class="sr-only" role="status" aria-live="polite" data-timezone-status></p>
+</div>
+
+<script>
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+  import { initTimezonePickers } from './TimezonePicker.client';
+
+  onPageReady(initTimezonePickers);
+</script>

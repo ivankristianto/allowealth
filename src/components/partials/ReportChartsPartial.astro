@@ -1,0 +1,102 @@
+---
+/**
+ * Report Charts Partial
+ *
+ * Server-rendered partial for report charts (Expense Breakdown + Income vs. Expenses).
+ * Used for both SSR and HTML fragment responses (?_render=html).
+ *
+ * @param {Array} expenseByCategory - Expense breakdown by category
+ * @param {Array} trendData - Income vs expenses trend data
+ * @param {string} chartSubtitle - Subtitle for charts (e.g., "EXPENSE MIX", "2023 FLOW")
+ */
+
+import ResourceAllocationChart from '@/components/organisms/ResourceAllocationChart.astro';
+import FinancialVelocityChart from '@/components/organisms/FinancialVelocityChart.astro';
+import RecurringVsOneTimeChart from '@/components/organisms/RecurringVsOneTimeChart.astro';
+import type { Currency } from '@/lib/constants/currency';
+
+export interface ExpenseCategory {
+  name: string;
+  value: number;
+}
+
+export interface TrendData {
+  name: string;
+  income: number;
+  expenses: number;
+}
+
+export interface Props {
+  compact?: boolean;
+  expenseByCategory: ExpenseCategory[];
+  trendData: TrendData[];
+  currency: Currency;
+  resourceAllocationSubtitle?: string;
+  financialVelocitySubtitle?: string;
+  recurringBreakdown?: {
+    recurringTotal: number;
+    oneTimeTotal: number;
+  };
+  /** Hide Income vs Expenses chart and promote Recurring vs One-Time into its slot */
+  hideFinancialVelocity?: boolean;
+}
+
+const {
+  compact = false,
+  expenseByCategory,
+  trendData,
+  currency,
+  resourceAllocationSubtitle = 'EXPENSE MIX',
+  financialVelocitySubtitle = 'LAST 3 MONTHS',
+  recurringBreakdown,
+  hideFinancialVelocity = false,
+} = Astro.props;
+---
+
+<!-- Charts Grid -->
+<div class="@container" data-report-charts>
+  <div
+    class:list={[
+      'grid grid-cols-1 @3xl:grid-cols-2',
+      compact ? 'gap-3 sm:gap-4' : 'gap-6 @2xl:gap-8',
+      hideFinancialVelocity && !recurringBreakdown && '@3xl:grid-cols-1!',
+    ]}
+  >
+    <!-- Expense Breakdown Chart -->
+    <ResourceAllocationChart
+      compact={compact}
+      data={expenseByCategory}
+      subtitle={resourceAllocationSubtitle}
+    />
+
+    {hideFinancialVelocity ? (
+      recurringBreakdown && (
+        <RecurringVsOneTimeChart
+          compact={compact}
+          recurringTotal={recurringBreakdown.recurringTotal}
+          oneTimeTotal={recurringBreakdown.oneTimeTotal}
+          currency={currency}
+          subtitle={compact ? resourceAllocationSubtitle : 'RECURRING SPLIT'}
+        />
+      )
+    ) : (
+      <>
+        <FinancialVelocityChart
+          data={trendData}
+          currency={currency}
+          subtitle={financialVelocitySubtitle}
+        />
+        {recurringBreakdown && (
+          <RecurringVsOneTimeChart
+            compact={compact}
+            recurringTotal={recurringBreakdown.recurringTotal}
+            oneTimeTotal={recurringBreakdown.oneTimeTotal}
+            currency={currency}
+            subtitle={compact ? resourceAllocationSubtitle : 'RECURRING SPLIT'}
+            className="@3xl:col-span-2"
+          />
+        )}
+      </>
+    )}
+  </div>
+</div>

@@ -1,0 +1,26 @@
+---
+import AuthLayout from '@/layouts/AuthLayout.astro';
+import { ArrowLeft } from '@lucide/astro';
+
+Astro.response.status = 404;
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+
+<AuthLayout title="Page not found">
+  <section
+    class="card border border-edge bg-surface"
+    aria-labelledby="not-found-title"
+    data-testid="not-found-card"
+  >
+    <div class="card-section gap-3 p-4 sm:p-6">
+      <h1 id="not-found-title" class="text-xl font-semibold text-primary">
+        Page not found
+      </h1>
+      <p class="text-sm text-ink-muted">Check the address or return to Allowealth.</p>
+      <a href="/" class="button button-outline min-h-11 self-start rounded-lg">
+        <ArrowLeft size={16} aria-hidden="true" />
+        Go to home
+      </a>
+    </div>
+  </section>
+</AuthLayout>

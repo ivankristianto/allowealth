@@ -1,0 +1,254 @@
+---
+import { X } from '@lucide/astro';
+import AmountInput from '@/components/atoms/AmountInput.astro';
+import RateInput from '@/components/atoms/RateInput.astro';
+import {
+  INSTRUMENT_GROUPS,
+  INSTRUMENT_GROUP_LABELS,
+  SCHEDULE_FREQUENCIES,
+  SCHEDULE_FREQUENCY_LABELS,
+} from '@/lib/constants/schedule';
+import type { PayoutGroup } from '@/lib/schedule/payout-accounts';
+
+export interface Props {
+  /** Accounts that have no schedule yet. */
+  accounts: Array<{ id: string; name: string; currency: string }>;
+  payoutGroups: PayoutGroup[];
+  termsJson?: string;
+  saveLabel?: string;
+}
+
+const { accounts, payoutGroups, termsJson, saveLabel = 'Save Schedule' } = Astro.props;
+const label = 'mb-1 block text-sm font-semibold text-ink';
+const hint = 'mt-1 text-xs text-ink-muted';
+const error = 'mt-1 text-xs text-danger';
+---
+
+<dialog
+  id="schedule-terms-modal"
+  class="modal max-w-xl rounded-card border border-edge"
+  aria-labelledby="schedule-terms-title"
+  data-backdrop-close
+  data-schedule-terms={termsJson}
+  data-testid="schedule-terms-modal"
+>
+  <div class="modal-body relative p-5 sm:p-6">
+    <form method="dialog" class="absolute right-3 top-3">
+      <button class="button button-ghost button-square size-11 rounded-lg" aria-label="Close">
+        <X size={20} aria-hidden="true" />
+      </button>
+    </form>
+    <h2 id="schedule-terms-title" class="pr-12 text-lg font-bold text-primary" data-terms-title>
+      Holding schedule
+    </h2>
+    <p class="text-sm text-ink-muted">
+      Expected payments come from these. Received months and amounts you entered stay as they are.
+    </p>
+
+    <form
+      method="post"
+      class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2"
+      data-terms-form
+      novalidate
+    >
+      <div class="sm:col-span-2" data-terms-account-field>
+        <label for="terms-account" class={label}>
+          Account
+        </label>
+        <select id="terms-account" name="account_id" class="select w-full">
+          {accounts.map((account) => (
+            <option value={account.id}>
+              {account.name} ({account.currency})
+            </option>
+          ))}
+        </select>
+        <p class={hint}>One account per holding. Create the account first if it is missing.</p>
+      </div>
+
+      <div class="sm:col-span-2">
+        <label for="terms-payout" class={label}>
+          Pays into
+        </label>
+        <select
+          id="terms-payout"
+          name="payout_account_id"
+          class="select w-full"
+          aria-describedby="terms-payout-hint"
+          data-testid="schedule-terms-payout"
+        >
+          <option value="">Not set</option>
+          <optgroup label="For this holding" hidden data-payout-top></optgroup>
+          {payoutGroups.map((group) => (
+            <optgroup label={group.label}>
+              {group.accounts.map((account) => (
+                <option
+                  value={account.id}
+                  data-currency={account.currency}
+                  data-payout-closed={group.closed ? '' : undefined}
+                >
+                  {account.name} ({account.currency})
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <p id="terms-payout-hint" class={hint}>
+          <span data-payout-suggested hidden>
+            Suggested from where its payments landed; saved only once you pick it.{' '}
+          </span>
+          Payments into this account are offered first when you link one. Same currency as the
+          holding.
+        </p>
+      </div>
+
+      <div>
+        <label for="terms-group" class={label}>
+          Group
+        </label>
+        <select id="terms-group" name="instrument_group" class="select w-full">
+          {INSTRUMENT_GROUPS.map((group) => (
+            <option value={group}>{INSTRUMENT_GROUP_LABELS[group]}</option>
+          ))}
+        </select>
+      </div>
+      <div>
+        <label for="terms-frequency" class={label}>
+          Pays
+        </label>
+        <select id="terms-frequency" name="frequency" class="select w-full">
+          {SCHEDULE_FREQUENCIES.map((frequency) => (
+            <option value={frequency}>{SCHEDULE_FREQUENCY_LABELS[frequency]}</option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label for="terms-principal" class={label}>
+          Face value, or amount placed
+        </label>
+        <AmountInput
+          id="terms-principal"
+          name="principal"
+          className="font-mono tabular-nums"
+          required
+          ariaDescribedBy="terms-principal-hint terms-principal-error"
+          data-testid="schedule-terms-principal"
+        />
+        <p id="terms-principal-hint" class={hint}>
+          In the account's currency. A deposit has an amount placed.
+        </p>
+        <p
+          id="terms-principal-error"
+          class={error}
+          role="alert"
+          data-field-error="principal"
+          hidden
+        />
+      </div>
+      <div>
+        <label for="terms-rate" class={label}>
+          Rate, % a year
+        </label>
+        <RateInput
+          id="terms-rate"
+          name="coupon_rate_pct"
+          hint="As it lands in the bank. Leave empty when typed by hand."
+          data-testid="schedule-terms-rate"
+        />
+      </div>
+
+      <div>
+        <label for="terms-purchase" class={label}>
+          Bought on
+        </label>
+        <input id="terms-purchase" name="purchase_date" type="date" class="input w-full" required />
+      </div>
+      <div>
+        <label for="terms-maturity" class={label}>
+          Matures on
+        </label>
+        <input id="terms-maturity" name="maturity_date" type="date" class="input w-full" />
+      </div>
+      <div>
+        <label for="terms-first-payment" class={label}>
+          First payment on
+        </label>
+        <input
+          id="terms-first-payment"
+          name="first_payment_date"
+          type="date"
+          class="input w-full"
+        />
+        <p class={hint}>Sets the day and the cycle.</p>
+      </div>
+      <div>
+        <label for="terms-disposed" class={label}>
+          Sold on
+        </label>
+        <input id="terms-disposed" name="disposed_on" type="date" class="input w-full" />
+        <p class={hint}>Only if sold before maturity.</p>
+      </div>
+      <fieldset class="sm:col-span-2" aria-describedby="terms-price-hint">
+        <legend class={label}>What you paid</legend>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label for="terms-price" class={label}>
+              Total
+            </label>
+            <AmountInput
+              id="terms-price"
+              name="purchase_price"
+              className="font-mono tabular-nums"
+              ariaDescribedBy="terms-price-error"
+              data-testid="schedule-terms-price"
+            />
+            <p
+              id="terms-price-error"
+              class={error}
+              role="alert"
+              data-field-error="purchase_price"
+              hidden
+            />
+          </div>
+          <div>
+            <label for="terms-price-percent" class={label}>
+              Price, % of face
+            </label>
+            <input
+              id="terms-price-percent"
+              name="price_percent"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              class="input w-full font-mono tabular-nums"
+              aria-describedby="terms-price-percent-error"
+              data-testid="schedule-terms-price-percent"
+            />
+            <p
+              id="terms-price-percent-error"
+              class={error}
+              role="alert"
+              data-field-error="price_percent"
+              hidden
+            />
+          </div>
+        </div>
+        <p id="terms-price-hint" class={hint}>
+          Fill in one and the other follows. Leave out accrued interest. Payments never change with
+          the price. For a deposit, leave both empty.
+        </p>
+      </fieldset>
+
+      <p class="hidden text-sm text-danger sm:col-span-2" role="alert" data-terms-error></p>
+      <div class="flex flex-col gap-2 sm:col-span-2 sm:flex-row sm:justify-end">
+        <button
+          type="submit"
+          class="button button-accent min-h-11 rounded-2xl sm:min-w-40"
+          data-testid="schedule-terms-save"
+        >
+          {saveLabel}
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>

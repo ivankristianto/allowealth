@@ -1,0 +1,63 @@
+---
+/**
+ * CategoryIcon Component
+ *
+ * Circular icon container for category display with colored background.
+ * Used in category lists, forms, and cards.
+ *
+ * Aligned with Allowealth v1.0.0 design system specifications.
+ *
+ * @param {string} icon - Lucide icon name
+ * @param {string} color - Stored category colour key, or a background class
+ * @param {string} size - Icon size: sm, md, lg
+ * @param {string} className - Additional CSS classes
+ */
+
+import { categoryColorClasses } from '@/lib/category-colors';
+import { resolveCategoryIconComponent } from '@/lib/utils/categoryIconRegistry';
+
+export interface Props {
+  icon: string;
+  color?: string;
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
+}
+
+const { icon, color = 'bg-surface-strong', size = 'md', className = '' } = Astro.props;
+
+const IconComponent = resolveCategoryIconComponent(icon);
+
+const containerSizeClasses: Record<string, string> = {
+  sm: 'w-8 h-8',
+  md: 'w-10 h-10',
+  lg: 'w-12 h-12', // 48px
+};
+
+const iconSizeMap: Record<string, number> = {
+  sm: 16,
+  md: 20,
+  lg: 24,
+};
+
+const iconSize = iconSizeMap[size];
+
+const { bg: backgroundClass, fg: foregroundClass } = categoryColorClasses(color);
+
+const containerClasses = [
+  containerSizeClasses[size],
+  'shrink-0',
+  'rounded-xl',
+  backgroundClass,
+  'flex items-center justify-center',
+  foregroundClass,
+  'shadow-lg',
+  'transition-transform',
+  className,
+]
+  .filter(Boolean)
+  .join(' ');
+---
+
+<div class={containerClasses}>
+  <IconComponent size={iconSize} class="stroke-current" aria-hidden="true" />
+</div>

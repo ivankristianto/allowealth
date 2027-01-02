@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'bun:test';
+import { readFileSync } from 'node:fs';
+
+const read = (path: string) => readFileSync(path, 'utf8');
+
+const regionNames = (source: string) =>
+  Array.from(source.matchAll(/<IslandRegion\s+name="([\w-]+)"/g), (match) => match[1]).sort();
+
+// A name that differs between page, client and route makes the group skip that region silently
+describe('budget overview island regions', () => {
+  const page = read('src/pages/budget/index.astro');
+  const actions = read('src/components/molecules/BudgetPageActions.astro');
+  const client = read('src/components/organisms/BudgetOverviewIslands.client.ts');
+  const route = read('src/pages/api/budget/overview.ts');
+  const contentRegions = ['advice', 'allocation', 'summary', 'table'];
+
+  it('paints the content regions on the page and the copy button in the header menu', () => {
+    expect(regionNames(page)).toEqual(contentRegions);
+    expect(regionNames(actions)).toEqual(['copy-action']);
+  });
+
+  // The toolbar used to inline its own copy of the button, which drifted from the reload's
+  it('renders the copy button from one component on first paint and on reload', () => {
+    expect(actions).toMatch(
+      /<IslandRegion name="copy-action" class="contents">\s+<BudgetCopyActionButton\b/
+    );
+    expect(actions.slice(0, actions.indexOf('<script>'))).not.toContain(
+      'data-action-id="copy-budget"'
+    );
+    expect(read('src/components/partials/BudgetCopyActionPartial.astro')).toContain(
+      '<BudgetCopyActionButton'
+    );
+  });
+
+  it('reloads every region from the overview route', () => {
+    expect(client).toContain("endpoint: '/api/budget/overview'");
+    for (const name of [...contentRegions, 'copy-action']) {
+      expect(client).toMatch(new RegExp(`'?${name}'?: \\{`));
+      expect(route).toMatch(new RegExp(`parts(\\.${name}|\\['${name}'\\]) = `));
+    }
+    expect(route).toContain('parts.meta = ');
+    expect(route).toContain('renderPartials(parts)');
+  });
+});
+
+describe('budget history island region', () => {
+  const page = read('src/pages/budget/history.astro');
+  const client = read('src/components/organisms/BudgetHistoryPage.client.ts');
+
+  it('paints one table region that both history routes reload', () => {
+    expect(regionNames(page)).toEqual(['table']);
+    expect(client).toContain("endpoint: '/api/budget/history'");
+    expect(client).toContain("'/api/budget/category-trends'");
+    for (const route of ['history', 'category-trends']) {
+      expect(read(`src/pages/api/budget/${route}.ts`)).toMatch(
+        /renderPartials\(\{ table: \w+ \}\)/
+      );
+    }
+  });
+
+  // A reload of ?view=trends used to paint the monthly table, then fetch the trends over it
+  it('paints the trends view for ?view=trends and keeps the range in the URL', () => {
+    expect(page).toMatch(/trendsData \? \(\s+<BudgetCategoryTrendsPartial/);
+    expect(page).toContain("url.searchParams.get('months')");
+    expect(client).toContain("url.searchParams.set('months'");
+    expect(client).toContain('monthRange.listen(');
+    expect(client).not.toContain('monthRange.subscribe(');
+  });
+});

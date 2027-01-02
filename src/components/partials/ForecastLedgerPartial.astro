@@ -1,0 +1,19 @@
+---
+import LedgerProjections from '@/components/organisms/LedgerProjections.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { ForecastRealityCheckData } from '@/lib/forecast';
+
+export interface Props {
+  forecast: ForecastRealityCheckData | null;
+  error: string | null;
+  currency: Currency;
+}
+
+const { forecast, error, currency } = Astro.props;
+---
+
+<LedgerProjections
+  data={forecast?.yearlyBreakdown ?? []}
+  currency={currency}
+  error={forecast ? undefined : (error ?? 'Failed to load projection data')}
+/>

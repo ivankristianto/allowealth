@@ -1,0 +1,49 @@
+---
+import Card from '@/components/atoms/Card.astro';
+
+export interface Props {
+  /** Computed by consumer: e.g. items.length === 0 */
+  isEmpty?: boolean;
+  /** Optional error message. When set, error slot (or default error text) is shown. */
+  error?: string;
+  ariaLabel?: string;
+  ariaLabelledBy?: string;
+  ariaLive?: 'polite' | 'assertive' | 'off';
+  /** Defaults to "region". SpendingCard uses "status". */
+  role?: string;
+  testId?: string;
+  class?: string;
+}
+
+const {
+  isEmpty = false,
+  error,
+  ariaLabel,
+  ariaLabelledBy,
+  ariaLive,
+  role = 'region',
+  testId,
+  class: className = '',
+} = Astro.props;
+---
+
+<Card
+  padding="sm"
+  rounded="card"
+  className={`border ${className}`}
+  role={role}
+  aria-label={ariaLabel}
+  aria-labelledby={ariaLabelledBy}
+  aria-live={ariaLive}
+  data-testid={testId}
+>
+  {error ? (
+    <slot name="error">
+      <p class="text-sm text-danger">{error}</p>
+    </slot>
+  ) : isEmpty ? (
+    <slot name="empty" />
+  ) : (
+    <slot />
+  )}
+</Card>

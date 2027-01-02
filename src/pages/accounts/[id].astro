@@ -1,0 +1,557 @@
+---
+import Decimal from 'decimal.js';
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import AccountBalanceHistory from '@/components/organisms/AccountBalanceHistory.astro';
+import AccountReturns from '@/components/molecules/AccountReturns.astro';
+import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
+import TransactionRowPanel from '@/components/molecules/TransactionRowPanel.astro';
+import TransactionDeleteDialog from '@/components/molecules/TransactionDeleteDialog.astro';
+import AccountUpdateValueModal from '@components/organisms/AccountUpdateValueModal.astro';
+import AccountFormModal from '@components/organisms/AccountFormModal.astro';
+import AccountDeleteConfirmModal from '@components/organisms/AccountDeleteConfirmModal.astro';
+import {
+  accountBalanceHistoryService,
+  accountCashflowService,
+  accountCategoryService,
+  accountService,
+  transactionService,
+  workspaceMetaService,
+  workspaceService,
+} from '@/services';
+import { monthOptions, selectedMonthFrom } from '@/services/accounts-view.service';
+import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
+import { formatMonthYear, getCurrentDateISO, getDatePartsInTimeZone } from '@/lib/utils/date';
+import { transformTransaction } from '@/lib/utils/transaction';
+import { hrefWithQuery, queryForMonth, wayBackQuery } from '@/lib/navigation/way-back';
+import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
+import { cardInCredit, formatAccountBalance, formatUpdatedDate } from '@/lib/utils/account-row';
+import { accountDetailItems } from '@/lib/utils/account-summary';
+import { formatBalance, monthKey } from '@/lib/accounts/balance-history';
+import {
+  ArrowRightLeft,
+  CalendarDays,
+  Clock,
+  EllipsisVertical,
+  List,
+  Pencil,
+  PowerOff,
+  TrendingUp,
+  TriangleAlert,
+  UserRoundCog,
+  X,
+} from '@lucide/astro';
+
+const LEDGER_LIMIT = 500;
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) return Astro.redirect('/login');
+const isAdmin = user.role === 'admin';
+const { id } = Astro.params;
+if (!id) return Astro.redirect('/accounts');
+
+const account = await accountService.findById(id, user.workspaceId);
+if (!account) return Astro.redirect('/accounts');
+
+const url = new URL(Astro.url);
+const timeZone = await workspaceMetaService.getTimezone(user.workspaceId);
+const today = getDatePartsInTimeZone(timeZone);
+const todayIso = getCurrentDateISO(timeZone);
+const selected = selectedMonthFrom(url.searchParams, today);
+const isCurrentMonth = selected.isCurrent;
+const selectedPeriod = monthKey(selected);
+const accountsQuery = queryForMonth(
+  '/accounts',
+  wayBackQuery('/accounts', url.searchParams),
+  selected
+);
+const currentMonthQuery = new URLSearchParams(url.searchParams);
+currentMonthQuery.delete('year');
+currentMonthQuery.delete('month');
+const opensBalanceHistory = url.searchParams.get('tab') === 'balance-history';
+const periodLabel = formatMonthYear(new Date(selected.year, selected.month - 1, 1));
+// The same bounds getTransactionsByAccount uses, so the strip and the ledger agree
+const monthStart = new Date(selected.year, selected.month - 1, 1);
+const monthEnd = new Date(selected.year, selected.month, 0, 23, 59, 59, 999);
+const nextMonth = selected.month === 12 ? 1 : selected.month + 1;
+const nextMonthYear = selected.month === 12 ? selected.year + 1 : selected.year;
+
+const ledgerFilters = {
+  workspace_id: user.workspaceId,
+  ledger_account_id: account.id,
+  start_date: monthStart,
+  end_date: monthEnd,
+  include_deleted: false,
+  include_history_flag: true,
+  limit: LEDGER_LIMIT,
+  offset: 0,
+};
+const [
+  workspaceMembers,
+  { summary },
+  ledgerRows,
+  ledgerCount,
+  ledgerDailyTotals,
+  balanceUpdates,
+  balanceHistory,
+  endOfMonthBalance,
+  categories,
+  currencyConfig,
+  performance,
+] = await Promise.all([
+  isAdmin ? workspaceService.getMembers(user.workspaceId) : Promise.resolve([]),
+  transactionService.getTransactionsByAccount(id, user.workspaceId, selected.year, selected.month),
+  transactionService.findAll(ledgerFilters, Astro.locals.perf),
+  transactionService.count(ledgerFilters, Astro.locals.perf),
+  transactionService.getLedgerDailyTotals(ledgerFilters, Astro.locals.perf),
+  accountService.getHistory(id, user.workspaceId, Astro.locals.perf, 12),
+  accountBalanceHistoryService.getMonths(
+    id,
+    user.workspaceId,
+    { selected, current: today, timeZone },
+    Astro.locals.perf
+  ),
+  isCurrentMonth
+    ? Promise.resolve(null)
+    : accountService.getLastBalanceBefore(id, user.workspaceId, nextMonthYear, nextMonth),
+  accountCategoryService.findAll(user.workspaceId),
+  workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
+  account.account_class === 'non_liquid'
+    ? accountCashflowService.getAccountPerformance(user.workspaceId, account.id)
+    : Promise.resolve(null),
+]);
+const currencies = [currencyConfig.primary, currencyConfig.secondary].filter(
+  (value): value is NonNullable<typeof value> => Boolean(value)
+);
+const categoryName = categories.find((category) => category.id === account.category_id)?.name;
+const ledger = ledgerRows.map(transformTransaction);
+
+const isDebt = account.account_class === 'debt';
+const typeLabel = ACCOUNT_TYPE_LABELS[account.type as AccountType] || account.type;
+const ownerName = workspaceMembers.find((m) => m.id === account.created_by_user_id)?.name;
+const recordedBalance = isCurrentMonth
+  ? parseFloat(account.balance || '0')
+  : parseFloat(endOfMonthBalance ?? account.balance ?? '0');
+const moneyIn = parseFloat(summary.totalIncome) + parseFloat(summary.totalTransfersIn);
+const moneyOut = parseFloat(summary.totalExpenses) + parseFloat(summary.totalTransfersOut);
+const selectedMonth = balanceHistory.months.find((month) => monthKey(month) === selectedPeriod);
+const mismatch =
+  selectedMonth?.isRecorded &&
+  account.account_class !== 'non_liquid' &&
+  account.type !== 'credit_card' &&
+  !selectedMonth.unexplained.isZero()
+    ? selectedMonth
+    : null;
+const subtitle = [typeLabel, ownerName, account.currency].filter(Boolean).join(' · ');
+const menuId = `account-detail-actions-${account.id}`;
+// Transactions keys its month as MM-YYYY
+const transactionsHref = `/transactions?account_id=${account.id}&month=${String(selected.month).padStart(2, '0')}-${selected.year}`;
+const itemClass = 'min-h-11 gap-3';
+const tabClass =
+  'flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-ink-muted aria-selected:bg-surface aria-selected:text-ink aria-selected:shadow-sm lg:min-h-9';
+---
+
+<ProtectedLayout
+  title={account.name}
+  subtitle={subtitle}
+  currentPath="/accounts"
+  backLink={{ href: hrefWithQuery('/accounts', accountsQuery), label: 'Accounts' }}
+  headerSlotOnMobile={false}
+>
+  <PeriodNavigator
+    slot="header"
+    options={monthOptions(today, selected)}
+    selected={selectedPeriod}
+    ariaLabel="Select month"
+    inputName="account-detail-period"
+    newestFirst
+  />
+  <div slot="header-actions">
+    <button
+      type="button"
+      class="button button-ghost button-square size-11 min-h-11 rounded-xl lg:border lg:border-edge"
+      popovertarget={menuId}
+      aria-haspopup="menu"
+      aria-label={`More actions for ${account.name}`}
+      data-testid="account-detail-actions"
+    >
+      <EllipsisVertical size={20} aria-hidden="true" />
+    </button>
+    <ul
+      id={menuId}
+      popover
+      data-placement="bottom-end"
+      role="menu"
+      class="popover-panel menu mt-2 w-64 rounded-xl border border-edge bg-surface p-2 shadow-lg"
+    >
+      <li role="none" class:list={[!isCurrentMonth && 'disabled']}>
+        <button
+          type="button"
+          role="menuitem"
+          class={itemClass}
+          disabled={!isCurrentMonth}
+          data-update-value-account={account.id}
+          data-account-name={account.name}
+          data-account-currency={account.currency}
+          data-account-balance={recordedBalance}
+          data-testid="account-update-value-btn"
+        >
+          <TrendingUp size={18} aria-hidden="true" />
+          Update balance
+        </button>
+      </li>
+      <li role="none" class:list={[!isCurrentMonth && 'disabled']}>
+        <button
+          type="button"
+          role="menuitem"
+          class={itemClass}
+          disabled={!isCurrentMonth}
+          data-edit-account={account.id}
+          data-account-name={account.name}
+          data-account-currency={account.currency}
+          data-account-balance={recordedBalance}
+          data-account-type={account.type}
+          data-account-category-id={account.category_id || ''}
+          data-account-category-name={categoryName || typeLabel}
+          data-account-owner-id={account.created_by_user_id || ''}
+          data-account-statement-day={account.statement_day ?? ''}
+          data-account-due-day={account.due_day ?? ''}
+          data-testid="account-edit-btn"
+        >
+          <Pencil size={18} aria-hidden="true" />
+          Edit details
+        </button>
+      </li>
+      <li role="none">
+        <button type="button" role="menuitem" class={itemClass} data-tab-target="balance-history">
+          <Clock size={18} aria-hidden="true" />
+          Balance history
+        </button>
+      </li>
+      <li role="none">
+        <a role="menuitem" class={itemClass} href={transactionsHref}>
+          <List size={18} aria-hidden="true" />
+          Open in Transactions
+        </a>
+      </li>
+      {isAdmin && workspaceMembers.length > 1 && (
+        <li role="none">
+          <button
+            type="button"
+            role="menuitem"
+            class={itemClass}
+            data-open-dialog="transfer-ownership-modal"
+          >
+            <UserRoundCog size={18} aria-hidden="true" />
+            Transfer ownership
+          </button>
+        </li>
+      )}
+      <li role="none" aria-hidden="true" class="my-1 border-t border-edge-subtle"></li>
+      <li role="none" class:list={[!isCurrentMonth && 'disabled']}>
+        <button
+          type="button"
+          role="menuitem"
+          class:list={[itemClass, 'text-warning']}
+          disabled={!isCurrentMonth}
+          data-close-account={account.id}
+          data-account-name={account.name}
+          data-account-currency={account.currency}
+          data-account-balance={recordedBalance}
+          data-account-type={categoryName || typeLabel}
+          data-testid="account-close-btn"
+        >
+          <PowerOff size={18} aria-hidden="true" />
+          Deactivate
+        </button>
+      </li>
+    </ul>
+  </div>
+
+  <div
+    id="account-detail-page"
+    class="space-y-3 sm:space-y-4 pb-10"
+    data-testid="account-detail-page"
+    data-account-detail
+  >
+    {/* Below lg the header shows only the name; the type, owner and currency go here */}
+    <p class="text-sm text-ink-muted lg:hidden">{subtitle}</p>
+
+    {!isCurrentMonth && (
+      <p class="flex items-center gap-2 rounded-card border border-info/20 bg-info/5 px-4 py-2.5 text-sm font-medium text-ink">
+        <CalendarDays size={16} class="shrink-0 text-info" aria-hidden="true" />
+        <span>
+          Balance as of the end of {periodLabel}.{' '}
+          <a href={hrefWithQuery(url.pathname, currentMonthQuery)} class="font-bold underline">
+            Back to this month
+          </a>
+        </span>
+      </p>
+    )}
+
+    <SummaryStrip
+      items={accountDetailItems(
+        recordedBalance,
+        moneyIn,
+        moneyOut,
+        account.currency,
+        isDebt,
+        cardInCredit(account.type as AccountType, recordedBalance)
+      )}
+      ariaLabel={`${account.name} in ${periodLabel}`}
+      testId="account-detail-strip"
+      slim
+    />
+
+    {performance && <AccountReturns performance={performance} />}
+
+    {mismatch && (
+      <div
+        class="flex flex-col gap-2 rounded-card border border-warning/25 bg-warning/5 px-4 py-3 text-sm text-ink sm:flex-row sm:items-center sm:justify-between"
+        data-testid="account-gap"
+      >
+        <p class="flex items-start gap-2">
+          <TriangleAlert size={16} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+          <span>
+            Up to the balance update on {formatUpdatedDate(mismatch.asOfDay, todayIso)},
+            transactions add up to{' '}
+            <strong class="tabular-nums">
+              {formatAccountBalance(
+                mismatch.end.minus(mismatch.unexplained).toNumber(),
+                account.currency,
+                isDebt
+              )}
+            </strong>
+            . The balance recorded then is{' '}
+            <strong class="tabular-nums">
+              {formatBalance(mismatch.unexplained.abs(), account.currency)}{' '}
+              {mismatch.unexplained.isPositive() ? 'higher' : 'lower'}
+            </strong>
+            , so a transaction may be missing.
+          </span>
+        </p>
+        {isCurrentMonth && (
+          <span class="flex shrink-0 gap-4 pl-6 sm:pl-0">
+            <button
+              type="button"
+              class="min-h-11 font-bold underline sm:min-h-0"
+              data-update-value-account={account.id}
+              data-account-name={account.name}
+              data-account-currency={account.currency}
+              data-account-balance={recordedBalance}
+            >
+              Update balance
+            </button>
+            <button
+              type="button"
+              class="min-h-11 font-bold underline sm:min-h-0"
+              data-open-transaction-drawer
+            >
+              Add transaction
+            </button>
+          </span>
+        )}
+      </div>
+    )}
+
+    <div class="space-y-3" data-account-tabs>
+      <div
+        class="inline-flex max-w-full flex-wrap gap-1 rounded-xl border border-edge bg-surface-raised p-1"
+        role="tablist"
+        aria-label="Account views"
+      >
+        <button
+          type="button"
+          role="tab"
+          id="tab-transactions"
+          tabindex={opensBalanceHistory ? -1 : 0}
+          aria-selected={opensBalanceHistory ? 'false' : 'true'}
+          aria-controls="panel-transactions"
+          class={tabClass}
+          data-tab-btn="transactions"
+        >
+          Transactions
+          <span class="font-medium text-ink-muted">{ledgerCount}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tab-balance-history"
+          tabindex={opensBalanceHistory ? 0 : -1}
+          aria-selected={opensBalanceHistory ? 'true' : 'false'}
+          aria-controls="panel-balance-history"
+          class={tabClass}
+          data-tab-btn="balance-history"
+        >
+          Balance history
+        </button>
+      </div>
+
+      {/* From lg a row opens the docked details beside the list, as on Transactions; phones get the sheet */}
+      <div
+        id="panel-transactions"
+        role="tabpanel"
+        aria-labelledby="tab-transactions"
+        data-tab-panel="transactions"
+        class="lg:grid lg:grid-cols-[minmax(0,1fr)] lg:items-start lg:gap-4 lg:has-[>[data-row-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_20rem] xl:has-[>[data-row-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_26rem]"
+        data-row-panel-host
+        hidden={opensBalanceHistory}
+      >
+        {/* A card from sm; full bleed on phones so the day headers can stick */}
+        <div
+          id="transaction-list"
+          class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none sm:max-lg:overflow-hidden lg:overflow-visible"
+        >
+          <TransactionListPartial
+            transactions={ledger}
+            todayIso={todayIso}
+            dailyTotals={ledger.length > 0 ? dailyTotalsByKey(ledgerDailyTotals) : undefined}
+            currency={account.currency}
+            ledgerAccountId={account.id}
+          />
+          {ledgerCount > ledger.length && (
+            <p class="border-t border-edge-subtle px-4 py-3 text-sm text-ink-muted">
+              Showing the latest {ledger.length} of {ledgerCount}.{' '}
+              <a class="font-semibold underline" href={transactionsHref}>
+                See all in Transactions
+              </a>
+            </p>
+          )}
+        </div>
+        <TransactionRowPanel />
+      </div>
+
+      <div
+        id="panel-balance-history"
+        role="tabpanel"
+        aria-labelledby="tab-balance-history"
+        data-tab-panel="balance-history"
+        class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none"
+        hidden={!opensBalanceHistory}
+      >
+        <AccountBalanceHistory
+          accountId={account.id}
+          history={balanceHistory}
+          {selected}
+          {accountsQuery}
+        />
+        <h2 class="border-t border-edge px-4 pt-4 pb-1 text-sm font-semibold text-ink-muted">
+          Balance updates
+        </h2>
+        {balanceUpdates.length > 0 ? (
+          <ul class="divide-y divide-edge-subtle">
+            {balanceUpdates.map(
+              (entry: {
+                balance: string | null;
+                recorded_at: Date | string;
+                notes?: string | null;
+              }) => (
+                <li class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5 px-4 py-2.5 sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)]">
+                  <span class="text-sm text-ink-muted tabular-nums">
+                    {formatUpdatedDate(
+                      getCurrentDateISO(timeZone, new Date(entry.recorded_at)),
+                      todayIso
+                    )}
+                  </span>
+                  <span class="col-span-2 row-start-2 wrap-anywhere text-sm sm:col-span-1 sm:row-start-auto text-ink-muted">
+                    {entry.notes || ''}
+                  </span>
+                  <span class="wrap-anywhere text-right text-sm font-semibold tabular-nums text-ink">
+                    {formatBalance(new Decimal(entry.balance || 0), account.currency)}
+                  </span>
+                </li>
+              )
+            )}
+          </ul>
+        ) : (
+          <p class="p-8 text-center text-sm text-ink-muted">No balance updates recorded yet.</p>
+        )}
+      </div>
+    </div>
+  </div>
+
+  <AccountUpdateValueModal id="account-update-value-modal" />
+  <TransactionDeleteDialog />
+  <p id="account-ledger-live" class="sr-only" aria-live="polite"></p>
+  <AccountFormModal
+    id="account-form-modal"
+    mode="add"
+    availableCurrencies={currencies}
+    categories={categories}
+    members={
+      isAdmin ? workspaceMembers.map((member) => ({ id: member.id, name: member.name })) : []
+    }
+    isAdmin={isAdmin}
+  />
+  <AccountDeleteConfirmModal id="account-delete-modal" />
+
+  {isAdmin && workspaceMembers.length > 1 && (
+    <dialog
+      id="transfer-ownership-modal"
+      class="modal max-w-md rounded-card border border-edge"
+      aria-labelledby="transfer-ownership-title"
+      data-backdrop-close
+    >
+      <div class="modal-body space-y-4 p-5 sm:p-6">
+        <div class="flex items-start justify-between gap-4">
+          <h2
+            id="transfer-ownership-title"
+            class="flex items-center gap-2 text-lg font-bold text-ink"
+          >
+            <ArrowRightLeft size={18} aria-hidden="true" />
+            Transfer ownership
+          </h2>
+          <form method="dialog">
+            <button class="button button-ghost button-square size-11 rounded-lg" aria-label="Close">
+              <X size={20} aria-hidden="true" />
+            </button>
+          </form>
+        </div>
+        <p class="text-sm text-ink-muted">
+          {account.name} belongs to <strong class="text-ink">{ownerName || 'nobody yet'}</strong>.
+          The new owner sees it under their accounts.
+        </p>
+        <label class="block space-y-1.5 text-sm font-medium text-ink" for="transfer-owner-select">
+          New owner
+          <select
+            id="transfer-owner-select"
+            class="select w-full rounded-xl text-sm"
+            data-transfer-owner-select
+            data-account-id={account.id}
+            data-current-owner={account.created_by_user_id}
+          >
+            {workspaceMembers.map((member) => (
+              <option value={member.id} selected={member.id === account.created_by_user_id}>
+                {member.name}
+                {member.id === account.created_by_user_id ? ' (current)' : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div class="modal-footer flex justify-end gap-2">
+          <form method="dialog">
+            <button class="button button-ghost rounded-2xl">Cancel</button>
+          </form>
+          <button
+            type="button"
+            class="button button-accent rounded-2xl"
+            data-transfer-owner-btn
+            disabled
+          >
+            Transfer
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )}
+</ProtectedLayout>
+
+<script>
+  import { initAccountPageActions } from '@/components/molecules/AccountPageActions.client';
+  import { initAccountDetailPage } from '@/components/organisms/AccountDetailPage.client';
+
+  initAccountPageActions();
+  initAccountDetailPage();
+</script>

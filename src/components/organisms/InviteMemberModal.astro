@@ -1,0 +1,218 @@
+---
+/**
+ * Invite Member Modal Component
+ *
+ * Modal for inviting new members to the workspace.
+ * Admin only functionality.
+ *
+ * @param {string} id - Modal ID
+ */
+
+import Modal from '../molecules/Modal.astro';
+import Button from '@/components/atoms/Button.astro';
+import FieldError from '../atoms/FieldError.astro';
+import Input from '../atoms/Input.astro';
+import Label from '../atoms/Label.astro';
+import { UserPlus } from '@lucide/astro';
+
+export interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<div data-invite-member-modal data-id={id}>
+  <Modal id={id} size="md" closable={false} backdropClose={true} ariaLabel="Invite member">
+    <div class="flex flex-col gap-6">
+      <div class="flex items-center gap-4">
+        <div class="h-12 w-12 rounded-2xl bg-accent/10 flex items-center justify-center">
+          <UserPlus size={24} class="stroke-current text-accent" aria-hidden="true" />
+        </div>
+        <div class="flex-1">
+          <h2
+            class="text-2xl font-bold tracking-tight text-primary leading-none"
+            id={`${id}-title`}
+          >
+            Invite Member
+          </h2>
+          <p class="text-ink/60 text-sm mt-2 font-medium">
+            Send an invitation to join your workspace.
+          </p>
+        </div>
+      </div>
+
+      <form method="post" id={`${id}-form`} data-invite-form class="flex flex-col gap-5" novalidate>
+        <div>
+          <Label htmlFor={`${id}-email`} required>
+            Email Address
+          </Label>
+          <Input
+            id={`${id}-email`}
+            name="email"
+            type="email"
+            required
+            placeholder="colleague@example.com"
+            className="rounded-lg py-4 px-6 h-14 text-base font-bold border border-edge"
+            describedBy={`${id}-email-error`}
+          />
+          <FieldError fieldId={`${id}-email`} name="email" />
+        </div>
+
+        <div>
+          <Label htmlFor={`${id}-role`} required>
+            Role
+          </Label>
+          <select
+            name="role"
+            id={`${id}-role`}
+            class="select w-full h-14 rounded-lg border border-edge bg-surface-raised py-4 pl-6 text-base font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            required
+            aria-describedby={`${id}-role-error`}
+          >
+            <option value="member">Member - Can view and add transactions</option>
+            <option value="admin">Admin - Full access including settings</option>
+          </select>
+          <FieldError fieldId={`${id}-role`} name="role" />
+          <p class="text-xs text-ink/50 mt-2 ml-4">
+            Members can view and manage transactions. Admins can also manage workspace settings and
+            members.
+          </p>
+        </div>
+
+        <div
+          id={`${id}-error`}
+          class="hidden alert alert-danger text-sm rounded-2xl"
+          role="alert"
+          aria-live="polite"
+          data-form-error
+        ></div>
+
+        <div
+          id={`${id}-success`}
+          class="hidden alert alert-success text-sm rounded-2xl"
+          role="status"
+          aria-live="polite"
+          data-form-success
+        ></div>
+      </form>
+    </div>
+
+    <div slot="actions" class="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
+      <form method="dialog">
+        <Button
+          type="submit"
+          variant="ghost"
+          className="h-14 w-full rounded-2xl border-0 font-bold"
+        >
+          Cancel
+        </Button>
+      </form>
+      <Button
+        type="submit"
+        variant="primary"
+        form={`${id}-form`}
+        className="h-14 w-full rounded-2xl font-bold"
+        data-form-submit
+      >
+        Send Invitation
+      </Button>
+    </div>
+  </Modal>
+</div>
+
+<script>
+  import { addToast } from '@/lib/stores/toastStore';
+  import { getCsrfHeaders } from '@/lib/csrf-client';
+  import { setButtonLoading } from '@/lib/client-utils';
+  import { fieldRules } from '@/lib/forms/field-rules.client';
+
+  const initializedContainers = new WeakSet<Element>();
+
+  function initInviteMemberModals() {
+    document.querySelectorAll('[data-invite-member-modal]').forEach((container) => {
+      if (initializedContainers.has(container)) return;
+      initializedContainers.add(container);
+
+      const id = container.getAttribute('data-id');
+      if (!id) return;
+
+      const modal = document.getElementById(id) as HTMLDialogElement | null;
+      const form = container.querySelector('[data-invite-form]') as HTMLFormElement | null;
+      const errorEl = container.querySelector('[data-form-error]') as HTMLElement | null;
+      const successEl = container.querySelector('[data-form-success]') as HTMLElement | null;
+
+      if (!modal || !form) return;
+
+      modal.addEventListener('close', () => {
+        form.reset();
+        errorEl?.classList.add('hidden');
+        successEl?.classList.add('hidden');
+      });
+
+      const rules = fieldRules(form, {
+        missing: { email: 'Enter an email address.', role: 'Choose a role.' },
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const submitBtn = modal.querySelector('[data-form-submit]') as HTMLButtonElement | null;
+
+        errorEl?.classList.add('hidden');
+        successEl?.classList.add('hidden');
+
+        if (rules.refuse()) return;
+
+        if (submitBtn) setButtonLoading(submitBtn, true);
+
+        try {
+          const formData = new FormData(form);
+          const email = formData.get('email') as string;
+          const role = formData.get('role') as string;
+
+          const response = await fetch('/api/workspace/invitations', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json', ...getCsrfHeaders() },
+            body: JSON.stringify({ email, role }),
+          });
+
+          const result = await response.json();
+
+          if (!response.ok || !result.success) {
+            throw new Error(result.error?.message || 'Failed to send invitation');
+          }
+
+          if (successEl) {
+            successEl.textContent = `Invitation sent to ${email}!`;
+            successEl.classList.remove('hidden');
+          }
+
+          addToast('Invitation sent successfully!', 'success');
+          form.reset();
+
+          document.dispatchEvent(new CustomEvent('invitation:created'));
+
+          setTimeout(() => modal.close(), 2000);
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Failed to send invitation';
+          if (errorEl) {
+            errorEl.textContent = message;
+            errorEl.classList.remove('hidden');
+          }
+        } finally {
+          if (submitBtn) setButtonLoading(submitBtn, false);
+        }
+      });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initInviteMemberModals);
+  } else {
+    initInviteMemberModals();
+  }
+
+  document.addEventListener('astro:page-load', initInviteMemberModals);
+</script>

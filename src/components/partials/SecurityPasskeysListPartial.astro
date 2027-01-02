@@ -1,0 +1,73 @@
+---
+import Button from '@/components/atoms/Button.astro';
+import { Pencil, Trash } from '@lucide/astro';
+import { passkeyDisplayName } from '@/lib/passkey-name';
+import type { PasskeySummary } from '@/lib/settings/security-data';
+
+interface Props {
+  passkeys: PasskeySummary[];
+  demoMode: boolean;
+}
+
+const { passkeys, demoMode } = Astro.props;
+
+const namedPasskeys = passkeys.map((passkey) => ({
+  ...passkey,
+  label: passkeyDisplayName(passkey.name),
+}));
+---
+
+{namedPasskeys.length === 0 ? (
+  <p id="passkeys-empty" data-testid="passkeys-empty" class="pl-12 text-sm text-ink-muted">
+    No passkeys yet.
+  </p>
+) : (
+  namedPasskeys.map((passkey) => (
+    <div class="mt-1 flex flex-wrap items-center gap-x-2 pl-12" data-passkey-id={passkey.id}>
+      <div class="min-w-0 flex-1 basis-28 wrap-anywhere">
+        <p class="text-sm font-semibold text-ink">{passkey.label}</p>
+        <p id={`passkey-added-${passkey.id}`} class="text-xs text-ink-muted">
+          Added on{' '}
+          {passkey.createdAt.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric',
+          })}
+        </p>
+      </div>
+      {!demoMode && (
+        <div class="flex shrink-0 items-center">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 min-w-11 border-0"
+            aria-label={`Rename ${passkey.label}`}
+            aria-describedby={`passkey-added-${passkey.id}`}
+            aria-haspopup="dialog"
+            data-action="rename-passkey"
+            data-testid="rename-passkey"
+            data-passkey-id={passkey.id}
+            data-passkey-name={passkey.label}
+          >
+            <Pencil size={16} class="stroke-current" aria-hidden="true" />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11 min-w-11 border-0 text-danger hover:text-danger"
+            aria-label={`Remove ${passkey.label}`}
+            aria-describedby={`passkey-added-${passkey.id}`}
+            data-action="delete-passkey"
+            data-testid="remove-passkey"
+            data-passkey-id={passkey.id}
+            data-passkey-name={passkey.label}
+          >
+            <Trash size={16} class="stroke-current" aria-hidden="true" />
+          </Button>
+        </div>
+      )}
+    </div>
+  ))
+)}

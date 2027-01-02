@@ -1,0 +1,35 @@
+---
+/**
+ * Label Component
+ *
+ * Form label with optional required indicator and help text.
+ *
+ * @param {string} htmlFor - ID of the form element this label is for
+ * @param {boolean} required - Show required asterisk
+ * @param {string} helpText - Additional help text displayed below the label
+ * @param {string} className - Additional CSS classes
+ * @param {string} id - Element ID
+ */
+
+export interface Props {
+  htmlFor?: string;
+  required?: boolean;
+  helpText?: string;
+  className?: string;
+  id?: string;
+}
+
+const { htmlFor = '', required = false, helpText = '', className = '', id = '' } = Astro.props;
+---
+
+<label
+  id={id}
+  for={htmlFor}
+  class={['inline-flex items-center gap-1.5 py-1', className].filter(Boolean).join(' ')}
+>
+  <span class="text-sm font-semibold text-ink">
+    <slot />
+    {required && <span class="sr-only"> (required)</span>}
+  </span>
+  {helpText && <span class="text-ink-muted">{helpText}</span>}
+</label>

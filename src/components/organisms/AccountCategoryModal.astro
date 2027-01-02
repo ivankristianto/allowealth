@@ -1,0 +1,310 @@
+---
+/**
+ * AccountCategoryModal Component
+ *
+ * Modal for creating or editing account categories.
+ *
+ * @param {string} id - Modal ID
+ * @param {'create' | 'edit'} mode - Modal mode
+ * @param {boolean} open - Whether modal is open
+ * @param {Object} values - Default form values
+ */
+
+import Modal from '../molecules/Modal.astro';
+import FormField from '../molecules/FormField.astro';
+import FieldError from '../atoms/FieldError.astro';
+import Label from '../atoms/Label.astro';
+import { Plus, Pencil } from '@lucide/astro';
+
+export interface Props {
+  id: string;
+  mode?: 'create' | 'edit';
+  values?: {
+    id?: string;
+    name?: string;
+    description?: string;
+    type?: 'account' | 'liability';
+  };
+  errors?: Record<string, string>;
+}
+
+const { id, mode = 'create', values = {}, errors = {} } = Astro.props;
+
+const isEditMode = mode === 'edit';
+const title = isEditMode ? 'Edit Category' : 'Add Category';
+const subtitle = isEditMode
+  ? 'Update the category details.'
+  : 'Create a new category for your accounts or liabilities.';
+import Button from '@/components/atoms/Button.astro';
+---
+
+<div data-account-category-modal-container data-id={id} data-mode={mode}>
+  <Modal id={id} size="md" closable={false} backdropClose={true}>
+    <div slot="default" class="flex flex-col gap-6">
+      <!-- Header -->
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-accent/10">
+          {isEditMode ? (
+            <Pencil size={24} class="stroke-current text-accent" aria-hidden="true" />
+          ) : (
+            <Plus size={24} class="stroke-current text-accent" aria-hidden="true" />
+          )}
+        </div>
+        <div class="flex-1">
+          <h2 class="text-2xl font-bold tracking-tight text-primary leading-none" data-modal-title>
+            {title}
+          </h2>
+          <p class="text-ink/60 text-sm mt-2 font-medium" data-modal-subtitle>
+            {subtitle}
+          </p>
+        </div>
+      </div>
+
+      <!-- Form -->
+      <form method="post" data-account-category-form class="flex flex-col gap-5" novalidate>
+        <input type="hidden" name="id" value={values.id || ''} />
+
+        <FormField
+          label="Category Name"
+          htmlFor={`${id}-name`}
+          required
+          error={!!errors.name}
+          errorMessage={errors.name}
+        >
+          <input
+            type="text"
+            name="name"
+            id={`${id}-name`}
+            class="input w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+            required
+            maxlength="100"
+            placeholder="e.g., Real Estate"
+            value={values.name || ''}
+            aria-describedby={`${id}-name-error`}
+            data-testid="account-category-name-input"
+          />
+          <FieldError fieldId={`${id}-name`} name="name" />
+        </FormField>
+
+        <FormField
+          label="Description"
+          htmlFor={`${id}-description`}
+          helpText="Max 500 characters"
+          error={!!errors.description}
+          errorMessage={errors.description}
+        >
+          <div slot="label">
+            <Label htmlFor={`${id}-description`} helpText="Optional">
+              {' '}
+              Description{' '}
+            </Label>
+          </div>
+          <textarea
+            name="description"
+            id={`${id}-description`}
+            class="textarea w-full text-xs bg-surface-raised min-h-[96px] focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+            maxlength="500"
+            placeholder="Short note about this category"
+            aria-describedby={`${id}-description-error`}
+            data-testid="account-category-description-input"
+          >{values.description || ''}</textarea>
+          <FieldError fieldId={`${id}-description`} name="description" />
+        </FormField>
+
+        <FormField
+          label="Type"
+          htmlFor={`${id}-type`}
+          required
+          error={!!errors.type}
+          errorMessage={errors.type}
+        >
+          <select
+            name="type"
+            id={`${id}-type`}
+            class="select w-full h-10 text-xs bg-surface-raised focus:ring-2 focus:ring-accent focus:ring-opacity-20 focus:outline-none focus:ring-offset-2"
+            required
+            aria-describedby={`${id}-type-error`}
+            data-testid="account-category-type-select"
+          >
+            <option value="account" selected={values.type === 'account' || !values.type}>
+              Account
+            </option>
+            <option value="liability" selected={values.type === 'liability'}>
+              Liability
+            </option>
+          </select>
+          <FieldError fieldId={`${id}-type`} name="type" />
+        </FormField>
+
+        <!-- Global error -->
+        <div class="hidden alert alert-danger text-sm" role="alert" data-form-error></div>
+
+        <!-- Actions -->
+        <div class="flex gap-4 pt-4">
+          <Button
+            type="button"
+            variant="ghost"
+            className="flex-1 h-14 rounded-2xl border-0 font-bold"
+            data-cancel
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            className="flex-[2] h-14 rounded-2xl font-bold"
+            data-testid="account-category-submit-btn"
+          >
+            <span data-submit-text>{isEditMode ? 'Update Category' : 'Save Category'}</span>
+          </Button>
+        </div>
+      </form>
+    </div>
+  </Modal>
+</div>
+
+<script>
+  import { addToast } from '@/lib/stores/toastStore';
+  import { getCsrfHeaders } from '@/lib/csrf-client';
+  import { fieldRules } from '@/lib/forms/field-rules.client';
+  import { ACCOUNT_CATEGORIES_CHANGED } from '@/lib/accounts/category-events';
+
+  const initializedContainers = new WeakSet<Element>();
+
+  function initAccountCategoryModals() {
+    document.querySelectorAll('[data-account-category-modal-container]').forEach((container) => {
+      if (initializedContainers.has(container)) return;
+      initializedContainers.add(container);
+
+      const id = container.getAttribute('data-id');
+      if (!id) return;
+
+      const modal = document.getElementById(id) as HTMLDialogElement;
+      const form = container.querySelector('[data-account-category-form]') as HTMLFormElement;
+      const cancelBtn = container.querySelector('[data-cancel]');
+      const errorDiv = container.querySelector('[data-form-error]') as HTMLElement | null;
+      const titleEl = container.querySelector('[data-modal-title]');
+      const subtitleEl = container.querySelector('[data-modal-subtitle]');
+      const submitText = container.querySelector('[data-submit-text]');
+
+      if (!modal || !form) return;
+
+      const resetForm = () => {
+        form.reset();
+        const idInput = form.querySelector('[name="id"]') as HTMLInputElement | null;
+        if (idInput) idInput.value = '';
+        errorDiv?.classList.add('hidden');
+        if (errorDiv) errorDiv.textContent = '';
+
+        if (titleEl) titleEl.textContent = 'Add Category';
+        if (subtitleEl)
+          subtitleEl.textContent = 'Create a new category for your accounts or liabilities.';
+        if (submitText) submitText.textContent = 'Save Category';
+        container.setAttribute('data-mode', 'create');
+      };
+
+      cancelBtn?.addEventListener('click', () => {
+        resetForm();
+        modal.close();
+      });
+
+      modal.addEventListener('close', () => {
+        resetForm();
+      });
+
+      const rules = fieldRules(form, {
+        missing: { type: 'Choose a type.' },
+        check: () => {
+          const errors: Record<string, string> = {};
+          const data = new FormData(form);
+          const name = String(data.get('name') ?? '').trim();
+          if (!name) errors.name = 'Enter a category name.';
+          if (name.length > 100) errors.name = 'Use 100 characters or fewer.';
+          if (String(data.get('description') ?? '').length > 500) {
+            errors.description = 'Use 500 characters or fewer.';
+          }
+          return errors;
+        },
+      });
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const submitBtn = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
+        const originalText = submitText?.textContent || 'Save';
+        const mode = container.getAttribute('data-mode') as 'create' | 'edit';
+
+        errorDiv?.classList.add('hidden');
+        if (errorDiv) errorDiv.textContent = '';
+
+        const formData = new FormData(form);
+        const categoryId = (formData.get('id') as string) || '';
+        const name = (formData.get('name') as string) || '';
+        const description = (formData.get('description') as string) || '';
+        const type = (formData.get('type') as string) || 'account';
+
+        if (rules.refuse()) return;
+
+        const payload = {
+          name: name.trim(),
+          description: description.trim() || null,
+          isLiability: type === 'liability',
+        };
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          if (submitText) submitText.textContent = 'Saving...';
+        }
+
+        try {
+          const url =
+            mode === 'edit' && categoryId
+              ? `/api/account-categories/${categoryId}`
+              : '/api/account-categories';
+          const method = mode === 'edit' && categoryId ? 'PUT' : 'POST';
+
+          const response = await fetch(url, {
+            method,
+            headers: getCsrfHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(payload),
+          });
+
+          const result = await response.json();
+
+          if (!response.ok || !result.success) {
+            const errorMessage = result.error?.message || 'Failed to save category';
+            throw new Error(errorMessage);
+          }
+
+          addToast(
+            mode === 'edit' ? 'Category updated successfully!' : 'Category created successfully!',
+            'success'
+          );
+          resetForm();
+          modal.close();
+
+          document.dispatchEvent(new CustomEvent(ACCOUNT_CATEGORIES_CHANGED));
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Failed to save category';
+          if (errorDiv) {
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('hidden');
+          }
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            if (submitText) submitText.textContent = originalText;
+          }
+        }
+      });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAccountCategoryModals);
+  } else {
+    initAccountCategoryModals();
+  }
+
+  document.addEventListener('astro:page-load', initAccountCategoryModals);
+</script>

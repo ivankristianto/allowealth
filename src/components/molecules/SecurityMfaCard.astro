@@ -1,0 +1,92 @@
+---
+import Button from '@/components/atoms/Button.astro';
+import { ROW_ACTION_CLASS } from '@/components/organisms/settings/row-action';
+import SettingsRow from '@/components/organisms/settings/SettingsRow.astro';
+import { Shield, ShieldCheck, TriangleAlert } from '@lucide/astro';
+
+export interface Props {
+  enabled: boolean;
+  required?: boolean;
+  backupCodesRemaining: number;
+}
+
+const { enabled, backupCodesRemaining, required = false } = Astro.props;
+const codesLeft = `${backupCodesRemaining} backup ${backupCodesRemaining === 1 ? 'code' : 'codes'} left`;
+const details = [
+  required && 'Required for sign-in',
+  enabled ? codesLeft : !required && 'Adds a code from your authenticator app',
+].filter(Boolean);
+---
+
+<SettingsRow title="Two-step verification" data-mfa-card>
+  <Shield slot="icon" size={20} aria-hidden="true" />
+  <Fragment slot="description">
+    <span class:list={['font-semibold', enabled ? 'text-success' : 'text-warning']}>
+      {enabled ? (
+        <ShieldCheck size={16} class="inline align-text-bottom" aria-hidden="true" />
+      ) : (
+        <TriangleAlert size={16} class="inline align-text-bottom" aria-hidden="true" />
+      )}{' '}
+      {enabled ? 'On' : 'Off'}
+    </span>
+    {details.map((detail) => ` · ${detail}`).join('')}
+  </Fragment>
+  {!enabled && (
+    <Button
+      slot="action"
+      variant="accent"
+      size="sm"
+      className="min-h-11 shrink-0 rounded-xl text-sm font-semibold"
+      aria-label="Turn on two-step verification"
+      data-action="enable-mfa"
+      data-testid="enable-mfa-btn"
+    >
+      Turn on
+    </Button>
+  )}
+
+  {enabled && (
+    <div class="mt-2 flex flex-wrap items-center gap-2 pl-12">
+      {backupCodesRemaining <= 2 && (
+        <p class="w-full text-sm text-ink wrap-anywhere" data-backup-codes-low>
+          <span
+            class:list={[
+              'font-semibold',
+              backupCodesRemaining === 0 ? 'text-danger' : 'text-warning',
+            ]}
+          >
+            <TriangleAlert size={16} class="inline align-text-bottom" aria-hidden="true" />{' '}
+            {backupCodesRemaining === 0 ? 'No codes left.' : 'Few codes left.'}
+          </span>{' '}
+          {backupCodesRemaining === 0
+            ? 'Without them, losing your authenticator app locks you out. Make new ones now.'
+            : 'Make new ones before you run out.'}
+        </p>
+      )}
+      <button
+        type="button"
+        class={ROW_ACTION_CLASS}
+        aria-label="New backup codes"
+        data-action="regenerate-backup-codes"
+        data-testid="regenerate-backup-btn"
+      >
+        New backup codes
+      </button>
+      {required ? (
+        <button type="button" class={ROW_ACTION_CLASS} data-action="replace-authenticator">
+          Replace authenticator
+        </button>
+      ) : (
+        <button
+          type="button"
+          class:list={[ROW_ACTION_CLASS, 'text-danger']}
+          aria-label="Turn off two-step verification"
+          data-action="disable-mfa"
+          data-testid="disable-mfa-btn"
+        >
+          Turn off
+        </button>
+      )}
+    </div>
+  )}
+</SettingsRow>

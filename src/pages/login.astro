@@ -1,0 +1,71 @@
+---
+import AuthLayout from '../layouts/AuthLayout.astro';
+import LoginForm from '../components/molecules/LoginForm.astro';
+import { sanitizePostAuthRedirect } from '@/lib/auth/redirect';
+import { googleErrorMessage } from '@/lib/auth/google-errors';
+
+const url = new URL(Astro.request.url);
+const error = url.searchParams.get('error');
+const redirect = sanitizePostAuthRedirect(url.searchParams.get('redirect'));
+const registered = url.searchParams.get('registered');
+const verified = url.searchParams.get('verified');
+const passwordReset = url.searchParams.get('password-reset');
+const passwordChanged = url.searchParams.get('password-changed');
+const emailChanged = url.searchParams.get('email-changed');
+const installed = url.searchParams.get('installed');
+
+const UNKNOWN_ERROR_MESSAGE =
+  'You are not signed in, something went wrong. Try again, or sign in another way.';
+
+const errorMessages: Record<string, string> = {
+  invalid_credentials: 'Invalid email or password. Please try again.',
+  session_expired: 'Your session has expired. Please sign in again.',
+  unauthorized: 'You must be logged in to access this page.',
+  invalid_token: 'Invalid verification link. Please request a new one.',
+  verification_failed: 'Email verification failed. Please try again.',
+  email_taken: 'Email change failed - the email is now used by another account.',
+  workspace_inactive: 'This workspace has been archived. Contact your administrator.',
+};
+
+const knownErrorMessage = (code: string) =>
+  googleErrorMessage(code) ??
+  (Object.hasOwn(errorMessages, code) ? errorMessages[code] : undefined);
+const errorMessage =
+  error && error !== 'expired_token' ? (knownErrorMessage(error) ?? UNKNOWN_ERROR_MESSAGE) : '';
+
+let bannerMessage = '';
+let bannerType: 'info' | 'success' | 'error' = 'info';
+
+if (registered === 'true') {
+  bannerMessage = 'Check your email to verify your account before logging in.';
+  bannerType = 'info';
+} else if (verified === 'true') {
+  bannerMessage = 'Email verified! You can now sign in.';
+  bannerType = 'success';
+} else if (passwordReset === 'true') {
+  bannerMessage = 'Password updated. You can now sign in.';
+  bannerType = 'success';
+} else if (passwordChanged === 'true') {
+  bannerMessage = 'Password changed successfully. Please sign in again.';
+  bannerType = 'success';
+} else if (error === 'expired_token') {
+  bannerMessage =
+    'This verification link has expired. Sign in with your current email and request a new change from Profile.';
+  bannerType = 'error';
+} else if (emailChanged === 'true') {
+  bannerMessage = 'Email changed successfully! Please sign in with your new email.';
+  bannerType = 'success';
+} else if (installed === 'true') {
+  bannerMessage = 'Setup complete! Sign in with your admin account.';
+  bannerType = 'success';
+}
+---
+
+<AuthLayout title="Sign In">
+  <LoginForm
+    errorMessage={errorMessage}
+    redirectTo={redirect}
+    bannerMessage={bannerMessage}
+    bannerType={bannerType}
+  />
+</AuthLayout>

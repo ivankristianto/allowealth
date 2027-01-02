@@ -1,0 +1,30 @@
+---
+import { listedEntryTypesFor } from '@/lib/accounts/entry-accounts';
+import { DEFAULT_CURRENCY } from '@/lib/constants/currency';
+
+export interface Props {
+  accounts: Array<{
+    id: string;
+    name: string;
+    type: string;
+    account_class: string;
+    currency?: string;
+    balance_recorded_on?: string | null;
+  }>;
+}
+
+const { accounts } = Astro.props;
+---
+
+{accounts.map((account) => (
+  <option
+    value={account.id}
+    data-entry-types={listedEntryTypesFor(account).join(' ')}
+    data-currency={account.currency ?? DEFAULT_CURRENCY}
+    data-liquid={account.account_class === 'liquid' ? 'true' : 'false'}
+    data-card={account.type === 'credit_card' ? 'true' : undefined}
+    data-balance-recorded-on={account.balance_recorded_on ?? undefined}
+  >
+    {account.name}
+  </option>
+))}

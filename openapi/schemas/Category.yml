@@ -1,0 +1,58 @@
+# Category Schema
+Category:
+  type: object
+  description: A budget category row as stored. Every column is returned.
+  required:
+    - id
+    - workspace_id
+    - created_by_user_id
+    - name
+    - type
+    - income_source_type
+    - intent
+    - description
+    - icon
+    - color
+    - is_active
+    - created_at
+    - updated_at
+  properties:
+    id:
+      type: string
+    workspace_id:
+      type: string
+    created_by_user_id:
+      type: string
+    name:
+      type: string
+    type:
+      type: string
+      enum: [expense, income]
+    income_source_type:
+      type: string
+      enum: [active, passive, other]
+      description: Kind of income. Meaningful for income categories; defaults to `other`.
+    intent:
+      type: string
+      enum: [consumption, fixed_obligation, pass_through, forced_savings]
+      description: How the category counts toward household burn.
+    description:
+      type: string
+      nullable: true
+      maxLength: 200
+      description: Optional description of the category
+    icon:
+      type: string
+      description: Lucide icon name for the category (default `tag`). Create and update accept only the icons listed in CreateCategoryRequest; a row saved before that check may still return another value, which the app renders with a default icon.
+    color:
+      type: string
+      description: Stored colour key for the category (default `bg-neutral`). Create and update accept only the keys listed in CreateCategoryRequest; a row saved before that check may still return another value, which the app renders as `bg-neutral`.
+    is_active:
+      type: boolean
+      description: '`false` once the category is deleted (soft delete)'
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time

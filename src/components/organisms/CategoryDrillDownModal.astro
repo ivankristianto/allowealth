@@ -1,0 +1,125 @@
+---
+import { X } from '@lucide/astro';
+import CategoryDetailsBody from '@/components/molecules/CategoryDetailsBody.astro';
+
+export interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<div data-category-drilldown-modal-container data-id={id}>
+  <dialog
+    id={id}
+    class="modal modal-sheet flex-col overflow-hidden border border-edge open:flex lg:m-auto lg:max-w-xl lg:rounded-xl lg:pb-0"
+    aria-label="Category details"
+    data-backdrop-close
+  >
+    <div
+      class="absolute inset-x-0 top-0 z-20 h-16 shrink-0 touch-none lg:pointer-events-none [@media(max-height:32rem)]:static [@media(max-height:32rem)]:h-14"
+      data-drilldown-handle
+    >
+      <span
+        class="mx-auto mt-2 block h-1 w-10 rounded-full bg-surface-strong lg:hidden"
+        aria-hidden="true"
+      ></span>
+    </div>
+    <form method="dialog" class="absolute top-4 right-3 z-30 [@media(max-height:32rem)]:top-1.5">
+      <button
+        class="button button-ghost button-square size-11 rounded-lg bg-surface"
+        aria-label="Close"
+      >
+        <X size={20} aria-hidden="true" />
+      </button>
+    </form>
+
+    <CategoryDetailsBody />
+  </dialog>
+</div>
+
+<script>
+  import { createCategoryDetails, type CategoryDrillDownData } from './CategoryDetails.client';
+  import { SwipeGesture } from '@/lib/gestures/swipe';
+  import { claimOverlayEntry } from '@/lib/ui/overlay-history.client';
+
+  const initializedModals = new WeakSet<Element>();
+
+  function initCategoryDrillDownModal() {
+    document.querySelectorAll('[data-category-drilldown-modal-container]').forEach((container) => {
+      if (initializedModals.has(container)) return;
+      initializedModals.add(container);
+
+      const id = container.getAttribute('data-id');
+      if (!id) return;
+
+      const modal = document.getElementById(id) as HTMLDialogElement | null;
+      if (!modal) return;
+
+      let releaseHistory: (() => void) | undefined;
+      const details = createCategoryDetails(modal, {
+        openCategory: (detail) =>
+          document.dispatchEvent(new CustomEvent('open-category-drilldown', { detail })),
+      });
+
+      const handleOpenDrillDown = (e: CustomEvent<CategoryDrillDownData>) => {
+        const changingCategory =
+          modal.open && details.current()?.categoryId !== e.detail.categoryId;
+        modal.setAttribute('aria-label', e.detail.categoryName);
+
+        if (modal.open) {
+          modal.style.minHeight = `min(${modal.offsetHeight}px, 85dvh)`;
+        } else {
+          details.reset();
+          modal.style.removeProperty('min-height');
+          modal.style.removeProperty('transform');
+          modal.showModal();
+          if (document.querySelector('[data-report-page]')) {
+            releaseHistory ??= claimOverlayEntry(() => modal.close());
+          }
+        }
+        details.show(e.detail, { focusTitle: changingCategory });
+      };
+
+      const handleKeyDown = (e: KeyboardEvent): void => {
+        if (modal.open) details.handleArrowKey(e);
+      };
+
+      document.addEventListener('open-category-drilldown', handleOpenDrillDown);
+      document.addEventListener('keydown', handleKeyDown);
+      const dragToClose = new SwipeGesture({
+        direction: 'down',
+        element: modal.querySelector<HTMLElement>('[data-drilldown-handle]')!,
+        target: modal,
+        onThreshold: () => modal.close(),
+      });
+
+      document.addEventListener(
+        'astro:before-swap',
+        () => {
+          releaseHistory?.();
+          releaseHistory = undefined;
+          document.removeEventListener('open-category-drilldown', handleOpenDrillDown);
+          document.removeEventListener('keydown', handleKeyDown);
+          dragToClose.destroy();
+        },
+        { once: true }
+      );
+
+      modal.addEventListener('close', () => {
+        // A queued close must not clear a drill-down opened in the meantime.
+        if (modal.open) return;
+        releaseHistory?.();
+        releaseHistory = undefined;
+        details.clear();
+      });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCategoryDrillDownModal);
+  } else {
+    initCategoryDrillDownModal();
+  }
+  document.addEventListener('astro:page-load', initCategoryDrillDownModal);
+</script>

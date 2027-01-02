@@ -1,0 +1,78 @@
+---
+title: Budget
+description: Set a limit for each category and see how much is left this month.
+sidebar:
+  label: Budget
+audience:
+  - user
+---
+
+import Screen from '../../../components/Screen.astro';
+
+Budget shows the limit you set for each category, what you spent, and what is left. It covers one month and one currency at a time.
+
+<Screen
+  name="budget"
+  alt="Budget on a phone for December 2026. Rp41.302.600 of Rp56.500.000 is spent, 73.1% used. Two categories are overspent and four are near their limit."
+  caption="Budget for one month, with demo data."
+/>
+
+## Read the page
+
+- **The top card** has the spending in budgeted categories, the percentage used and what remains.
+- **Allocation mix** shows how the budget is divided. **All shares** lists every category with its amount and share.
+- **Needs a look** appears when a category is overspent, near its limit, or has recurring bills above its limit. Open it and press **Show these categories** to see only those.
+- **The list** has one row per category, the most used first. **Balance** says what remains or how much is overspent. A computer also shows the allocated amount, the spending and the percentage.
+- **Recurring is … over the budget** appears under a category when its active recurring bills add up to more than its limit. The amount is the difference, and the details show both numbers.
+
+A category is near its limit from 80% until the limit is fully spent. Above the limit it is overspent.
+
+Use **Find a category** to search, and the menu beside it to sort.
+
+## See what you spent
+
+Press a category's row. Its spending, budget and transactions open, as a sheet on a phone and in a panel beside the list on a computer. **Previous** and **Next** move to the other categories. On a computer the panel also has **Edit budget**, the up and down arrow keys change the category, and Escape closes it.
+
+<Screen
+  name="budget-category"
+  alt="Details of the Housekeeper Salary category on a phone. It is Rp910.000 over its Rp3.000.000 budget, with two transactions listed."
+  caption="One category and its transactions."
+/>
+
+## Set or change a budget
+
+To add a category's budget:
+
+1. Press **New** (**New Budget** on a computer).
+2. Choose the category and enter the monthly limit.
+3. Press **Create Budget**.
+
+To change one, press **Edit** on its row, type the new amount and press **Save**. Enter also saves, and Escape cancels.
+
+If some categories have no budget this month, the **⋯** menu offers **Initialize all budgets**. It adds each of them at zero, and you edit the amounts afterwards.
+
+## Copy to the next month
+
+Open the month you want to copy, then choose **Copy budget** in the **⋯** menu. It copies to the month after the one you are looking at.
+
+The choice is grey when the next month already has budgets. It is hidden when this month has none to copy. You can open a future month only once it has budgets.
+
+## Categories
+
+Choose **Categories** in the **⋯** menu. There you can add one category, add several with **Bulk Add**, rename one, or change its icon and colour. The bin removes a category and cannot be undone.
+
+## Import and export
+
+**Export CSV** in the **⋯** menu downloads the month's budgets with three columns: `budget_id`, `budget_name` and `budget_amount`.
+
+To change many amounts at once, edit `budget_amount` in that file and bring it back with **Import CSV**. Import changes budgets that exist. It does not create new ones, so keep the `budget_id` column as it is.
+
+## If something looks wrong
+
+### The spending is too low or too high
+
+Press the category and read its transactions. One may have the wrong category or a date in another month. Transfers between your own accounts never count as spending.
+
+### A budget is missing
+
+Check the month and the currency at the top. Each currency has its own budgets.

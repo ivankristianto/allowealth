@@ -1,0 +1,132 @@
+---
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import { workspaceService } from '@/services';
+import { loadDashboardView, type DashboardView } from '@/services/dashboard-view.service';
+import { auth } from '@/lib/auth/server';
+import { isTwoFactorEnabled } from '@/lib/auth/two-factor-status';
+import '@/styles/dashboard-summary.css';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import AccountsWidget from '@/components/organisms/AccountsWidget.astro';
+import RecurringBillsWidget from '@/components/organisms/RecurringBillsWidget.astro';
+import RecurringBillsDialogs from '@/components/organisms/RecurringBillsDialogs.astro';
+import RecentTransactionsList from '@/components/molecules/RecentTransactionsList.astro';
+import TransactionDeleteDialog from '@/components/molecules/TransactionDeleteDialog.astro';
+import TransactionRowPanel from '@/components/molecules/TransactionRowPanel.astro';
+import DashboardError from '@/components/molecules/DashboardError.astro';
+import MfaEnableBanner from '@/components/molecules/MfaEnableBanner.astro';
+import DashboardSummaryPartial from '@/components/partials/DashboardSummaryPartial.astro';
+import { activeCurrencyOf } from '@/lib/offline-copy/request';
+import { logError } from '@/lib/logger';
+
+const currentPath = '/dashboard';
+const user = Astro.locals.user;
+const now = new Date();
+
+let view: DashboardView | null = null;
+let error: Error | null = null;
+let mfaEnabled = false;
+
+try {
+  if (!hasWorkspace(user)) {
+    throw new Error('User not authenticated. Please log in again.');
+  }
+
+  const onboarding = await workspaceService.getOnboardingStatus(user.workspaceId);
+  const isOnboardingComplete =
+    onboarding.currency &&
+    onboarding.categories &&
+    onboarding.budgets &&
+    onboarding.accounts &&
+    onboarding.transactions &&
+    onboarding.income;
+  if (!isOnboardingComplete) {
+    return Astro.redirect('/onboarding', 302);
+  }
+
+  const [loadedView, authSession] = await Promise.all([
+    loadDashboardView({
+      workspaceId: user.workspaceId,
+      requestedCurrency: activeCurrencyOf(Astro),
+      perf: Astro.locals.perf,
+      now,
+    }),
+    auth.api.getSession({ headers: Astro.request.headers }).catch(() => null),
+  ]);
+  view = loadedView;
+  mfaEnabled = isTwoFactorEnabled(authSession?.user);
+} catch (err) {
+  logError('Error loading dashboard data', err);
+  error = err instanceof Error ? err : new Error('Unknown error occurred');
+}
+---
+
+<ProtectedLayout
+  title="Dashboard"
+  currentPath={currentPath}
+  userName={user?.name}
+  currentDate={now}
+>
+  <div
+    id="dashboard-page"
+    class="@container space-y-4 md:space-y-6"
+    data-testid="dashboard-page"
+    data-currency={view?.currency}
+  >
+    {error && (
+      <DashboardError
+        message="Unable to load dashboard data. Please try again."
+        details={import.meta.env.DEV ? error.message : undefined}
+      />
+    )}
+
+    {view && !mfaEnabled && <MfaEnableBanner />}
+
+    {view && (
+      <>
+        <IslandRegion name="summary" class="inert:opacity-50">
+          <DashboardSummaryPartial {...view.summary} />
+        </IslandRegion>
+
+        <div
+          class="group/dashboard grid grid-cols-1 gap-4 md:gap-6 @3xl:max-lg:grid-cols-3 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-3"
+          data-row-panel-host
+        >
+          <IslandRegion
+            name="transactions"
+            id="transaction-list"
+            class="min-w-0 inert:opacity-50 @3xl:max-lg:col-span-2 xl:col-span-2"
+          >
+            <RecentTransactionsList {...view.transactions} />
+          </IslandRegion>
+
+          <div class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start">
+            <div class="col-start-1 row-start-1 min-w-0 space-y-4 md:space-y-6 group-has-[[data-row-panel]:not([hidden])]/dashboard:invisible">
+              <IslandRegion name="accounts" class="inert:opacity-50">
+                <AccountsWidget {...view.accounts} />
+              </IslandRegion>
+              <IslandRegion name="bills" class="inert:opacity-50">
+                <RecurringBillsWidget />
+              </IslandRegion>
+            </div>
+            <TransactionRowPanel class="col-start-1 row-start-1" liftIntoView />
+          </div>
+        </div>
+      </>
+    )}
+  </div>
+
+  {view && (
+    <>
+      <TransactionDeleteDialog />
+      <RecurringBillsDialogs />
+      <p id="dashboard-live" class="sr-only" aria-live="polite"></p>
+    </>
+  )}
+</ProtectedLayout>
+
+<script>
+  import { initDashboardPage } from '@/components/organisms/DashboardPage.client';
+
+  initDashboardPage();
+</script>

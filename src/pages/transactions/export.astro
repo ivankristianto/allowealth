@@ -1,0 +1,111 @@
+---
+/**
+ * CSV Export Page
+ *
+ * Page for exporting transactions to CSV files with filter support.
+ * Wires to real API endpoint for export.
+ */
+
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import TransactionFilters from '../../components/molecules/TransactionFilters.astro';
+import { Download } from '@lucide/astro';
+import {
+  accountService,
+  categoryService,
+  transactionService,
+  workspaceMetaService,
+} from '@/services';
+import type { Currency } from '@/lib/constants/currency';
+import { transactionExportFilters } from '@/lib/transactions/export-filters';
+import { ServiceError } from '@/services/service-errors';
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) return Astro.redirect('/login');
+const { workspaceId } = user;
+const currentPath = '/transactions/export';
+
+// Fetch categories and accounts for filters
+const categories = await categoryService.findAll(user.workspaceId, { is_active: true });
+const accounts = await accountService.findAll(user.workspaceId);
+const workspaceCurrencyConfig = await workspaceMetaService.getWorkspaceCurrencies(user.workspaceId);
+const workspaceCurrencies = [
+  workspaceCurrencyConfig.primary,
+  ...(workspaceCurrencyConfig.secondary ? [workspaceCurrencyConfig.secondary] : []),
+];
+
+const url = new URL(Astro.url);
+const currentFilters = {
+  search: url.searchParams.get('search') || '',
+  type: (url.searchParams.get('type') || '') as 'expense' | 'income' | '',
+  currency: (url.searchParams.get('currency') || '') as Currency | '',
+  category_id: url.searchParams.get('category_id') || '',
+  account_id: url.searchParams.get('account_id') || '',
+  start_date: url.searchParams.get('start_date') || '',
+  end_date: url.searchParams.get('end_date') || '',
+};
+
+const exportParams = new URLSearchParams(
+  Object.entries(currentFilters).filter(([, value]) => value)
+);
+
+async function exportAvailability(): Promise<{ count: number; refusal?: string }> {
+  try {
+    const filters = await transactionExportFilters(exportParams, workspaceId);
+    return { count: await transactionService.count(filters) };
+  } catch (error) {
+    if (error instanceof ServiceError) return { count: 0, refusal: error.message };
+    throw error;
+  }
+}
+
+const { count, refusal } = await exportAvailability();
+const status =
+  refusal ??
+  (count === 0
+    ? 'No transactions match, so there is nothing to download.'
+    : `${count} transaction${count === 1 ? '' : 's'} in the file.`);
+---
+
+<ProtectedLayout
+  title="Export transactions"
+  currentPath={currentPath}
+  backLink={{ href: '/transactions', label: 'Transactions' }}
+>
+  <section
+    class="card w-full max-w-3xl min-w-0 rounded-card border border-edge bg-surface shadow-sm"
+    aria-labelledby="export-filters"
+  >
+    <div class="card-section gap-3 p-3 sm:p-4">
+      <div>
+        <h2 id="export-filters" class="text-base font-semibold text-primary">
+          CSV filters
+        </h2>
+        <p class="text-sm text-ink-muted">
+          Apply filters to choose which transactions to download.
+        </p>
+      </div>
+      <TransactionFilters
+        action="/transactions/export"
+        categories={categories}
+        accounts={accounts}
+        values={currentFilters}
+        currencyOptions={workspaceCurrencies}
+      />
+      <div class="flex flex-wrap items-center gap-3 border-t border-edge pt-3">
+        {count > 0 && (
+          <a
+            href={`/api/transactions/export?${exportParams}`}
+            class="button button-accent min-h-11 rounded-xl"
+            download
+            data-app-lock-download
+          >
+            <Download size={16} class="stroke-current" aria-hidden="true" />
+            Download CSV
+          </a>
+        )}
+        <p class="text-sm text-ink-muted">{status}</p>
+      </div>
+    </div>
+  </section>
+</ProtectedLayout>

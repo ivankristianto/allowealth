@@ -1,0 +1,39 @@
+---
+/**
+ * Spending per Category Table Partial
+ *
+ * Server-rendered partial for spending per category table.
+ * Used for both SSR and HTML fragment responses (?_render=html).
+ * This is a wrapper that renders the CategoryIntelligenceTable component.
+ *
+ * @param {Array} categories - Category intelligence data
+ * @param {string} subtitle - Table subtitle
+ */
+
+import CategoryIntelligenceTable from '@/components/organisms/CategoryIntelligenceTable.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { CategoryIntelligence } from '@/components/organisms/CategoryIntelligenceTable.astro';
+
+export interface Props {
+  categories: CategoryIntelligence[];
+  subtitle?: string;
+  range?: 'monthly' | 'yearly';
+  currency?: Currency;
+}
+
+const {
+  categories,
+  subtitle = 'Sorted by amount spent',
+  range = 'monthly',
+  currency,
+} = Astro.props;
+---
+
+<div data-category-table>
+  <CategoryIntelligenceTable
+    categories={categories}
+    subtitle={subtitle}
+    range={range}
+    currency={currency}
+  />
+</div>

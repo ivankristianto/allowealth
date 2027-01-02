@@ -1,0 +1,40 @@
+---
+import PublicLayout from '@/layouts/PublicLayout.astro';
+import FaqSection from '@/components/molecules/landing/FaqSection.astro';
+import HeroSection from '@/components/molecules/landing/HeroSection.astro';
+import HostingSection from '@/components/molecules/landing/HostingSection.astro';
+import PhoneFeature from '@/components/molecules/landing/PhoneFeature.astro';
+import WideFeature from '@/components/molecules/landing/WideFeature.astro';
+import { phoneFeatures, siteDescription, wideFeatures } from '@/lib/landing-content';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'allowealth',
+  url: 'https://allowealth.io',
+  description: siteDescription,
+  applicationCategory: 'FinanceApplication',
+  operatingSystem: 'Web',
+};
+---
+
+<PublicLayout
+  title="A money app for one household"
+  description={siteDescription}
+  canonical="https://allowealth.io/"
+>
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} slot="head" />
+  <div class="pb-16 text-lg lg:pb-28">
+    <HeroSection />
+    <div id="features">
+      {wideFeatures.map((feature) => (
+        <WideFeature feature={feature} />
+      ))}
+      {phoneFeatures.map((feature, index) => (
+        <PhoneFeature feature={feature} pictureFirst={index % 2 === 1} />
+      ))}
+    </div>
+    <HostingSection />
+    <FaqSection />
+  </div>
+</PublicLayout>

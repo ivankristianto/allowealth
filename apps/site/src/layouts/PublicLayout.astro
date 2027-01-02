@@ -1,0 +1,36 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import PublicNavbar from '@/components/layouts/PublicNavbar.astro';
+import PublicFooter from '@/components/layouts/PublicFooter.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonical?: string;
+  ogType?: string;
+}
+
+const { title = 'allowealth', description, canonical, ogType } = Astro.props;
+---
+
+<BaseLayout title={title} description={description} canonical={canonical} ogType={ogType}>
+  <slot name="head" slot="head" />
+  <!-- Skip to content link for accessibility -->
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-100 focus:px-4 focus:py-2 focus:bg-accent focus:text-on-accent focus:rounded-lg focus:font-bold"
+  >
+    Skip to content
+  </a>
+
+  <!-- Navigation -->
+  <PublicNavbar />
+
+  <!-- Main Content -->
+  <main id="main-content">
+    <slot />
+  </main>
+
+  <!-- Footer -->
+  <PublicFooter />
+</BaseLayout>

@@ -1,0 +1,445 @@
+@import 'tailwindcss';
+@import './tokens.css';
+@import './animations.css';
+@import './components.css';
+@import './launch-logo.css';
+
+@plugin "@tailwindcss/typography";
+
+/* Layout measurements; colour tokens live in tokens.css */
+:root {
+  --app-safe-top: env(safe-area-inset-top, 0px);
+  --app-safe-right: env(safe-area-inset-right, 0px);
+  --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-safe-left: env(safe-area-inset-left, 0px);
+
+  /* Height of the docked mobile tab bar (60px row plus its 1px top border) */
+  --app-bottom-nav-h: calc(3.75rem + 1px + var(--app-safe-bottom));
+
+  /* The sticky header's offset (the demo banner sits above it) and, from lg, its row's
+     minimum height: 44px controls plus 20px above and below. Its 1px border comes on top. */
+  --app-header-top: var(--app-safe-top);
+  --app-header-h: 5.25rem;
+
+  /* The header's height as rendered, border included; Header.client.ts keeps it current.
+     Until that script runs it is the phone header's 56px row plus its border. */
+  --app-header-measured-h: calc(3.5rem + 1px);
+}
+
+@media (width >= 64rem) {
+  :root {
+    --app-bottom-nav-h: var(--app-safe-bottom);
+  }
+}
+
+/* From lg the content column scrolls; keep scrolled-to content below its sticky header */
+@media (width >= 64rem) {
+  [data-scroll-container] {
+    scroll-padding-top: calc(7rem + var(--app-safe-top));
+  }
+}
+
+[data-scroll-container]::before {
+  content: '';
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  flex-shrink: 0;
+  height: var(--app-safe-top);
+  background-color: var(--color-surface);
+}
+
+/* ========================================
+   GLOBAL STYLES AND RESETS
+   ======================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color: var(--color-ink);
+  background-color: var(--color-surface);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  scrollbar-color: color-mix(in oklch, currentcolor 35%, #0000) #0000;
+
+  /* Below lg the page scrolls: keep focused content clear of the sticky header and tab bar */
+  scroll-padding-block: calc(4.5rem + var(--app-safe-top)) calc(var(--app-bottom-nav-h) + 0.5rem);
+}
+
+/* Theme transition animation - smooth color changes when toggling themes */
+/* Applied to main containers only to avoid interfering with component animations */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    transition: background-color 0.3s ease;
+  }
+
+  body {
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+
+  /* Main layout containers that should transition smoothly */
+  .theme-transition {
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease,
+      border-color 0.3s ease;
+  }
+}
+
+/* Keep the page still behind an open modal dialog */
+html:has(dialog:modal) {
+  overflow: hidden;
+}
+
+body {
+  background-color: var(--color-surface, #ffffff);
+  color: var(--color-ink, #0f172a);
+  min-height: 100vh;
+}
+
+/* Focus styles for accessibility - use accent color for interactive elements */
+*:focus-visible {
+  outline: 2px solid var(--color-accent, #15803d);
+  outline-offset: 2px;
+}
+
+/* showModal() focuses the dialog itself when nothing inside is focusable; the box needs no ring */
+dialog.modal:focus-visible {
+  outline: none;
+}
+
+/* Custom scrollbar for webkit browsers - use base tokens for theme-aware colors */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background-color: var(--color-surface-raised, #f8fafc);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-edge, #e2e8f0);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-ink-muted, #64748b);
+}
+
+/* ========================================
+   UTILITY CLASSES FOR FINANCE DATA
+   ======================================== */
+
+/* Budget status indicators */
+.status-ok {
+  color: var(--color-status-ok);
+}
+
+.status-warning {
+  color: var(--color-status-warning);
+}
+
+.status-danger {
+  color: var(--color-status-danger);
+}
+
+/* ========================================
+   UTILITY CLASSES (from design system)
+   ======================================== */
+
+/* Shadow utilities - using tokenized shadows from styles.json */
+.shadow-card {
+  box-shadow: var(--shadow-card);
+}
+
+.shadow-overlay {
+  box-shadow: var(--shadow-overlay);
+}
+
+.shadow-accent-glow {
+  box-shadow: var(--shadow-accent-glow);
+}
+
+/* Border radius utilities - for premium cards */
+.rounded-card {
+  border-radius: var(--radius-card);
+}
+
+.rounded-card-lg {
+  border-radius: var(--radius-card-lg);
+}
+
+/* Same radius everywhere, only the curve changes where corner-shape is supported:
+   https://developer.mozilla.org/en-US/docs/Web/CSS/corner-shape */
+@supports (corner-shape: squircle) {
+  :where(
+    [class*='rounded-lg'],
+    [class*='rounded-l-lg'],
+    [class*='rounded-r-lg'],
+    [class*='rounded-t-lg'],
+    [class*='rounded-xl'],
+    [class*='rounded-2xl'],
+    [class*='rounded-3xl'],
+    [class*='rounded-card'],
+    [class*='rounded-b-card'],
+    [class*='rounded-t-[var(--radius-card)]'],
+    .card:not([class*='rounded-']),
+    .modal,
+    .alert,
+    .table,
+    .dashboard-rank-other > summary,
+    .menu li > *,
+    .menu-item,
+    .select option
+  ):not(.badge, [class*='rounded-full']) {
+    corner-shape: var(--corner-shape);
+  }
+
+  @supports selector(::picker(select)) {
+    .select::picker(select) {
+      corner-shape: var(--corner-shape);
+    }
+  }
+}
+
+/* Typography utilities - premium label styles */
+.label-caps {
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-widest);
+  font-size: 0.8125rem; /* 13px */
+}
+
+/* Badge text size - accessibility-adjusted (12px minimum) */
+.text-badge {
+  font-size: var(--badge-font-size);
+}
+
+/* ========================================
+   TABLE SCROLL HINTS
+   timeline-scope lets the cues outside the scroller follow the table's edges:
+   https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/timeline-scope
+   ======================================== */
+
+.table-scroll-hint {
+  position: relative;
+  isolation: isolate;
+  timeline-scope: --table-edges;
+}
+
+.table-scroll-hint > .overflow-x-auto {
+  isolation: isolate;
+}
+
+.table-scroll-hint table {
+  view-timeline: --table-edges inline;
+}
+
+/* --- Base overlay -------------------------------------------------- */
+.table-scroll-hint > .scroll-hint-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  pointer-events: none;
+  z-index: 10;
+  opacity: 0;
+  display: none;
+  align-items: center;
+}
+
+.table-scroll-hint > .overflow-x-auto ~ .scroll-hint-fade {
+  display: flex;
+}
+
+/* --- Animated chevron via ::after ---------------------------------- */
+.table-scroll-hint > .scroll-hint-fade::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-style: solid;
+  border-color: var(--color-ink);
+  flex-shrink: 0;
+}
+
+/* --- Left fade ----------------------------------------------------- */
+/* A table with a pinned first column sets --scroll-hint-left to that column's width, so the
+   cue starts where the scrolling columns do and never paints over the row labels. */
+.table-scroll-hint > .scroll-hint-fade-left {
+  left: var(--scroll-hint-left, 0);
+  background: linear-gradient(to right, var(--color-surface), transparent);
+  box-shadow: 2px 0 8px -2px rgb(0 0 0 / 0.1);
+}
+
+.table-scroll-hint > .scroll-hint-fade-left::after {
+  border-width: 0 0 2px 2px;
+  transform: rotate(45deg);
+  margin-left: 8px;
+  animation: sh-nudge-l 2s var(--ease-in-out, ease-in-out) infinite;
+}
+
+/* --- Right fade ---------------------------------------------------- */
+.table-scroll-hint > .scroll-hint-fade-right {
+  right: 0;
+  background: linear-gradient(to left, var(--color-surface), transparent);
+  box-shadow: -2px 0 8px -2px rgb(0 0 0 / 0.1);
+}
+
+.table-scroll-hint > .scroll-hint-fade-right::after {
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+  margin-left: auto;
+  margin-right: 8px;
+  animation: sh-nudge-r 2s var(--ease-in-out, ease-in-out) infinite;
+}
+
+@supports (timeline-scope: --table-edges) {
+  .table-scroll-hint > .scroll-hint-fade {
+    animation-name: sh-reveal;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --table-edges;
+  }
+
+  .table-scroll-hint > .scroll-hint-fade-left {
+    animation-range: exit-crossing 0% exit-crossing 4px;
+  }
+
+  .table-scroll-hint > .scroll-hint-fade-right {
+    animation-direction: reverse;
+    animation-range: entry-crossing calc(100% - 4px) entry-crossing calc(100% - 1px);
+  }
+}
+
+@keyframes sh-reveal {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* --- Chevron keyframes --------------------------------------------- */
+@keyframes sh-nudge-l {
+  0%,
+  100% {
+    transform: rotate(45deg) translate(0, 0);
+    opacity: 0.2;
+  }
+
+  50% {
+    transform: rotate(45deg) translate(-3px, 3px);
+    opacity: 0.5;
+  }
+}
+
+@keyframes sh-nudge-r {
+  0%,
+  100% {
+    transform: rotate(45deg) translate(0, 0);
+    opacity: 0.2;
+  }
+
+  50% {
+    transform: rotate(45deg) translate(3px, -3px);
+    opacity: 0.5;
+  }
+}
+
+/* --- Dark mode: stronger shadows ----------------------------------- */
+[data-theme='dark'] .table-scroll-hint > .scroll-hint-fade-left {
+  box-shadow: 2px 0 12px -2px rgb(0 0 0 / 0.3);
+}
+
+[data-theme='dark'] .table-scroll-hint > .scroll-hint-fade-right {
+  box-shadow: -2px 0 12px -2px rgb(0 0 0 / 0.3);
+}
+
+/* Keep faint ink text at WCAG AA in dark mode */
+[data-theme='dark'] :where([class*='text-ink/30']) {
+  color: color-mix(in srgb, var(--color-ink) 50%, transparent);
+}
+
+[data-theme='dark'] :where([class*='text-ink/40']) {
+  color: color-mix(in srgb, var(--color-ink) 50%, transparent);
+}
+
+[data-theme='dark'] :where([class*='placeholder:text-ink/30'])::placeholder {
+  color: color-mix(in srgb, var(--color-ink) 50%, transparent);
+  opacity: 1;
+}
+
+/* --- Respect reduced motion ---------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .table-scroll-hint > .scroll-hint-fade::after {
+    animation: none;
+    opacity: 0.3;
+  }
+}
+
+/* ========================================
+   PINNED TABLE HEADERS
+   The header sticks to the page while its box still scrolls sideways:
+   https://developer.chrome.com/blog/single-axis-scroll-containers-ready-for-testing
+   ======================================== */
+
+@supports named-feature(single-axis-scroll-container) {
+  .overflow-hidden:has(.table-header-pinned) {
+    overflow: clip;
+  }
+
+  .overflow-x-auto:has(> .table-header-pinned) {
+    overflow: auto clip;
+  }
+
+  .table-header-pinned > thead {
+    position: sticky;
+    top: calc(var(--app-header-top) + var(--app-header-measured-h));
+    z-index: 2;
+    background-color: var(--color-surface);
+  }
+
+  .table-header-pinned.border-collapse > thead > tr {
+    border-bottom-width: 0;
+  }
+
+  .table-header-pinned.border-collapse > thead th {
+    box-shadow: inset 0 -1px 0 var(--color-edge-subtle);
+  }
+
+  .table-header-pinned > tbody :is(a, button) {
+    scroll-margin-top: 3rem;
+  }
+
+  @media (width < 64rem) {
+    [data-calculator] .table-header-pinned > thead {
+      position: static;
+    }
+  }
+}
+
+/* /transactions: the select-all bar appears only once the user turns on select mode */
+[data-bulk-scope]:not([data-select-mode='true']) [data-bulk-only] {
+  display: none;
+}
+
+/* Phone day headers stick under the app header, which sits below the demo banner in demo mode */
+@media (width < 40rem) {
+  [data-demo-mode='true'] [data-day-header] {
+    top: 6rem;
+  }
+}
+
+/* A swiped-away transaction waits here for Undo; a day left with no rows goes with it */
+[data-transaction-card][data-pending-delete],
+[data-day-group]:not(:has([data-transaction-card]:not([data-pending-delete]))) {
+  display: none;
+}

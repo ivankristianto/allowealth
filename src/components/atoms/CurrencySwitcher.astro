@@ -1,0 +1,114 @@
+---
+/**
+ * Currency Switcher
+ *
+ * Compact segmented control for switching between primary and secondary currencies.
+ * Renders in the header. Reads active currency from cookie.
+ * Only renders when a secondary currency is configured.
+ *
+ * @param primaryCurrency - Workspace primary currency code
+ * @param secondaryCurrency - Workspace secondary currency code (null if not set)
+ */
+
+import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { activeCurrencyOf } from '@/lib/offline-copy/request';
+
+interface Props {
+  primaryCurrency: Currency;
+  secondaryCurrency: Currency | null;
+}
+
+const { primaryCurrency, secondaryCurrency } = Astro.props;
+const showSwitcher = !!secondaryCurrency;
+const reportPage = /^\/reports(?:\/|$)/.test(Astro.url.pathname);
+
+// Determine active currency from cookie
+let activeCurrency: Currency = primaryCurrency;
+if (showSwitcher) {
+  const requested = reportPage ? Astro.url.searchParams.get('currency') : null;
+  const cookieValue =
+    requested && (requested === primaryCurrency || requested === secondaryCurrency)
+      ? requested
+      : activeCurrencyOf(Astro);
+  if (
+    cookieValue &&
+    isValidCurrency(cookieValue) &&
+    (cookieValue === primaryCurrency || cookieValue === secondaryCurrency)
+  ) {
+    activeCurrency = cookieValue;
+  }
+}
+
+const inactiveCurrency = activeCurrency === primaryCurrency ? secondaryCurrency : primaryCurrency;
+---
+
+{/* Desktop: segmented pill with both currencies */}
+{showSwitcher && (
+  <div
+    class:list={[
+      'bg-surface-raised/80 rounded-full p-0.5 w-fit',
+      reportPage ? 'flex' : 'hidden sm:flex',
+    ]}
+    data-currency-switcher
+    data-report-currency={reportPage ? true : undefined}
+    role="radiogroup"
+    aria-label="Currency selector"
+  >
+    <button
+      type="button"
+      class:list={[
+        'rounded-full py-1.5 text-xs font-bold tracking-wide cursor-pointer leading-none',
+        reportPage ? 'min-h-11 min-w-11 px-2.5' : 'px-3.5 transition-all duration-150',
+        activeCurrency === primaryCurrency
+          ? 'bg-accent text-on-accent shadow-sm'
+          : reportPage
+            ? 'text-ink'
+            : 'text-ink-muted hover:text-ink',
+      ]}
+      data-currency-value={primaryCurrency}
+      tabindex={reportPage ? (activeCurrency === primaryCurrency ? 0 : -1) : undefined}
+      role="radio"
+      aria-checked={activeCurrency === primaryCurrency ? 'true' : 'false'}
+      aria-label={`${primaryCurrency} (primary currency)`}
+    >
+      {primaryCurrency}
+    </button>
+    <button
+      type="button"
+      class:list={[
+        'rounded-full py-1.5 text-xs font-bold tracking-wide cursor-pointer leading-none',
+        reportPage ? 'min-h-11 min-w-11 px-2.5' : 'px-3.5 transition-all duration-150',
+        activeCurrency === secondaryCurrency
+          ? 'bg-accent text-on-accent shadow-sm'
+          : reportPage
+            ? 'text-ink'
+            : 'text-ink-muted hover:text-ink',
+      ]}
+      data-currency-value={secondaryCurrency}
+      tabindex={reportPage ? (activeCurrency === secondaryCurrency ? 0 : -1) : undefined}
+      role="radio"
+      aria-checked={activeCurrency === secondaryCurrency ? 'true' : 'false'}
+      aria-label={`${secondaryCurrency} (secondary currency)`}
+    >
+      {secondaryCurrency}
+    </button>
+  </div>
+)}
+
+{/* Mobile: single toggle button (like ThemeToggle) */}
+{showSwitcher && !reportPage && (
+  <div class="sm:hidden" data-currency-switcher>
+    <button
+      type="button"
+      class="w-11 h-11 rounded-full bg-surface border border-edge shadow-sm flex items-center justify-center transition-all duration-200 active:scale-95 cursor-pointer text-ink-muted hover:bg-surface-raised"
+      data-currency-value={inactiveCurrency}
+      aria-label={`Currency: ${activeCurrency}. Tap to switch to ${inactiveCurrency}`}
+    >
+      <span class="text-xs font-bold leading-none tracking-wide">{activeCurrency}</span>
+    </button>
+  </div>
+)}
+
+<script>
+  import './CurrencySwitcher.client';
+</script>

@@ -1,0 +1,496 @@
+---
+/**
+ * Transaction Entry Form Component — Quick Capture Layout
+ *
+ * Optimized for speed: amount hero input, category chips, date quick-picks.
+ * Used within TransactionDrawer for expense and income entries.
+ *
+ * @param {string} type - Transaction type: 'expense' | 'income'
+ * @param {'create' | 'edit'} mode - Form mode
+ * @param {string} transactionId - Transaction ID for edit mode
+ * @param {string} action - Form action URL (API endpoint)
+ * @param {Object} values - Default form values
+ * @param {Array} categories - Available categories
+ * @param {Array} accounts - Available accounts (bank accounts, wallets)
+ * @param {Array} categoryUsageCounts - Category usage frequency for chip sorting
+ * @param {Object} errors - Form errors {field: message}
+ * @param {string} modalId - Parent modal ID for closing on success
+ */
+
+import Button from '../atoms/Button.astro';
+import AmountInput from '../atoms/AmountInput.astro';
+import { CalendarDays, CircleAlert } from '@lucide/astro';
+import {
+  CURRENCY_META,
+  DEFAULT_CURRENCY,
+  isValidCurrency,
+  type Currency,
+} from '@/lib/constants/currency';
+import { addDaysISO, getCurrentDateISO } from '@/lib/utils/date';
+import { accountsForEntry, takesRefunds } from '@/lib/accounts/entry-accounts';
+import EntryAccountTemplate from '../atoms/EntryAccountTemplate.astro';
+import SameDayBalances from './SameDayBalances.astro';
+
+export interface Props {
+  type: 'expense' | 'income';
+  mode?: 'create' | 'edit';
+  transactionId?: string;
+  action: string;
+  values?: {
+    title?: string;
+    amount?: string;
+    currency?: Currency;
+    category_id?: string;
+    account_id?: string;
+    transaction_date?: string;
+  };
+  categories: Array<{ id: string; name: string; type: string; currency?: string }>;
+  accounts: Array<{
+    id: string;
+    name: string;
+    type: string;
+    account_class: string;
+    currency?: Currency;
+    balance_recorded_on?: string | null;
+  }>;
+  categoryUsageCounts?: Array<{ category_id: string; count: number }>;
+  errors?: Record<string, string>;
+  modalId?: string;
+  bulk?: boolean;
+  formId?: string;
+  activeCurrency?: Currency;
+  /** Workspace IANA zone that decides "today"; the server's zone when omitted */
+  timeZone?: string;
+}
+
+const {
+  type,
+  mode = 'create',
+  transactionId = '',
+  action,
+  values = {},
+  categories = [],
+  accounts = [],
+  categoryUsageCounts = [],
+  errors = {},
+  modalId = '',
+  bulk = false,
+  formId: propFormId,
+  activeCurrency,
+  timeZone,
+} = Astro.props;
+
+const isEditMode = mode === 'edit';
+
+// Sort: active currency accounts first so the default selection matches the header switcher
+const sortedAccounts = activeCurrency
+  ? [...accounts].sort((a, b) => {
+      const aMatch = a.currency === activeCurrency ? 0 : 1;
+      const bMatch = b.currency === activeCurrency ? 0 : 1;
+      return aMatch - bMatch;
+    })
+  : accounts;
+const filteredAccounts = [
+  ...accountsForEntry(sortedAccounts, type),
+  ...(type === 'income' ? sortedAccounts.filter(takesRefunds) : []),
+];
+
+const today = getCurrentDateISO(timeZone);
+const yesterday = addDaysISO(today, -1);
+
+const typeCategories = categories.filter((c) => c.type === type);
+
+const usageMap = new Map(categoryUsageCounts.map((u) => [u.category_id, u.count]));
+const sortedCategories = [...typeCategories].sort((a, b) => {
+  const countA = usageMap.get(a.id) || 0;
+  const countB = usageMap.get(b.id) || 0;
+  if (countB !== countA) return countB - countA;
+  return a.name.localeCompare(b.name);
+});
+
+// Split categories: show top N initially, rest behind expand toggle
+const INITIAL_CHIP_COUNT = 8;
+const visibleCategories = sortedCategories.slice(0, INITIAL_CHIP_COUNT);
+const hiddenCategories = sortedCategories.slice(INITIAL_CHIP_COUNT);
+const hasHiddenCategories = hiddenCategories.length > 0;
+const selectedInHidden =
+  hasHiddenCategories && hiddenCategories.some((c) => c.id === values.category_id);
+
+const categoriesJson = JSON.stringify(
+  typeCategories.map((c) => ({
+    id: c.id,
+    name: c.name,
+    type: c.type,
+    currency: c.currency || DEFAULT_CURRENCY,
+  }))
+);
+const accountsJson = JSON.stringify(
+  accounts.map((a) => ({ id: a.id, name: a.name, type: a.type, currency: a.currency }))
+);
+
+const selectedAccountId = values.account_id || filteredAccounts[0]?.id || '';
+const selectedAccount = filteredAccounts.find((account) => account.id === selectedAccountId);
+const fallbackCurrency =
+  values.currency && isValidCurrency(values.currency) ? values.currency : DEFAULT_CURRENCY;
+const defaultCurrency = selectedAccount?.currency || fallbackCurrency;
+const currencyMeta = CURRENCY_META[defaultCurrency];
+
+// Generate unique form ID
+const formId = propFormId || `transaction-entry-form-${type}`;
+
+const defaultDate = values.transaction_date || today;
+const defaultDatePick =
+  defaultDate === today ? 'today' : defaultDate === yesterday ? 'yesterday' : 'custom';
+---
+
+<form
+  method="post"
+  id={formId}
+  data-transaction-form
+  data-testid="transaction-form"
+  data-type={type}
+  data-mode={mode}
+  data-transaction-id={transactionId}
+  data-action={action}
+  data-modal-id={modalId}
+  data-categories-json={categoriesJson}
+  data-accounts-json={accountsJson}
+  data-bulk={bulk ? 'true' : 'false'}
+  data-today={today}
+  data-yesterday={yesterday}
+  class="flex flex-col gap-3"
+  novalidate
+>
+  <!-- Hidden fields -->
+  <input type="hidden" name="type" value={type} />
+  <input type="hidden" name="currency" value={defaultCurrency} />
+
+  <!-- Global error message container -->
+  <div id={`${formId}-error`} class="hidden alert alert-danger text-sm" role="alert"></div>
+
+  <!-- Amount Input (hero) -->
+  <div data-form-field>
+    <label for={`${formId}-amount`} class="block mb-1 text-xs font-semibold text-ink-muted">
+      Amount
+    </label>
+    <div class="relative">
+      <AmountInput
+        id={`${formId}-amount`}
+        name="amount"
+        value={values.amount || ''}
+        currency={defaultCurrency}
+        required
+        placeholder="0"
+        className={[
+          'input w-full',
+          'h-16 rounded-lg border border-edge bg-surface',
+          'text-3xl font-bold text-center tracking-tight',
+          'placeholder:text-ink/20',
+          'focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30',
+          errors.amount && 'input-invalid',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        ariaInvalid={!!errors.amount}
+        ariaRequired={true}
+        data-testid="transaction-amount-input"
+      />
+      <!-- Currency badge (read-only, derived from selected account) -->
+      <span
+        class="absolute top-1/2 -translate-y-1/2 right-3 text-xs font-bold text-ink/60"
+        data-currency-badge
+        aria-label={`Currency: ${defaultCurrency}`}
+      >
+        {currencyMeta.symbol} {defaultCurrency}
+      </span>
+    </div>
+    {errors.amount && (
+      <span class="text-danger text-sm mt-1" role="alert">
+        {errors.amount}
+      </span>
+    )}
+  </div>
+
+  <!-- Title Input -->
+  <div data-form-field>
+    <label for={`${formId}-title`} class="block mb-1 text-xs font-semibold text-ink-muted">
+      Title
+    </label>
+    <input
+      type="text"
+      id={`${formId}-title`}
+      name="title"
+      value={values.title || ''}
+      required
+      placeholder="What was this for?"
+      class:list={[
+        'input w-full',
+        'h-11 rounded-lg border border-edge bg-surface',
+        'text-sm font-medium px-3',
+        'placeholder:text-ink/30',
+        'focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30',
+        errors.title && 'input-invalid',
+      ]}
+      aria-invalid={!!errors.title}
+      aria-required="true"
+      data-testid="transaction-description-input"
+    />
+    {errors.title && (
+      <span class="text-danger text-sm mt-1" role="alert">
+        {errors.title}
+      </span>
+    )}
+  </div>
+
+  <!-- Category Chips -->
+  <div data-form-field>
+    <span class="text-xs font-semibold text-ink/50 uppercase tracking-wider mb-1.5">Category</span>
+    <div
+      class="flex flex-wrap gap-1.5"
+      role="radiogroup"
+      aria-label="Category selection"
+      data-category-chips
+    >
+      {visibleCategories.map((cat) => (
+        <button
+          type="button"
+          class:list={[
+            'min-h-11 px-3 py-1.5 rounded-full cursor-pointer transition-all',
+            'text-xs font-semibold',
+            'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1',
+            values.category_id === cat.id
+              ? 'bg-accent text-on-accent'
+              : 'bg-surface-raised text-ink/70 hover:bg-accent/10 hover:text-accent',
+          ]}
+          data-category-chip={cat.id}
+          role="radio"
+          aria-checked={values.category_id === cat.id ? 'true' : 'false'}
+          aria-label={cat.name}
+        >
+          {cat.name}
+        </button>
+      ))}
+      {hasHiddenCategories && (
+        <>
+          {hiddenCategories.map((cat) => (
+            <button
+              type="button"
+              class:list={[
+                'min-h-11 px-3 py-1.5 rounded-full cursor-pointer transition-all',
+                'text-xs font-semibold',
+                'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1',
+                values.category_id === cat.id
+                  ? 'bg-accent text-on-accent'
+                  : 'bg-surface-raised text-ink/70 hover:bg-accent/10 hover:text-accent',
+                selectedInHidden ? '' : 'hidden',
+              ]}
+              data-category-chip={cat.id}
+              data-category-overflow
+              role="radio"
+              aria-checked={values.category_id === cat.id ? 'true' : 'false'}
+              aria-label={cat.name}
+            >
+              {cat.name}
+            </button>
+          ))}
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-11 h-11 rounded-full border-0 bg-surface-strong/60 px-3 py-1.5 text-xs font-semibold text-ink/50 hover:bg-surface-strong hover:text-ink/70"
+            data-category-toggle
+            aria-expanded={selectedInHidden ? 'true' : 'false'}
+            aria-label={
+              selectedInHidden
+                ? `Show less categories`
+                : `Show ${hiddenCategories.length} more categories`
+            }
+          >
+            {selectedInHidden ? 'Less' : `+${hiddenCategories.length} more`}
+          </Button>
+        </>
+      )}
+    </div>
+    <!-- Hidden select for form submission -->
+    <select
+      name="category_id"
+      id={`${formId}-category`}
+      class="hidden"
+      aria-hidden="true"
+      required
+      data-testid="transaction-category-select"
+    >
+      <option value="">Select category...</option>
+      {sortedCategories.map((cat) => (
+        <option value={cat.id} selected={cat.id === (values.category_id || '')}>
+          {cat.name}
+        </option>
+      ))}
+    </select>
+    {errors.category_id && (
+      <span class="text-danger text-sm mt-1" role="alert">
+        {errors.category_id}
+      </span>
+    )}
+  </div>
+
+  <!-- Date Quick-Picks -->
+  <div data-form-field>
+    <span
+      id={`${formId}-date-caption`}
+      class="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5"
+    >
+      Date
+    </span>
+    <div class="grid grid-cols-3 gap-1" data-date-picks>
+      <Button
+        type="button"
+        variant={defaultDatePick === 'today' ? 'primary' : 'ghost'}
+        size="sm"
+        className={[
+          'h-11 min-h-11 rounded-lg text-xs font-semibold',
+          defaultDatePick === 'today' ? '' : 'border-0',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        data-date-pick="today"
+        aria-pressed={defaultDatePick === 'today' ? 'true' : 'false'}
+      >
+        Today
+      </Button>
+      <Button
+        type="button"
+        variant={defaultDatePick === 'yesterday' ? 'primary' : 'ghost'}
+        size="sm"
+        className={[
+          'h-11 min-h-11 rounded-lg text-xs font-semibold',
+          defaultDatePick === 'yesterday' ? '' : 'border-0',
+        ]
+          .filter(Boolean)
+          .join(' ')}
+        data-date-pick="yesterday"
+        aria-pressed={defaultDatePick === 'yesterday' ? 'true' : 'false'}
+      >
+        Yesterday
+      </Button>
+      <label
+        for={`${formId}-date`}
+        class:list={[
+          'button button-sm h-11 min-h-11 rounded-lg relative overflow-hidden text-xs font-semibold gap-1 has-[[aria-invalid=true]]:border-danger focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent',
+          defaultDatePick === 'custom' ? 'button-accent text-on-accent' : 'button-ghost',
+        ]}
+        data-date-pick="custom"
+        data-testid="transaction-date-custom"
+      >
+        <CalendarDays size={14} class="pointer-events-none stroke-current" aria-hidden="true" />
+        <span id={`${formId}-date-choice`} class="pointer-events-none" data-date-label>
+          {defaultDatePick === 'custom'
+            ? new Date(defaultDate + 'T00:00:00').toLocaleDateString('en-GB', {
+                day: '2-digit',
+                month: 'short',
+              })
+            : 'Other'}
+        </span>
+        <input
+          type="date"
+          id={`${formId}-date`}
+          class="absolute inset-0 size-full min-w-0 cursor-pointer bg-surface text-xs text-ink opacity-0 focus:opacity-100"
+          value={defaultDate}
+          max={today}
+          required
+          data-date-custom
+          aria-labelledby={`${formId}-date-caption ${formId}-date-choice`}
+          aria-invalid={!!errors.transaction_date}
+          aria-describedby={
+            errors.transaction_date ? `${formId}-transaction_date-error` : undefined
+          }
+          data-testid="transaction-date-input"
+        />
+      </label>
+    </div>
+    <!-- Hidden date input for form submission -->
+    <input type="hidden" name="transaction_date" value={defaultDate} />
+    <p
+      id={`${formId}-transaction_date-error`}
+      class="mt-1 flex items-center gap-1.5 text-sm text-danger"
+      role="alert"
+      hidden={!errors.transaction_date}
+      data-date-error
+      data-testid="transaction-date-error"
+    >
+      <CircleAlert size={16} class="shrink-0" aria-hidden="true" />
+      <span data-date-error-message>{errors.transaction_date}</span>
+    </p>
+  </div>
+
+  <!-- Account Select -->
+  {filteredAccounts.length > 1 ? (
+    <div data-form-field>
+      <label
+        for={`${formId}-account`}
+        class="text-xs font-semibold text-ink-muted uppercase tracking-wider mb-1.5"
+      >
+        Account
+      </label>
+      <select
+        id={`${formId}-account`}
+        name="account_id"
+        required
+        class:list={[
+          'select w-full',
+          'h-11 rounded-lg border border-edge bg-surface',
+          'text-sm font-medium',
+          'focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30',
+          errors.account_id && 'select-invalid border-danger',
+        ]}
+        aria-invalid={!!errors.account_id}
+        aria-required="true"
+        data-entry-account-template={`${formId}-account-choices`}
+        data-testid="transaction-account-select"
+      >
+        {!selectedAccountId && <option value="">Select account...</option>}
+        {filteredAccounts.map((account) => (
+          <option value={account.id} selected={account.id === selectedAccountId}>
+            {account.name}
+          </option>
+        ))}
+      </select>
+      <EntryAccountTemplate id={`${formId}-account-choices`} accounts={sortedAccounts} />
+      {errors.account_id && (
+        <span class="text-danger text-sm mt-1" role="alert">
+          {errors.account_id}
+        </span>
+      )}
+    </div>
+  ) : (
+    <input
+      type="hidden"
+      name="account_id"
+      value={filteredAccounts[0]?.id || ''}
+      data-default-account={filteredAccounts[0]?.id || ''}
+    />
+  )}
+
+  {type === 'income' && (
+    <>
+      <p class="text-xs text-ink-muted" data-card-refund-note data-testid="card-refund-note" hidden>
+        Money back on a card lowers what you owe. It counts as income, so the spending of its
+        category stays the same.
+      </p>
+      <SameDayBalances formId={formId} sides={['from']} />
+    </>
+  )}
+
+  <!-- Save Button -->
+  <Button
+    type="submit"
+    variant="accent"
+    className="w-full h-12 rounded-2xl font-bold text-sm mt-1"
+    data-testid="transaction-submit-btn"
+  >
+    {isEditMode ? 'Save Changes' : 'Save Entry'}
+  </Button>
+</form>
+
+<script>
+  import './TransactionEntryForm.client';
+</script>

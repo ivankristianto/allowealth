@@ -1,0 +1,66 @@
+---
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import type { SummaryStripItem } from '@/components/molecules/summary-strip';
+import type { CurrencySplit, RecurringMonthTotals } from '@/lib/utils/recurring-summary';
+
+export interface Props {
+  summary: RecurringMonthTotals;
+  monthLabel: string;
+}
+
+const { summary, monthLabel } = Astro.props;
+
+const isNetNegative = summary.net.some((entry) => entry.total.startsWith('-'));
+
+const totals = (splits: CurrencySplit[]) =>
+  splits.map((entry) => ({ amount: entry.total, currency: entry.currency }));
+
+const breakdown = (splits: CurrencySplit[], settledLabel: string) => [
+  {
+    label: settledLabel,
+    amounts: splits.map((entry) => ({ amount: entry.settled, currency: entry.currency })),
+  },
+  {
+    label: 'Pending',
+    amounts: splits.map((entry) => ({ amount: entry.pending, currency: entry.currency })),
+  },
+];
+
+const items: SummaryStripItem[] = [
+  {
+    key: 'income',
+    label: 'Income',
+    amounts: totals(summary.income),
+    tone: 'success',
+    hint:
+      summary.scheduledIncomeCount > 0
+        ? `incl. ${summary.scheduledIncomeCount} scheduled`
+        : undefined,
+    breakdown: breakdown(summary.income, 'Received'),
+  },
+  {
+    key: 'expense',
+    label: 'Expenses',
+    amounts: totals(summary.expenses),
+    tone: 'danger',
+    breakdown: breakdown(summary.expenses, 'Paid'),
+  },
+  {
+    key: 'net',
+    label: 'Net',
+    amounts: totals(summary.net),
+    tone: isNetNegative ? 'danger' : 'success',
+    breakdown: breakdown(summary.net, 'So far'),
+  },
+];
+---
+
+<h2 class="mb-1.5 text-xs font-semibold text-ink-muted">Recurring · {monthLabel}</h2>
+<SummaryStrip
+  items={items}
+  ariaLabel={`Recurring totals for ${monthLabel}`}
+  testId="recurring-summary"
+  slim
+  exactAmounts
+  slimStacked
+/>

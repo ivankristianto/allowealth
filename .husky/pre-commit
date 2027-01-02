@@ -1,0 +1,22 @@
+# Checkouts still on core.hooksPath=.husky run this file without -e until bun install re-runs husky
+set -e
+echo "Running pre-commit quality gates..."
+
+# Run lint-staged on staged files only
+echo "▸ Running lint-staged (format, lint, stylelint on staged files)..."
+bunx lint-staged
+
+# astro check takes 8-10 s and only code, JSON and the lockfile can change its result.
+# CSS, Markdown and image commits skip it; the Type Check job in CI still runs on every PR.
+if git diff --cached --name-only --diff-filter=ACMRD | grep -qE '\.(ts|tsx|mts|cts|js|mjs|cjs|astro|json)$|(^|/)bun\.lock$'; then
+  echo "▸ Running astro check..."
+  bun run typecheck
+else
+  echo "▸ Skipping astro check (no staged code, JSON or lockfile changes)"
+fi
+
+# --parallel gives each worker its own test database (src/__tests__/setup.ts)
+echo "▸ Running unit tests..."
+bun test --dots --parallel
+
+echo "✅ Pre-commit checks passed"

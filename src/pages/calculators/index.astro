@@ -1,0 +1,51 @@
+---
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import ViewNav from '@/components/molecules/ViewNav.astro';
+import CompoundCalculator from '@/components/organisms/calculators/CompoundCalculator.astro';
+import LoanCalculator from '@/components/organisms/calculators/LoanCalculator.astro';
+import SavingsCalculator from '@/components/organisms/calculators/SavingsCalculator.astro';
+import { calculatorHref, CALCULATOR_TABS, parseCalculatorTab } from '@/lib/calculators/tabs';
+import { workspaceMetaService } from '@/services';
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) {
+  return Astro.redirect('/login');
+}
+const [primary, secondary, timeZone] = await Promise.all([
+  workspaceMetaService.getCurrency(user.workspaceId),
+  workspaceMetaService.getSecondaryCurrency(user.workspaceId),
+  workspaceMetaService.getTimezone(user.workspaceId),
+]);
+const selected = Astro.cookies.get('activeCurrency')?.value;
+const currency = secondary !== null && secondary === selected ? secondary : primary;
+
+const activeTab = parseCalculatorTab(Astro.url.searchParams.get('tab'));
+const labels = {
+  compound: { label: 'Compound Interest', shortLabel: 'Compound' },
+  loan: { label: 'Loan & Mortgage', shortLabel: 'Loan' },
+  savings: { label: 'Savings Goal', shortLabel: 'Savings' },
+};
+---
+
+<ProtectedLayout title="Calculators" currentPath="/calculators" subtitle="Financial planning tools">
+  <div class="space-y-4">
+    <ViewNav
+      label="Calculators"
+      items={CALCULATOR_TABS.map((tab) => ({
+        ...labels[tab],
+        href: calculatorHref(tab),
+        active: tab === activeTab,
+        attributes: { 'data-tab-id': tab },
+      }))}
+    />
+
+    {activeTab === 'compound' ? (
+      <CompoundCalculator currency={currency} timeZone={timeZone} />
+    ) : activeTab === 'savings' ? (
+      <SavingsCalculator currency={currency} timeZone={timeZone} />
+    ) : (
+      <LoanCalculator currency={currency} timeZone={timeZone} />
+    )}
+  </div>
+</ProtectedLayout>

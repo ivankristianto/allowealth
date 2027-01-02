@@ -1,0 +1,26 @@
+---
+import { Copy } from '@lucide/astro';
+
+export interface Props {
+  showCopyAction?: boolean;
+  disableCopyAction?: boolean;
+  copyActionTooltip?: string;
+}
+
+const { showCopyAction = false, disableCopyAction = false, copyActionTooltip = '' } = Astro.props;
+---
+
+{showCopyAction && (
+  <button
+    type="button"
+    role="menuitem"
+    class="menu-item min-h-11 w-full gap-3"
+    disabled={disableCopyAction}
+    title={disableCopyAction ? copyActionTooltip : undefined}
+    data-action-id="copy-budget"
+    data-testid="copy-budget-btn"
+  >
+    <Copy size={18} aria-hidden="true" />
+    Copy budget
+  </button>
+)}

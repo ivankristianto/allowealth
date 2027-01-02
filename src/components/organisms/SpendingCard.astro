@@ -1,0 +1,151 @@
+---
+import {
+  formatBudgetMoney,
+  getBudgetBalance,
+  getBudgetUsage,
+  getWholeBudgetPercent,
+} from '@/lib/budget/ledger';
+import { calculateBudgetStatus } from '@/lib/budget/alerts';
+import type { Currency } from '@/lib/constants/currency';
+import { decimalCompare, decimalPercentage, decimalSubtract } from '@/lib/utils/decimal';
+
+interface Props {
+  spent: string;
+  budgetedSpent: string;
+  budget: string;
+  income: string;
+  currency: Currency;
+  periodLabel: string;
+}
+
+const LONGEST_SIDE_BY_SIDE_AMOUNT = 14;
+
+const { spent, budgetedSpent, budget, income, currency, periodLabel } = Astro.props;
+const money = (value: string) => formatBudgetMoney(value, currency);
+
+const allocated = money(budget);
+const percentUsed = getWholeBudgetPercent(budget, budgetedSpent);
+const hasBudget = percentUsed !== null;
+const status = calculateBudgetStatus(budget, budgetedSpent);
+const { amount: balance, overspent } = getBudgetBalance(budget, budgetedSpent);
+const isOver = hasBudget && overspent;
+const isNearLimit = status === 'warning' && decimalCompare(balance, '0') > 0;
+
+const headline = hasBudget
+  ? {
+      label: isOver
+        ? 'Over budget by'
+        : isNearLimit
+          ? 'Left to spend, near limit'
+          : 'Left to spend',
+      amount: money(balance),
+    }
+  : { label: 'Spent so far', amount: money(spent) };
+
+const excessShare = isOver ? Number(decimalPercentage(balance, budgetedSpent)) : 0;
+const spentShare = isOver ? 100 - excessShare : (getBudgetUsage(budget, budgetedSpent) ?? 0);
+const spentTone = isOver ? 'bg-ink-muted' : status === 'warning' ? 'bg-warning' : 'bg-accent';
+
+const unbudgeted = decimalSubtract(spent, budgetedSpent);
+const net = decimalSubtract(income, spent);
+const rows = [
+  { label: 'Income', amount: money(income), testId: 'dashboard-total-income' },
+  { label: 'Spent', amount: money(spent), testId: 'dashboard-total-spent' },
+  ...(hasBudget && decimalCompare(unbudgeted, '0') > 0
+    ? [
+        {
+          label: 'Not in any budget',
+          amount: money(unbudgeted),
+          testId: 'dashboard-unbudgeted-spent',
+          tone: 'dashboard-month-row-quiet',
+        },
+      ]
+    : []),
+  {
+    label: 'Net cash flow',
+    amount: money(net),
+    testId: 'dashboard-net-cash-flow',
+    tone: 'dashboard-month-row-net',
+  },
+];
+const longestAmount = Math.max(...[headline, ...rows].map(({ amount }) => amount.length));
+---
+
+<section
+  class="card dashboard-summary-card dashboard-month rounded-card border border-edge bg-surface tabular-nums"
+  aria-labelledby="dashboard-month-title"
+  data-testid="dashboard-spending-card"
+>
+  <header class="dashboard-summary-heading">
+    <h2 id="dashboard-month-title">{Astro.locals.offlineCopy ? periodLabel : 'This Month'}</h2>
+    {!Astro.locals.offlineCopy && <p>{periodLabel}</p>}
+  </header>
+  <div
+    class:list={[
+      'dashboard-month-content',
+      longestAmount <= LONGEST_SIDE_BY_SIDE_AMOUNT && 'dashboard-month-splits',
+    ]}
+  >
+    <div class="dashboard-month-total">
+      <dl>
+        <dt class="text-ink-muted">{headline.label}</dt>
+        <dd
+          class:list={['dashboard-balance font-bold', isOver && 'text-danger']}
+          style={`--amount-length: ${headline.amount.length}`}
+          data-testid="dashboard-budget-balance"
+        >
+          {headline.amount}
+        </dd>
+      </dl>
+      {hasBudget ? (
+        <>
+          <div
+            class="dashboard-month-bar rounded-full"
+            role="progressbar"
+            aria-label="Monthly budget usage"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow={Math.min(percentUsed, 100)}
+            aria-valuetext={`${percentUsed}% used${isOver ? `, over budget by ${headline.amount}` : ''}`}
+          >
+            <span
+              class:list={['dashboard-month-bar-spent', spentTone]}
+              style={`inline-size: ${spentShare}%`}
+            />
+            {isOver && (
+              <span
+                class="dashboard-month-bar-excess bg-danger"
+                style={`inline-size: ${excessShare}%`}
+              />
+            )}
+          </div>
+          <p class="dashboard-month-caption">
+            <strong>{percentUsed}% used</strong>
+            <span>
+              Budget{' '}
+              <strong class="dashboard-month-amount" style={`--amount-length: ${allocated.length}`}>
+                {allocated}
+              </strong>
+            </span>
+          </p>
+        </>
+      ) : (
+        <p class="dashboard-month-caption">No budget set</p>
+      )}
+    </div>
+    <dl class="dashboard-month-rows">
+      {rows.map(({ label, amount, testId, tone }) => (
+        <div class:list={['dashboard-month-row', tone]}>
+          <dt>{label}</dt>
+          <dd
+            class="dashboard-month-amount"
+            style={`--amount-length: ${amount.length}`}
+            data-testid={testId}
+          >
+            {amount}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+</section>

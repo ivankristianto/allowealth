@@ -1,0 +1,175 @@
+---
+import FieldError from '@/components/atoms/FieldError.astro';
+import '@/styles/globals.css';
+import { ClientRouter } from 'astro:transitions';
+import { CloudOff } from '@lucide/astro';
+
+export const prerender = true;
+
+const buttonClass = 'button min-h-11 w-full rounded-2xl';
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <ClientRouter />
+    <title>Offline copy | Allowealth</title>
+    <script src="/scripts/theme-init.js" is:inline></script>
+  </head>
+  <body class="min-h-dvh bg-surface text-ink">
+    <main
+      class="mx-auto flex min-h-dvh max-w-xl flex-col gap-4 pt-[calc(1rem+env(safe-area-inset-top))] pr-[calc(1rem+env(safe-area-inset-right))] pb-[calc(1.5rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))]"
+      data-offline-reader
+    >
+      <p
+        class="flex min-h-11 items-center gap-2 rounded-lg border border-edge px-3 py-2 font-semibold text-primary"
+        data-copy-header
+        hidden
+      >
+        <CloudOff size={20} class="shrink-0" aria-hidden="true" />
+        <span>
+          Offline copy, <span data-saved-time></span>
+        </span>
+      </p>
+
+      <section
+        class="flex flex-col gap-2 rounded-lg border border-edge p-4"
+        aria-labelledby="back-online-title"
+        data-back-online
+        hidden
+      >
+        <h2 id="back-online-title" class="text-base font-semibold text-primary">
+          You’re back online
+        </h2>
+        <button type="button" class={`${buttonClass} button-accent`} data-open-live>
+          Open the live app
+        </button>
+        <button type="button" class={`${buttonClass} button-outline`} data-delete-copy>
+          Delete the copy
+        </button>
+      </section>
+
+      <section
+        class="my-auto flex flex-col gap-4 py-8"
+        data-message
+        aria-labelledby="message-title"
+        hidden
+      >
+        <img src="/favicon.svg" alt="" class="mx-auto size-16" />
+        <div class="text-center">
+          <h1 id="message-title" class="text-2xl font-bold text-primary" data-message-title></h1>
+          <p class="mt-2 text-pretty text-ink-muted" data-message-text></p>
+        </div>
+        <button type="button" class={`${buttonClass} button-accent`} data-open-live>
+          Try again
+        </button>
+        <button
+          type="button"
+          class={`${buttonClass} button-outline`}
+          data-delete-copy
+          data-message-delete
+          hidden
+        >
+          Delete the copy
+        </button>
+      </section>
+
+      <form
+        method="post"
+        class="my-auto flex flex-col gap-4 py-8"
+        novalidate
+        data-unlock-form
+        hidden
+      >
+        <div>
+          <h1 class="text-2xl font-bold text-primary">Open your offline copy</h1>
+          <p class="mt-1 text-ink-muted">
+            Use the password you chose for this copy, not your account password.
+          </p>
+        </div>
+        <div>
+          <label for="copy-user" class="text-sm font-semibold text-ink">
+            Name of the copy
+          </label>
+          <input
+            id="copy-user"
+            class="input mt-1 min-h-11 w-full rounded-lg border border-edge text-base"
+            autocomplete="username"
+            value="Allowealth offline copy"
+            readonly
+          />
+        </div>
+        <div>
+          <label for="copy-password" class="text-sm font-semibold text-ink">
+            Password
+          </label>
+          <input
+            id="copy-password"
+            type="password"
+            class="input mt-1 min-h-11 w-full rounded-lg border border-edge text-base"
+            autocomplete="current-password"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-describedby="unlock-status copy-password-error"
+            required
+            data-password
+          />
+          <FieldError fieldId="copy-password" name="copy-password" />
+        </div>
+        <label class="flex min-h-11 items-center gap-3 text-sm text-ink">
+          <input
+            type="checkbox"
+            class="size-6 shrink-0 cursor-pointer accent-accent"
+            data-show-password
+          />
+          Show password
+        </label>
+        <p
+          id="unlock-status"
+          class="text-sm text-ink empty:hidden"
+          role="status"
+          data-unlock-status
+        ></p>
+        <button type="submit" class={`${buttonClass} button-accent`} data-unlock>
+          Open the copy
+        </button>
+        <button type="button" class={`${buttonClass} button-ghost`} data-delete-copy>
+          Delete the copy
+        </button>
+      </form>
+    </main>
+
+    <dialog
+      class="modal max-w-sm rounded-card"
+      data-delete-dialog
+      aria-labelledby="delete-copy-title"
+    >
+      <div class="modal-body">
+        <h2 id="delete-copy-title" class="text-lg font-bold text-primary">
+          Delete the offline copy?
+        </h2>
+        <p class="mt-2 text-sm text-ink-muted">You need internet to save a new one.</p>
+        <form method="dialog" class="modal-footer">
+          <button value="keep" class="button button-outline min-h-11 rounded-2xl">
+            Keep it
+          </button>
+          <button value="delete" class="button button-danger min-h-11 rounded-2xl">
+            Delete
+          </button>
+        </form>
+      </div>
+    </dialog>
+
+    <script>
+      import '@/lib/offline-copy/reader.client';
+    </script>
+  </body>
+</html>

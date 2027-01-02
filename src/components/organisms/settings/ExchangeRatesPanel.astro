@@ -1,0 +1,301 @@
+---
+/** Monthly exchange rates for the workspace's currency pair: list, add or change, delete, CSV import. */
+import { Pencil, Save, Trash, Upload } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
+import FieldError from '@/components/atoms/FieldError.astro';
+import Label from '@/components/atoms/Label.astro';
+import ConfirmationModal from '@/components/molecules/ConfirmationModal.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { ListExchangeRatesResponse } from '@/lib/contracts/fire-analytics';
+import { formatRateString } from '@/lib/fire/format';
+import { monthLabel } from '@/lib/fire/report-view';
+
+interface Props {
+  /** The secondary currency: one unit of it is priced in `quote`. */
+  base: Currency;
+  quote: Currency;
+  data: ListExchangeRatesResponse;
+  currentMonth: string;
+  planHref: string;
+}
+
+const { base, quote, data, currentMonth, planHref } = Astro.props;
+const rates = data.rates.filter(
+  (rate) => rate.base_currency === base && rate.quote_currency === quote
+);
+const pair = data.pairs.find(
+  (candidate) => candidate.base_currency === base && candidate.quote_currency === quote
+);
+const rate = (value: string) => formatRateString(value, quote);
+const stored = JSON.stringify(Object.fromEntries(rates.map((row) => [row.month, row.rate])));
+
+const cardClass = 'card rounded-card border border-edge bg-surface shadow-sm';
+const fieldClass =
+  'input min-h-11 w-full rounded-lg border border-edge bg-surface px-4 text-base font-semibold tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
+const iconButtonClass = 'button button-ghost button-square size-11 rounded-lg';
+---
+
+<div
+  class="space-y-3 sm:space-y-4"
+  data-exchange-rates
+  data-base={base}
+  data-quote={quote}
+  data-stored-rates={stored}
+>
+  <section class={cardClass} aria-labelledby="fx-summary-title">
+    <div class="card-section gap-3 p-3 sm:p-4">
+      <h2 id="fx-summary-title" class="text-base font-semibold text-primary">
+        {base} to {quote}
+      </h2>
+      <dl class="grid gap-3 sm:grid-cols-3" data-testid="fx-summary">
+        <div>
+          <dt class="text-xs font-semibold text-ink-muted">Latest rate</dt>
+          <dd class="font-mono text-base font-bold tabular-nums">
+            {pair?.latest ? rate(pair.latest.rate) : 'None stored'}
+          </dd>
+          {pair?.latest && <dd class="text-sm text-ink-muted">{monthLabel(pair.latest.month)}</dd>}
+        </div>
+        <div>
+          <dt class="text-xs font-semibold text-ink-muted">12-month median</dt>
+          <dd class="font-mono text-base font-bold tabular-nums">
+            {pair?.median_12m ? rate(pair.median_12m.rate) : 'Not available'}
+          </dd>
+          {pair?.median_12m && (
+            <dd class="text-sm text-ink-muted">
+              {pair.median_12m.source === 'default'
+                ? 'From the default rate'
+                : `From ${pair.median_12m.months_used} stored ${pair.median_12m.months_used === 1 ? 'month' : 'months'}`}
+            </dd>
+          )}
+        </div>
+        <div>
+          <dt class="text-xs font-semibold text-ink-muted">Default rate</dt>
+          <dd class="font-mono text-base font-bold tabular-nums">
+            {data.default_fx_rate ? rate(data.default_fx_rate) : 'Not set'}
+          </dd>
+          <dd class="text-sm text-ink-muted">
+            Used when no month has a rate.{' '}
+            <a
+              href={planHref}
+              class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+            >
+              Change
+            </a>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class={cardClass} aria-labelledby="fx-form-title">
+    <form method="post" class="card-section gap-3 p-3 sm:p-4" data-fx-form novalidate>
+      <div>
+        <h2 id="fx-form-title" class="text-base font-semibold text-primary">
+          Add or change a month
+        </h2>
+        <p class="text-sm text-ink-muted">Saving a month that already has a rate replaces it.</p>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-start">
+        <div class="min-w-0">
+          <Label htmlFor="fx-month">Month</Label>
+          <input
+            id="fx-month"
+            aria-describedby="fx-month-error"
+            name="month"
+            type="month"
+            required
+            pattern="\d{4}-(0[1-9]|1[0-2])"
+            placeholder="YYYY-MM"
+            value={currentMonth}
+            class={fieldClass}
+            data-fx-month
+          />
+          <FieldError fieldId="fx-month" name="month" />
+        </div>
+        <div class="min-w-0">
+          <Label htmlFor="fx-rate">
+            {quote} for 1 {base}
+          </Label>
+          <input
+            id="fx-rate"
+            name="rate"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            required
+            pattern="\d{1,12}(\.\d{1,6})?"
+            placeholder="16250.5"
+            aria-describedby="fx-rate-hint fx-rate-error"
+            class={fieldClass}
+            data-fx-rate
+          />
+          <FieldError fieldId="fx-rate" name="rate" />
+          <p id="fx-rate-hint" class="mt-1 text-sm text-ink-muted" data-fx-rate-echo>
+            Digits only, with a dot for decimals.
+          </p>
+        </div>
+        <Button
+          type="submit"
+          variant="accent"
+          className="min-h-11 w-full gap-2 rounded-lg sm:mt-8 sm:w-auto"
+          data-fx-save
+        >
+          <Save size={18} class="stroke-current" aria-hidden="true" />
+          Save rate
+        </Button>
+      </div>
+      <p class="alert alert-danger hidden text-sm" role="alert" data-fx-form-error></p>
+    </form>
+  </section>
+
+  <section class={cardClass} aria-labelledby="fx-list-title">
+    <div class="p-3 pb-2 sm:p-4 sm:pb-2">
+      <h2 id="fx-list-title" class="text-base font-semibold text-primary">
+        Stored months
+      </h2>
+    </div>
+    {rates.length === 0 ? (
+      <p class="px-3 pb-4 text-sm text-ink-muted sm:px-4" data-fx-empty>
+        No {base} rates are stored yet. Until a month has one, reports use the default rate, or
+        leave {base} amounts out when there is no default either.
+      </p>
+    ) : (
+      <ul class="divide-y divide-edge border-t border-edge" data-fx-list>
+        {rates.map((row) => (
+          <li
+            class="flex min-h-13 items-center gap-2 py-1 pr-1 pl-3 sm:pl-4"
+            data-fx-row={row.month}
+          >
+            <span class="min-w-0 flex-1 font-semibold">{monthLabel(row.month)}</span>
+            <span class="font-mono tabular-nums" data-fx-row-rate>
+              {rate(row.rate)}
+            </span>
+            <button
+              type="button"
+              class={iconButtonClass}
+              aria-label={`Change the rate for ${monthLabel(row.month)}`}
+              data-fx-edit
+              data-month={row.month}
+              data-rate={row.rate}
+            >
+              <Pencil size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class={iconButtonClass}
+              aria-label={`Delete the rate for ${monthLabel(row.month)}`}
+              data-fx-delete
+              data-id={row.id}
+              data-label={monthLabel(row.month)}
+            >
+              <Trash size={18} aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  <section class={cardClass} aria-labelledby="fx-import-title">
+    <form method="post" class="card-section gap-3 p-3 sm:p-4" data-fx-import novalidate>
+      <div>
+        <h2 id="fx-import-title" class="text-base font-semibold text-primary">
+          Import from CSV
+        </h2>
+        <p class="text-sm text-ink-muted">
+          One month per line as <code class="font-mono">2026-01,16250.5</code>. A month that is
+          already stored is replaced.
+        </p>
+      </div>
+      <div class="min-w-0">
+        <Label htmlFor="fx-import-text">Paste rows</Label>
+        <textarea
+          id="fx-import-text"
+          rows="5"
+          spellcheck="false"
+          placeholder={'month,rate\n2026-01,16250.5\n2026-02,16310'}
+          class="textarea w-full rounded-lg border border-edge bg-surface px-4 py-3 font-mono text-sm"
+          data-fx-import-text
+        ></textarea>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="button button-outline min-h-11 cursor-pointer gap-2 rounded-lg focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
+          <Upload size={18} aria-hidden="true" />
+          Choose a CSV file
+          <input
+            type="file"
+            accept=".csv,text/csv,text/plain"
+            class="sr-only"
+            data-fx-import-file
+          />
+        </label>
+        <Button type="submit" variant="outline" className="min-h-11 rounded-lg" data-fx-preview>
+          Preview
+        </Button>
+      </div>
+
+      <div class="hidden space-y-3" data-fx-preview-area>
+        <p class="text-sm font-semibold" role="status" data-fx-preview-summary></p>
+        <div
+          class="max-h-80 overflow-auto rounded-lg border border-edge"
+          tabindex="0"
+          role="region"
+          aria-label="Import preview"
+        >
+          <table
+            class="table w-full table-fixed max-sm:[&_td]:px-2 max-sm:[&_th]:px-2"
+            data-testid="fx-preview-table"
+          >
+            <thead>
+              <tr>
+                <th scope="col" class="w-11 sm:w-16">
+                  Line
+                </th>
+                <th scope="col" class="w-22 sm:w-32">
+                  Month
+                </th>
+                <th scope="col" class="w-18 text-right sm:w-28">
+                  Rate
+                </th>
+                <th scope="col">Result</th>
+              </tr>
+            </thead>
+            <tbody data-fx-preview-rows></tbody>
+          </table>
+        </div>
+        <template data-fx-preview-row>
+          <tr>
+            <td class="font-mono tabular-nums" data-cell="line"></td>
+            <td class="wrap-anywhere" data-cell="month"></td>
+            <td class="text-right font-mono tabular-nums" data-cell="rate"></td>
+            <td class="wrap-break-word" data-cell="result"></td>
+          </tr>
+        </template>
+        <p class="alert alert-danger hidden text-sm" role="alert" data-fx-import-error></p>
+        <Button
+          type="button"
+          variant="accent"
+          className="min-h-11 w-full gap-2 rounded-lg sm:w-auto"
+          data-fx-import-confirm
+        >
+          Import rates
+        </Button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<div data-fx-delete-modal data-id="fx-delete-modal">
+  <ConfirmationModal
+    id="fx-delete-modal"
+    title="Delete this rate?"
+    description="Reports fall back to the nearest stored month, then to the default rate."
+    confirmLabel="Delete rate"
+    confirmLoadingLabel="Deleting..."
+    confirmTestId="fx-delete-confirm"
+  />
+</div>
+
+<script>
+  import './exchange-rates.client';
+</script>

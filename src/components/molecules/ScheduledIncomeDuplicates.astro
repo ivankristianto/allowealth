@@ -1,0 +1,65 @@
+---
+import { ChevronDown, TriangleAlert } from '@lucide/astro';
+import type { DuplicateIncomeTemplate } from '@/lib/contracts/schedule';
+
+export interface Props {
+  templates: DuplicateIncomeTemplate[];
+}
+
+const { templates } = Astro.props;
+const isSingle = templates.length === 1;
+---
+
+{templates.length > 0 && (
+  <details
+    class="group rounded-xl border border-warning/40 bg-warning/10 text-sm text-ink"
+    data-duplicate-incomes
+    data-testid="scheduled-income-duplicates"
+  >
+    <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3 font-semibold focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+      <TriangleAlert size={18} class="shrink-0 text-warning" aria-hidden="true" />
+      <span class="min-w-0 flex-1 truncate">
+        {isSingle
+          ? '1 income may be entered twice'
+          : `${templates.length} incomes may be entered twice`}
+      </span>
+      <ChevronDown
+        size={16}
+        class="shrink-0 text-ink-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+        aria-hidden="true"
+      />
+    </summary>
+    <div class="px-3 pt-1 pb-2.5">
+      <p>
+        {isSingle
+          ? 'This recurring income pays into an account a holding pays into, so the same money may be entered twice. The schedule already expects it.'
+          : 'These recurring incomes pay into accounts holdings pay into, so the same money may be entered twice. The schedule already expects it.'}
+      </p>
+      <ul class="mt-1 divide-y divide-edge">
+        {templates.map((template) => (
+          <li
+            class="flex flex-wrap items-center justify-between gap-x-3"
+            data-testid="scheduled-income-duplicate"
+          >
+            <span class="min-w-0 py-1">
+              <strong class="font-semibold">{template.name}</strong>
+              <span class="text-ink-muted">
+                {' '}
+                into {template.account_name}, with {template.holding_names.join(', ')}
+              </span>
+            </span>
+            <button
+              type="button"
+              class="min-h-11 cursor-pointer font-bold underline underline-offset-2"
+              data-complete-template={template.template_id}
+              data-template-name={template.name}
+              aria-label={`Mark ${template.name} completed`}
+            >
+              Mark completed
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </details>
+)}

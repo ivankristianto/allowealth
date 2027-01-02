@@ -1,0 +1,26 @@
+---
+import { INSTRUMENT_LABELS } from '@/lib/constants/schedule';
+import type { ScheduleHolding } from '@/lib/contracts/schedule';
+import { INSTRUMENT_MARKS, markClasses } from '@/lib/schedule/category-marks';
+
+export interface Props {
+  holding: ScheduleHolding;
+  'data-testid'?: string;
+}
+
+const { holding, 'data-testid': testId } = Astro.props;
+---
+
+<div class="min-w-0">
+  <h2
+    class="text-lg leading-snug font-bold wrap-anywhere text-primary"
+    translate="no"
+    data-testid={testId}
+  >
+    {holding.name}
+  </h2>
+  <p class="mt-0.5 flex items-center gap-2 text-sm text-ink-muted">
+    <span class={markClasses(INSTRUMENT_MARKS[holding.instrument_group])} aria-hidden="true"></span>
+    {INSTRUMENT_LABELS[holding.instrument_group]}, owned by {holding.owner_name}
+  </p>
+</div>

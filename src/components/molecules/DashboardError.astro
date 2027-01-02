@@ -1,0 +1,108 @@
+---
+/**
+ * Dashboard Error Component (Organism)
+ *
+ * User-friendly error state for the dashboard with retry functionality.
+ * Shows a clear error message and provides a retry button.
+ *
+ * @param {string} message - Error message to display
+ * @param {string} details - Additional error details (optional)
+ * @param {boolean} showRetry - Show retry button (default: true)
+ * @param {string} supportUrl - URL to support page (optional)
+ * @param {string} className - Additional CSS classes
+ */
+
+import Card from '../atoms/Card.astro';
+import Button from '../atoms/Button.astro';
+import { TriangleAlert, RefreshCw, Info } from '@lucide/astro';
+
+export interface Props {
+  message?: string;
+  details?: string;
+  showRetry?: boolean;
+  supportUrl?: string;
+  className?: string;
+}
+
+const {
+  message = 'Unable to load dashboard data',
+  details,
+  showRetry = true,
+  supportUrl,
+  className = '',
+} = Astro.props;
+---
+
+<Card className={className} data-dashboard-error aria-live="assertive">
+  <div class="card-section">
+    <div class="flex flex-col items-center text-center py-8">
+      <!-- Error Icon -->
+      <div class="mb-4">
+        <TriangleAlert size={32} class="text-danger" aria-hidden="true" />
+      </div>
+
+      <!-- Error Message -->
+      <h3 class="text-xl font-bold text-danger mb-2">Could not load your data</h3>
+      <p class="text-ink/60 mb-4 max-w-md">{message}</p>
+
+      {details && (
+        <div class="mb-4">
+          <details class="text-left">
+            <summary class="cursor-pointer text-sm text-ink/60 hover:text-ink">
+              Technical details
+            </summary>
+            <pre class="mt-2 p-3 bg-surface-raised rounded text-xs overflow-auto max-w-md">
+                <code>{details}</code>
+              </pre>
+          </details>
+        </div>
+      )}
+
+      <!-- Actions -->
+      <div class="flex gap-3 flex-wrap justify-center">
+        {showRetry && (
+          <Button
+            type="button"
+            variant="primary"
+            data-action="reload-page"
+            className="rounded-lg sm:rounded-xl"
+          >
+            <RefreshCw size={16} class="stroke-current" aria-hidden="true" />
+            Try Again
+          </Button>
+        )}
+
+        {supportUrl && (
+          <Button variant="outline" href={supportUrl} className="flex items-center gap-2">
+            <Info size={16} class="stroke-current" aria-hidden="true" />
+            Get Help
+          </Button>
+        )}
+      </div>
+
+      <!-- Suggestion -->
+      <p class="text-sm text-ink/60 mt-4">
+        Check your connection and try again. Contact support if the problem continues.
+      </p>
+    </div>
+  </div>
+</Card>
+
+<script>
+  function initDashboardError() {
+    document.querySelectorAll('[data-dashboard-error]').forEach((container) => {
+      const reloadBtn = container.querySelector('[data-action="reload-page"]');
+      reloadBtn?.addEventListener('click', () => {
+        window.location.reload();
+      });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initDashboardError);
+  } else {
+    initDashboardError();
+  }
+
+  document.addEventListener('astro:page-load', initDashboardError);
+</script>

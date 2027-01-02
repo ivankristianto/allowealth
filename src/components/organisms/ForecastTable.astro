@@ -1,0 +1,220 @@
+---
+/**
+ * ForecastTable Component
+ *
+ * Displays recurring forecast data in a table with monthly projections.
+ * Follows the BudgetTable design pattern with proper header styling,
+ * dividers, and consistent padding.
+ */
+
+import { Wallet } from '@lucide/astro';
+import TableScrollHint from '@/components/atoms/TableScrollHint.astro';
+import { formatCurrency, formatMonthHeader } from '@/lib/formatting';
+import type { ForecastRow, ForecastCurrencyTotals } from '@/lib/types/recurring';
+export interface Props {
+  rows: ForecastRow[];
+  totals: ForecastCurrencyTotals[];
+  monthKeys: string[];
+}
+
+const { rows = [], totals = [], monthKeys = [] } = Astro.props;
+
+function formatSignedAmount(amount: string, type: 'income' | 'expense', currency: string): string {
+  const numeric = Number.parseFloat(amount);
+  const signed = type === 'expense' ? -Math.abs(numeric) : Math.abs(numeric);
+  return formatCurrency(signed.toFixed(2), currency);
+}
+
+function formatNegativeAmount(amount: string, currency: string): string {
+  const numeric = Number.parseFloat(amount);
+  return formatCurrency((-Math.abs(numeric)).toFixed(2), currency);
+}
+---
+
+{rows.length === 0 ? (
+  <div class="flex flex-col items-center justify-center rounded-card border border-edge bg-surface px-4 py-8 text-center">
+    <div class="mb-2 flex size-11 items-center justify-center rounded-lg bg-surface-raised">
+      <Wallet size={24} class="text-ink-muted" aria-hidden="true" />
+    </div>
+    <h3 class="mb-2 text-lg font-bold text-ink">No recurring items found</h3>
+    <p class="max-w-sm text-sm text-ink/60">
+      No recurring transactions match the selected filters. Try adjusting your filters or create new
+      recurring transactions.
+    </p>
+  </div>
+) : (
+  <div class="bg-surface rounded-lg border border-edge shadow-sm">
+    <div class="overflow-hidden rounded-lg">
+      <TableScrollHint class="[--scroll-hint-left:8rem] sm:[--scroll-hint-left:16rem]">
+        <div
+          class="max-h-[60vh] overflow-x-auto overflow-y-auto bg-surface"
+          tabindex="0"
+          role="region"
+          aria-label="Projected monthly amounts"
+        >
+          <table class="w-max min-w-full border-collapse text-left">
+            <caption class="sr-only">Projected recurring items by month</caption>
+            <thead class="sticky top-0 z-30 [@media(max-height:30rem)]:static">
+              <tr class="bg-surface-raised">
+                <th
+                  scope="col"
+                  class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden bg-surface-raised px-2 py-2 sm:px-4 text-xs font-bold uppercase tracking-widest text-ink-muted shadow-lg inset-shadow-[-1px_-1px_0_var(--color-edge)]"
+                >
+                  Recurring
+                </th>
+                {monthKeys.map((key) => (
+                  <th
+                    scope="col"
+                    class="min-w-40 px-4 py-4 text-right text-xs font-bold uppercase tracking-widest text-ink-muted whitespace-nowrap inset-shadow-[0_-1px_0_var(--color-edge)]"
+                  >
+                    {formatMonthHeader(key)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-edge">
+              {rows.map((row) => (
+                <tr
+                  class="group transition-colors hover:bg-surface-raised/30"
+                  {...(row.status === 'paused'
+                    ? { 'aria-describedby': `status-${row.templateId}` }
+                    : {})}
+                >
+                  <th
+                    scope="row"
+                    class="sticky left-0 z-10 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden bg-surface px-2 py-2.5 sm:px-4 text-left shadow-lg inset-shadow-[-1px_0_0_var(--color-edge)] transition-colors group-hover:bg-surface-raised"
+                  >
+                    <div class="flex min-w-0 items-start gap-2.5">
+                      <span
+                        class:list={[
+                          'mt-1.5 inline-block h-2 w-2 shrink-0 rounded-full',
+                          row.templateType === 'income' ? 'bg-success' : 'bg-danger',
+                        ]}
+                        aria-hidden="true"
+                      />
+                      <div class="min-w-0 flex-1 overflow-hidden">
+                        <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                          <span
+                            title={row.templateName}
+                            class="block w-full wrap-anywhere text-sm font-bold text-ink"
+                          >
+                            {row.templateName}
+                          </span>
+                          {row.status === 'paused' && (
+                            <div
+                              id={`status-${row.templateId}`}
+                              class="inline-block"
+                              data-tip="Excluded from totals while paused"
+                              data-tip-side="right"
+                            >
+                              <span class="sr-only">Excluded from totals while paused</span>
+                              <span
+                                class="badge badge-ghost badge-xs whitespace-nowrap cursor-help"
+                                aria-hidden="true"
+                              >
+                                Paused
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        <div class="mt-1 truncate text-xs text-ink/50">
+                          <span>{row.account.name}</span>
+                          <span class="mx-1 text-ink/30">&bull;</span>
+                          <span
+                            class:list={[
+                              'font-semibold',
+                              row.templateType === 'income' ? 'text-success' : 'text-danger',
+                            ]}
+                          >
+                            {row.templateType === 'income' ? 'Income' : 'Expense'}
+                          </span>
+                        </div>
+                        <div class="mt-1 truncate text-xs text-ink-muted">
+                          <span class="text-ink/50">{row.frequencyLabel}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </th>
+                  {monthKeys.map((key) => (
+                    <td class="min-w-40 px-3 py-2.5 text-right text-sm font-medium whitespace-nowrap">
+                      {row.months[key] != null ? (
+                        <span>
+                          {formatSignedAmount(row.months[key]!, row.templateType, row.currency)}
+                        </span>
+                      ) : (
+                        <span class="text-ink/20">&mdash;</span>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+
+            <tfoot class="sticky bottom-0 z-20">
+              {totals.map((total) => (
+                <>
+                  <tr class="border-t-2 border-edge bg-surface">
+                    <th
+                      scope="col"
+                      class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden bg-surface px-2 py-2 sm:px-4 text-left text-xs font-bold uppercase tracking-widest text-ink-muted shadow-lg inset-shadow-[-1px_0_0_var(--color-edge)]"
+                    >
+                      Totals ({total.currency})
+                    </th>
+                    {monthKeys.map(() => (
+                      <td class="bg-surface" />
+                    ))}
+                  </tr>
+                  <tr class="group bg-surface transition-colors hover:bg-surface-raised/30">
+                    <th
+                      scope="row"
+                      class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden bg-surface px-2 py-2 sm:px-4 text-left text-sm font-bold text-success shadow-lg inset-shadow-[-1px_0_0_var(--color-edge)] transition-colors group-hover:bg-surface-raised"
+                    >
+                      Income
+                    </th>
+                    {monthKeys.map((key) => (
+                      <td class="min-w-40 bg-surface px-4 py-3 text-right text-sm font-medium text-success whitespace-nowrap">
+                        {total.months[key]
+                          ? formatCurrency(total.months[key].income, total.currency)
+                          : '—'}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr class="group bg-surface transition-colors hover:bg-surface-raised/30">
+                    <th
+                      scope="row"
+                      class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden bg-surface px-2 py-2 sm:px-4 text-left text-sm font-bold text-danger shadow-lg inset-shadow-[-1px_0_0_var(--color-edge)] transition-colors group-hover:bg-surface-raised"
+                    >
+                      Expense
+                    </th>
+                    {monthKeys.map((key) => (
+                      <td class="min-w-40 bg-surface px-4 py-3 text-right text-sm font-medium text-danger whitespace-nowrap">
+                        {total.months[key]
+                          ? formatNegativeAmount(total.months[key].expense, total.currency)
+                          : '—'}
+                      </td>
+                    ))}
+                  </tr>
+                  <tr class="group bg-surface font-bold transition-colors hover:bg-surface-raised/30">
+                    <th
+                      scope="row"
+                      class="sticky left-0 z-30 w-32 min-w-32 max-w-32 sm:w-64 sm:min-w-64 sm:max-w-64 overflow-hidden bg-surface px-2 py-2 sm:px-4 text-left text-sm text-info shadow-lg inset-shadow-[-1px_0_0_var(--color-edge)] transition-colors group-hover:bg-surface-raised"
+                    >
+                      Net
+                    </th>
+                    {monthKeys.map((key) => (
+                      <td class="min-w-40 bg-surface px-4 py-3 text-right text-sm font-bold text-info whitespace-nowrap">
+                        {total.months[key]
+                          ? formatCurrency(total.months[key].net, total.currency)
+                          : '—'}
+                      </td>
+                    ))}
+                  </tr>
+                </>
+              ))}
+            </tfoot>
+          </table>
+        </div>
+      </TableScrollHint>
+    </div>
+  </div>
+)}

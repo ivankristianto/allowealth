@@ -1,0 +1,50 @@
+---
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import { signTone, type SummaryStripItem } from '@/components/molecules/summary-strip';
+import type { Currency } from '@/lib/constants/currency';
+
+export interface Props {
+  income: string;
+  expense: string;
+  net: string;
+  currency: Currency;
+  monthCount: number;
+}
+
+const { income, expense, net, currency, monthCount } = Astro.props;
+
+const netAmount = Number.parseFloat(net);
+
+const items: SummaryStripItem[] = [
+  {
+    key: 'income',
+    label: `${monthCount}-Month Projected Income`,
+    shortLabel: 'Income',
+    amounts: [{ amount: Number.parseFloat(income), currency }],
+    tone: 'success',
+  },
+  {
+    key: 'expenses',
+    label: `${monthCount}-Month Projected Expenses`,
+    shortLabel: 'Expenses',
+    // The forecast table shows expenses as outflows, so the total keeps the minus sign
+    amounts: [{ amount: -Math.abs(Number.parseFloat(expense)), currency }],
+    tone: 'danger',
+  },
+  {
+    key: 'net',
+    label: `${monthCount}-Month Net Cash Flow`,
+    shortLabel: 'Net',
+    amounts: [{ amount: netAmount, currency }],
+    tone: signTone(netAmount),
+  },
+];
+---
+
+<SummaryStrip
+  items={items}
+  ariaLabel={`${monthCount}-month projection summary`}
+  dense
+  slim
+  exactAmounts
+/>

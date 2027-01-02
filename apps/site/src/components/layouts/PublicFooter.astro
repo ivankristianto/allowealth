@@ -1,0 +1,26 @@
+---
+import Wordmark from '@/components/atoms/Wordmark.astro';
+import { brandName, footerLinks } from '@/lib/landing-content';
+---
+
+<footer class="border-t border-edge">
+  <div class="page-gutter flex flex-wrap items-center justify-between gap-x-12 gap-y-4 py-8">
+    <div>
+      <Wordmark />
+      <p class="text-base text-ink-muted">
+        © {new Date().getFullYear()} {brandName}
+      </p>
+    </div>
+    <nav aria-label="Footer">
+      <ul class="flex flex-wrap gap-x-6" role="list">
+        {footerLinks.map(({ label, href }) => (
+          <li>
+            <a href={href} class="text-link text-base">
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</footer>

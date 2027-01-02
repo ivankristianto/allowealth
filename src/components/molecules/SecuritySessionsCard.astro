@@ -1,0 +1,238 @@
+---
+import Button from '@/components/atoms/Button.astro';
+import { ROW_ACTION_CLASS } from '@/components/organisms/settings/row-action';
+import SecuritySessionsListPartial from '@/components/partials/SecuritySessionsListPartial.astro';
+import type { NormalizedSession } from '@/lib/auth/types';
+
+export interface Props {
+  sessions: NormalizedSession[] | null;
+}
+
+const { sessions } = Astro.props;
+const hasOtherSessions = sessions?.some((s) => !s.isCurrent) ?? false;
+---
+
+<li data-sessions-card>
+  <h3 class="sr-only">Signed-in devices</h3>
+  <div data-sessions-list tabindex="-1" class="outline-none" hidden={!sessions}>
+    {sessions && <SecuritySessionsListPartial sessions={sessions} />}
+  </div>
+  <div
+    class="flex flex-wrap items-center justify-between gap-x-3 px-3 py-2.5 text-sm text-ink"
+    data-sessions-error
+    hidden={sessions !== null}
+  >
+    <span role="alert">Your devices could not be loaded.</span>
+    <button type="button" class={ROW_ACTION_CLASS} data-retry-sessions>
+      Try again
+    </button>
+  </div>
+  <div class="border-t border-edge px-3 py-2.5" data-revoke-all-action hidden={!hasOtherSessions}>
+    <button
+      type="button"
+      class:list={[ROW_ACTION_CLASS, 'w-full text-danger']}
+      data-revoke-all-sessions
+    >
+      Sign out all other devices
+    </button>
+  </div>
+
+  <dialog
+    id="revoke-session-modal"
+    class="modal max-w-sm"
+    data-revoke-session-modal
+    data-backdrop-close
+  >
+    <div class="modal-body">
+      <h3 class="text-lg font-bold">Sign out this device?</h3>
+      <p class="py-4 text-sm text-ink/70">
+        <strong data-revoke-session-label></strong> is signed out at once and has to sign in again.
+      </p>
+      <div class="modal-footer">
+        <form method="dialog">
+          <button class="button button-ghost button-sm max-lg:min-h-11 rounded-xl">Cancel</button>
+        </form>
+        <Button
+          type="button"
+          variant="danger"
+          size="sm"
+          className="max-lg:min-h-11"
+          data-confirm-revoke-session
+          data-revoking-id=""
+        >
+          Sign out
+        </Button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog
+    id="revoke-all-sessions-modal"
+    class="modal max-w-sm"
+    data-revoke-all-modal
+    data-backdrop-close
+  >
+    <div class="modal-body">
+      <h3 class="text-lg font-bold">Sign out all other devices?</h3>
+      <p class="py-4 text-sm text-ink/70">
+        Every other device is signed out at once. Only this one stays signed in.
+      </p>
+      <div class="modal-footer">
+        <form method="dialog">
+          <button class="button button-ghost button-sm max-lg:min-h-11 rounded-xl">Cancel</button>
+        </form>
+        <Button
+          type="button"
+          variant="danger"
+          size="sm"
+          className="max-lg:min-h-11"
+          data-confirm-revoke-all
+        >
+          Sign out all
+        </Button>
+      </div>
+    </div>
+  </dialog>
+</li>
+
+<script>
+  import { addToast, removeToast } from '@/lib/stores/toastStore';
+  import { getCsrfHeaders } from '@/lib/csrf-client';
+  import { setButtonLoading } from '@/lib/client-utils';
+  import { refreshSessionList } from '@/components/molecules/security-sessions.client';
+
+  const initializedCards = new WeakSet<Element>();
+
+  function initSessionsCard() {
+    document.querySelectorAll<HTMLElement>('[data-sessions-card]').forEach((card) => {
+      if (initializedCards.has(card)) return;
+      initializedCards.add(card);
+
+      const listContainer = card.querySelector<HTMLElement>('[data-sessions-list]');
+      const revokeModal = card.querySelector<HTMLDialogElement>('[data-revoke-session-modal]');
+      const revokeLabelEl = card.querySelector<HTMLElement>('[data-revoke-session-label]');
+      const confirmRevokeBtn = card.querySelector<HTMLButtonElement>(
+        '[data-confirm-revoke-session]'
+      );
+      const revokeAllModal = card.querySelector<HTMLDialogElement>('[data-revoke-all-modal]');
+      const confirmRevokeAllBtn = card.querySelector<HTMLButtonElement>(
+        '[data-confirm-revoke-all]'
+      );
+      const revokeAllBtn = card.querySelector<HTMLButtonElement>('[data-revoke-all-sessions]');
+      const retryBtn = card.querySelector<HTMLButtonElement>('[data-retry-sessions]');
+
+      if (!listContainer || !revokeModal || !revokeLabelEl || !confirmRevokeBtn) return;
+
+      let retryToast: string | undefined;
+      retryBtn?.addEventListener('click', async () => {
+        if (retryToast) removeToast(retryToast);
+        setButtonLoading(retryBtn, true);
+        const loaded = await refreshSessionList(card);
+        setButtonLoading(retryBtn, false);
+        retryToast = loaded ? undefined : addToast('Your devices could not be loaded.', 'error');
+        (loaded ? listContainer : retryBtn).focus();
+      });
+
+      card.addEventListener('click', (e) => {
+        const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-revoke-session]');
+        if (!btn) return;
+
+        const sessionId = btn.getAttribute('data-session-id') || '';
+        const label = btn.getAttribute('data-session-label') || '';
+
+        revokeLabelEl.textContent = label;
+        confirmRevokeBtn.setAttribute('data-revoking-id', sessionId);
+        setButtonLoading(confirmRevokeBtn, false);
+        revokeModal.showModal();
+      });
+
+      confirmRevokeBtn.addEventListener('click', async () => {
+        const sessionId = confirmRevokeBtn.getAttribute('data-revoking-id');
+        if (!sessionId) return;
+
+        let failure = 'Could not sign out that device. Try again.';
+        const stillShown = () => confirmRevokeBtn.getAttribute('data-revoking-id') === sessionId;
+        setButtonLoading(confirmRevokeBtn, true);
+
+        try {
+          const response = await fetch('/api/user/sessions', {
+            method: 'DELETE',
+            credentials: 'include',
+            headers: {
+              'Content-Type': 'application/json',
+              ...getCsrfHeaders(),
+            },
+            body: JSON.stringify({ id: sessionId }),
+          });
+
+          const result = await response.json();
+          if (!response.ok || !result.success) {
+            failure = result.error?.message || failure;
+            throw new Error(failure);
+          }
+
+          addToast('Device signed out', 'success');
+          if (stillShown()) revokeModal.close();
+
+          const row = listContainer.querySelector(
+            `[data-session-item][data-session-id="${CSS.escape(sessionId)}"]`
+          );
+          if (row) row.remove();
+          if (stillShown()) listContainer.focus();
+
+          // If only current session remains, refresh to update UI
+          const remaining = listContainer.querySelectorAll('[data-session-item]');
+          if (remaining.length <= 1) {
+            await refreshSessionList(card);
+          }
+        } catch {
+          if (stillShown()) revokeModal.close();
+          addToast(failure, 'error');
+        } finally {
+          if (stillShown()) setButtonLoading(confirmRevokeBtn, false);
+        }
+      });
+
+      if (revokeAllBtn && revokeAllModal && confirmRevokeAllBtn) {
+        revokeAllBtn.addEventListener('click', () => {
+          revokeAllModal.showModal();
+        });
+
+        confirmRevokeAllBtn.addEventListener('click', async () => {
+          let failure = 'Could not sign out the other devices. Try again.';
+          setButtonLoading(confirmRevokeAllBtn, true);
+
+          try {
+            const response = await fetch('/api/user/sessions', {
+              method: 'POST',
+              credentials: 'include',
+              headers: {
+                'Content-Type': 'application/json',
+                ...getCsrfHeaders(),
+              },
+            });
+
+            const result = await response.json();
+            if (!response.ok || !result.success) {
+              failure = result.error?.message || failure;
+              throw new Error(failure);
+            }
+
+            addToast('All other devices signed out', 'success');
+            revokeAllModal.close();
+            await refreshSessionList(card);
+            listContainer.focus();
+          } catch {
+            revokeAllModal.close();
+            addToast(failure, 'error');
+          } finally {
+            setButtonLoading(confirmRevokeAllBtn, false);
+          }
+        });
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', initSessionsCard);
+  document.addEventListener('astro:page-load', initSessionsCard);
+</script>

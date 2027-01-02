@@ -1,0 +1,72 @@
+---
+/**
+ * Date Picker Component
+ *
+ * Date input with native browser date picker.
+ *
+ * @param {string} name - Input name
+ * @param {string} value - Initial date value (YYYY-MM-DD)
+ * @param {string} min - Minimum date
+ * @param {string} max - Maximum date
+ * @param {boolean} required - Whether the field is required
+ * @param {boolean} error - Show error state
+ * @param {string} errorMessage - Error message to display
+ * @param {string} className - Additional CSS classes
+ * @param {string} id - Element ID
+ */
+
+export interface Props {
+  name?: string;
+  value?: string;
+  min?: string;
+  max?: string;
+  required?: boolean;
+  error?: boolean;
+  errorMessage?: string;
+  className?: string;
+  id?: string;
+  describedBy?: string;
+  'data-testid'?: string;
+}
+
+const {
+  name = '',
+  value = '',
+  min = '',
+  max = '',
+  required = false,
+  error = false,
+  errorMessage = '',
+  className = '',
+  id = '',
+  describedBy = '',
+  'data-testid': dataTestId,
+} = Astro.props;
+---
+
+<div>
+  <input
+    type="date"
+    name={name}
+    value={value}
+    min={min}
+    max={max}
+    required={required}
+    id={id}
+    class:list={[
+      'input w-full h-14 rounded-lg border border-edge bg-surface-raised px-6 text-base font-bold',
+      'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+      error && 'input-invalid',
+      className,
+    ]}
+    aria-invalid={error}
+    aria-describedby={describedBy || (error ? `${id}-error` : undefined)}
+    aria-required={required}
+    data-testid={dataTestId}
+  />
+  {error && errorMessage && (
+    <span id={`${id}-error`} class="text-danger text-sm mt-1" role="alert">
+      {errorMessage}
+    </span>
+  )}
+</div>

@@ -1,0 +1,120 @@
+---
+/**
+ * Confirmation Modal Component
+ *
+ * Reusable confirmation modal for destructive or sensitive actions.
+ *
+ * @param {string} id - Modal ID
+ * @param {string} title - Modal title
+ * @param {string} description - Optional description text
+ * @param {Component} icon - Lucide icon component (default: Trash)
+ * @param {'error' | 'warning' | 'success' | 'info'} iconVariant - Icon background/text color
+ * @param {string} confirmLabel - Confirm button label
+ * @param {'error' | 'warning' | 'success'} confirmVariant - Confirm button color variant
+ * @param {string} cancelLabel - Cancel button label
+ * @param {string} confirmLoadingLabel - Confirm button loading label
+ * @param {string} confirmTestId - Optional test id for confirm button
+ */
+
+import Modal from './Modal.astro';
+import Button from '@/components/atoms/Button.astro';
+import { Trash } from '@lucide/astro';
+
+export interface Props {
+  id: string;
+  title: string;
+  description?: string;
+  icon?: typeof Trash;
+  iconVariant?: 'error' | 'warning' | 'success' | 'info';
+  confirmLabel?: string;
+  confirmVariant?: 'error' | 'warning' | 'success';
+  cancelLabel?: string;
+  confirmLoadingLabel?: string;
+  confirmTestId?: string;
+}
+
+const {
+  id,
+  title,
+  description,
+  icon: Icon = Trash,
+  iconVariant = 'error',
+  confirmLabel = 'Delete',
+  confirmVariant = 'error',
+  cancelLabel = 'Cancel',
+  confirmLoadingLabel = 'Processing...',
+  confirmTestId,
+} = Astro.props;
+
+const iconVariants: Record<NonNullable<Props['iconVariant']>, string> = {
+  error: 'bg-danger/10 text-danger',
+  warning: 'bg-warning/10 text-warning',
+  success: 'bg-success/10 text-success',
+  info: 'bg-info/10 text-info',
+};
+
+const buttonVariantMap: Record<
+  NonNullable<Props['confirmVariant']>,
+  'danger' | 'warning' | 'success'
+> = {
+  error: 'danger',
+  warning: 'warning',
+  success: 'success',
+};
+---
+
+<Modal id={id} size="sm" closable={false} backdropClose={true} ariaLabel={title}>
+  <div slot="default" class="flex flex-col gap-6">
+    <div class="flex items-center gap-4">
+      <div
+        class:list={[
+          'w-12 h-12 rounded-2xl flex items-center justify-center',
+          iconVariants[iconVariant],
+        ]}
+      >
+        <Icon size={24} class="stroke-current" aria-hidden="true" />
+      </div>
+      <div class="flex-1">
+        <h2 class="text-2xl font-bold tracking-tight text-primary leading-none" data-modal-title>
+          {title}
+        </h2>
+        {description && (
+          <p class="text-ink/60 text-sm mt-2 font-medium" data-modal-subtitle>
+            {description}
+          </p>
+        )}
+      </div>
+    </div>
+
+    {Astro.slots.has('details') && <slot name="details" />}
+
+    <div
+      id={`${id}-error`}
+      class="hidden alert alert-danger text-sm rounded-2xl"
+      role="alert"
+      aria-live="polite"
+      data-confirm-error
+    ></div>
+
+    <div class="flex gap-4 pt-2">
+      <Button
+        type="button"
+        variant="ghost"
+        className="flex-1 h-14 rounded-2xl border-0 font-bold"
+        data-confirm-cancel
+      >
+        {cancelLabel}
+      </Button>
+      <Button
+        type="button"
+        variant={buttonVariantMap[confirmVariant]}
+        className="flex-1 h-14 rounded-2xl font-bold"
+        data-confirm-action
+        data-loading-text={confirmLoadingLabel}
+        data-testid={confirmTestId || undefined}
+      >
+        {confirmLabel}
+      </Button>
+    </div>
+  </div>
+</Modal>

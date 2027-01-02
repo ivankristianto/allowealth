@@ -1,0 +1,145 @@
+---
+/** An account row's details and actions, shared by the phone sheet and the docked panel. */
+import {
+  ArrowRight,
+  ArrowRightLeft,
+  Banknote,
+  Clock,
+  Pencil,
+  PowerOff,
+  Repeat,
+  TrendingUp,
+  TriangleAlert,
+  X,
+} from '@lucide/astro';
+import { panelActionBtn, panelActionGrid } from '@/lib/ui/action-button-classes';
+
+export interface Props {
+  /** Prefixes the ids inside, so the sheet and the panel can share a page */
+  idPrefix: string;
+  /** The dialog closes through its own form; the panel through its script */
+  closeWith: 'dialog' | 'panel';
+}
+
+const { idPrefix, closeWith } = Astro.props;
+const closeClass =
+  'button button-ghost button-square size-11 min-h-11 rounded-xl bg-surface-raised';
+---
+
+<div class="flex items-start gap-3 border-b border-edge pb-3">
+  <div class="min-w-0 flex-1">
+    <h2
+      id={`${idPrefix}-title`}
+      class="break-words text-lg font-bold leading-snug text-primary"
+      data-account-field="name"
+    ></h2>
+    <p class="text-sm text-ink-muted" data-account-field="meta"></p>
+    <p class="mt-2 text-sm text-ink-muted" data-account-field="valueLabel" hidden></p>
+    <p
+      class="mt-1 text-2xl font-bold tabular-nums tracking-tight text-ink"
+      data-account-field="balance"
+    ></p>
+    <p class="text-sm text-ink-muted" data-account-field="price" hidden></p>
+  </div>
+  {closeWith === 'dialog' ? (
+    <form method="dialog">
+      <button type="submit" class={closeClass} aria-label="Close">
+        <X size={20} aria-hidden="true" />
+      </button>
+    </form>
+  ) : (
+    <button type="button" class={closeClass} aria-label="Close" data-account-panel-close>
+      <X size={20} aria-hidden="true" />
+    </button>
+  )}
+</div>
+
+<p
+  class="flex items-start gap-2 rounded-xl border border-warning/25 bg-warning/5 px-3 py-2 text-sm text-ink"
+  data-account-check
+  hidden
+>
+  <TriangleAlert size={16} class="mt-0.5 shrink-0 text-warning" aria-hidden="true" />
+  <span data-account-field="check"></span>
+</p>
+
+<figure class="group/line" data-account-line data-testid="account-history-line" hidden>
+  <div class="h-16" data-account-line-slot></div>
+  <figcaption class="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 text-sm text-ink-muted">
+    <span class="shrink-0" data-account-field="lineFirst"></span>
+    <span class="sr-only" data-account-field="lineText"></span>
+    <span
+      class="text-center font-semibold group-data-up/line:text-success"
+      aria-hidden="true"
+      data-account-field="lineChange"
+    ></span>
+    <span class="shrink-0" data-account-field="lineLast"></span>
+  </figcaption>
+</figure>
+
+<div class="contents" data-bond-slot></div>
+
+<div class="@container">
+  <div class={`${panelActionGrid} grid-cols-4`} data-account-changes>
+    <button type="button" class={panelActionBtn} data-account-action="pay">
+      <Banknote size={20} aria-hidden="true" />
+      Pay
+    </button>
+    <button type="button" class={panelActionBtn} data-account-action="update">
+      <TrendingUp size={20} aria-hidden="true" />
+      Update
+    </button>
+    <button type="button" class={panelActionBtn} data-account-action="transfer">
+      <ArrowRightLeft size={20} aria-hidden="true" />
+      Transfer
+    </button>
+    <button type="button" class={panelActionBtn} data-account-action="edit">
+      <Pencil size={20} aria-hidden="true" />
+      Edit
+    </button>
+    <a class={panelActionBtn} aria-label="Balance history" data-account-action="history">
+      <Clock size={20} aria-hidden="true" />
+      <span class="@container block w-full text-center">
+        <span class="@min-[7.5rem]:hidden">History</span>
+        <span class="hidden @min-[7.5rem]:inline">Balance history</span>
+      </span>
+    </a>
+  </div>
+</div>
+
+<div class="grid grid-cols-2 gap-2" data-deposit-actions hidden>
+  <button type="button" class={panelActionBtn} data-account-action="rollover">
+    <Repeat size={20} aria-hidden="true" />
+    Roll over
+  </button>
+  <button type="button" class={panelActionBtn} data-account-action="deposit-close">
+    <ArrowRightLeft size={20} aria-hidden="true" />
+    Close deposit
+  </button>
+</div>
+
+<a
+  class="flex min-h-12 items-center justify-between gap-3 rounded-xl px-3 text-base font-semibold text-ink hover:bg-surface-raised"
+  data-account-field="href"
+>
+  Open account and transactions
+  <ArrowRight size={18} aria-hidden="true" />
+</a>
+
+<button
+  type="button"
+  class="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium text-ink hover:bg-surface-raised"
+  data-account-action="opening"
+>
+  <TrendingUp size={18} aria-hidden="true" />
+  Set opening balance
+</button>
+
+<button
+  type="button"
+  class="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-base font-medium text-warning hover:bg-surface-raised"
+  data-account-action="close"
+>
+  <PowerOff size={18} aria-hidden="true" />
+  Deactivate
+</button>

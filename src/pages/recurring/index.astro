@@ -1,0 +1,262 @@
+---
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import PeriodNavigator, { type PeriodOption } from '@/components/molecules/PeriodNavigator.astro';
+import ConfirmationModal from '@/components/molecules/ConfirmationModal.astro';
+import RecurringPendingList from '@/components/organisms/RecurringPendingList.astro';
+import RecurringTemplateList from '@/components/organisms/RecurringTemplateList.astro';
+import RecurringCalendar from '@/components/organisms/RecurringCalendar.astro';
+import RecurringUpcomingList from '@/components/organisms/RecurringUpcomingList.astro';
+import RecurringTemplateForm from '@/components/organisms/RecurringTemplateForm.astro';
+import RecurringConfirmModal from '@/components/organisms/RecurringConfirmModal.astro';
+import RecurringSkipModal from '@/components/organisms/RecurringSkipModal.astro';
+import ScheduledPaymentModal from '@/components/organisms/ScheduledPaymentModal.astro';
+import CardBillPayModal from '@/components/organisms/CardBillPayModal.astro';
+import RecurringStatsPartial from '@/components/partials/RecurringStatsPartial.astro';
+import ScheduledIncomeDuplicates from '@/components/molecules/ScheduledIncomeDuplicates.astro';
+import RecurringTemplateFilterBar from '@/components/molecules/RecurringTemplateFilterBar.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import NewRecurringButton from '@/components/molecules/NewRecurringButton.astro';
+import RecurringViewNav from '@/components/molecules/RecurringViewNav.astro';
+import { DEFAULT_CURRENCY, isValidCurrency } from '@/lib/constants/currency';
+import { RECURRING_LOOKAHEAD_MONTHS } from '@/lib/recurring/lookahead';
+import { loadRecurringOverview, recurringViewParts } from '@/lib/recurring/overview';
+import {
+  formatRecurringMonthLabel,
+  parseRecurringOverviewParams,
+  writeRecurringOverviewParams,
+  type RecurringView,
+} from '@/lib/recurring/overview-params';
+import { categoryService, accountService, scheduleService, workspaceMetaService } from '@/services';
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) {
+  return Astro.redirect('/login');
+}
+
+const url = Astro.url;
+const todayIso = await workspaceMetaService.getWorkspaceToday(user.workspaceId);
+const currentMonth = todayIso.slice(0, 7);
+const [currentYearNum, currentMonthNum] = currentMonth.split('-').map(Number);
+// The island route reads the same params, so a reload and a fresh load of this URL agree
+const overviewParams = parseRecurringOverviewParams(url.searchParams, currentMonth);
+const { view, month: safeMonth } = overviewParams;
+const [year, month] = safeMonth.split('-').map(Number);
+
+const periodOptions: PeriodOption[] = [];
+for (let offset = -RECURRING_LOOKAHEAD_MONTHS; offset <= 18; offset += 1) {
+  const date = new Date(currentYearNum, currentMonthNum - 1 - offset, 1);
+  const value = `${String(date.getMonth() + 1).padStart(2, '0')}-${date.getFullYear()}`;
+  const label = date.toLocaleDateString('en-US', {
+    month: 'long',
+    year: 'numeric',
+  });
+  periodOptions.push({ value, label });
+}
+
+const selectedPeriod = `${String(month).padStart(2, '0')}-${year}`;
+const selectedMonthLabel = formatRecurringMonthLabel(safeMonth);
+interface RecurringTemplatePrefill {
+  name: string;
+  type: 'expense' | 'income';
+  amount: string;
+  currency: string;
+  category_id: string;
+  account_id: string;
+  day_of_month: number;
+  start_month: string;
+  description?: string;
+}
+
+function parseRecurringTemplatePrefill(inputUrl: URL): RecurringTemplatePrefill | null {
+  if (inputUrl.searchParams.get('convert') !== '1') return null;
+
+  const type = inputUrl.searchParams.get('tx_type');
+  const name = inputUrl.searchParams.get('tx_name');
+  const amount = inputUrl.searchParams.get('tx_amount');
+  const currency = inputUrl.searchParams.get('tx_currency');
+  const categoryId = inputUrl.searchParams.get('tx_category_id');
+  const accountId = inputUrl.searchParams.get('tx_account_id');
+  const dayRaw = Number(inputUrl.searchParams.get('tx_day'));
+  const startMonth = inputUrl.searchParams.get('tx_start_month');
+  const description = inputUrl.searchParams.get('tx_description') || undefined;
+
+  if (
+    (type !== 'expense' && type !== 'income') ||
+    !name ||
+    !amount ||
+    !currency ||
+    !categoryId ||
+    !accountId ||
+    !startMonth ||
+    !/^\d{4}-\d{2}$/.test(startMonth) ||
+    !Number.isFinite(dayRaw) ||
+    dayRaw < 1 ||
+    dayRaw > 31
+  ) {
+    return null;
+  }
+
+  return {
+    name,
+    type,
+    amount,
+    currency,
+    category_id: categoryId,
+    account_id: accountId,
+    day_of_month: dayRaw,
+    start_month: startMonth,
+    description,
+  };
+}
+
+const perf = Astro.locals.perf;
+
+const [overview, categories, accounts, paymentChoices] = await Promise.all([
+  loadRecurringOverview(user.workspaceId, overviewParams, recurringViewParts(view), perf),
+  categoryService.findAll(user.workspaceId, { is_active: true }, perf),
+  accountService.findAllForEntry(user.workspaceId, perf),
+  scheduleService.paymentFormChoices(user.workspaceId),
+]);
+const { summary, duplicates = [], pending, calendar, upcoming, templates } = overview;
+const hasHoldings = (pending ?? calendar)?.scheduled.has_holdings ?? false;
+
+const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value ?? '';
+const activeCurrency = isValidCurrency(activeCurrencyCookie)
+  ? activeCurrencyCookie
+  : DEFAULT_CURRENCY;
+const convertPrefill = parseRecurringTemplatePrefill(url);
+
+const currencies = Array.from(new Set(accounts.map((account) => account.currency))).filter(Boolean);
+const documentTitles: Record<RecurringView, string> = {
+  list: 'Recurring',
+  calendar: 'Recurring Calendar',
+  templates: 'Recurring Templates',
+};
+---
+
+<ProtectedLayout title="Recurring" documentTitle={documentTitles[view]} currentPath="/recurring">
+  <NewRecurringButton slot="header-actions" />
+
+  <div
+    id="recurring-page"
+    class="space-y-4 pb-10"
+    data-initial-month={safeMonth}
+    data-currency={activeCurrency}
+    data-convert-prefill={convertPrefill ? JSON.stringify(convertPrefill) : undefined}
+  >
+    <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+      <RecurringViewNav
+        active={view}
+        carried={writeRecurringOverviewParams(new URLSearchParams(), overviewParams)}
+      />
+      {view !== 'templates' && (
+        <PeriodNavigator
+          options={periodOptions}
+          selected={selectedPeriod}
+          ariaLabel="Select month"
+          inputName="month"
+          className="w-full justify-between sm:w-fit"
+          newestFirst
+          dense
+        />
+      )}
+    </div>
+
+    {summary && (
+      <>
+        <div aria-live="polite" aria-atomic="true">
+          <IslandRegion name="stats" id="recurring-stats-container" class="inert:opacity-50">
+            <RecurringStatsPartial summary={summary} monthLabel={selectedMonthLabel} />
+          </IslandRegion>
+        </div>
+        <IslandRegion name="duplicates" id="recurring-duplicates-container" class="empty:hidden">
+          <ScheduledIncomeDuplicates templates={duplicates} />
+        </IslandRegion>
+      </>
+    )}
+
+    {pending && (
+      <section id="recurring-list-view" aria-label="Recurring queue">
+        <IslandRegion name="pending" id="recurring-pending-list-container" class="inert:opacity-50">
+          <RecurringPendingList
+            occurrences={pending.occurrences}
+            scheduled={pending.scheduled}
+            cardBills={pending.cardBills}
+            hasTemplates={pending.hasTemplates}
+            monthLabel={selectedMonthLabel}
+            todayIso={todayIso}
+            typeFilter={overviewParams.pending}
+          />
+        </IslandRegion>
+      </section>
+    )}
+
+    {calendar && (
+      <section id="recurring-calendar-view" aria-label="Recurring calendar">
+        <IslandRegion name="calendar" id="recurring-calendar-container" class="inert:opacity-50">
+          <RecurringCalendar
+            calendarData={calendar.days}
+            scheduledPayments={calendar.scheduled.payments}
+            receivedPayments={calendar.scheduled.received}
+            year={year}
+            month={month}
+            todayIso={todayIso}
+          />
+        </IslandRegion>
+      </section>
+    )}
+
+    {upcoming && (
+      <IslandRegion name="upcoming" id="recurring-upcoming-container" class="inert:opacity-50">
+        <RecurringUpcomingList months={upcoming.months} />
+      </IslandRegion>
+    )}
+
+    {templates && (
+      <section aria-labelledby="recurring-templates-title" class="space-y-3">
+        <h2 id="recurring-templates-title" class="sr-only">
+          Templates
+        </h2>
+        <RecurringTemplateFilterBar
+          type={overviewParams.type}
+          search={overviewParams.search}
+          cancelledCount={templates.cancelledCount}
+          showCancelled={templates.showCancelled}
+        />
+        <IslandRegion
+          name="templates"
+          id="recurring-template-list-container"
+          class="inert:opacity-50"
+        >
+          <RecurringTemplateList {...templates} search={overviewParams.search} />
+        </IslandRegion>
+      </section>
+    )}
+  </div>
+
+  <RecurringTemplateForm categories={categories} accounts={accounts} currencies={currencies} />
+  <RecurringConfirmModal
+    categories={categories}
+    accounts={accounts}
+    defaultCurrency={currencies[0] ?? DEFAULT_CURRENCY}
+  />
+  <RecurringSkipModal />
+  {hasHoldings && <ScheduledPaymentModal choices={paymentChoices} />}
+  <CardBillPayModal accounts={accounts} />
+
+  <ConfirmationModal
+    id="recurring-cancel-modal"
+    title="Cancel recurring transaction"
+    description="This removes only future pending occurrences."
+    cancelLabel="Keep"
+    confirmLabel="Cancel"
+    confirmVariant="error"
+    confirmLoadingLabel="Cancelling..."
+  />
+</ProtectedLayout>
+
+<script>
+  import '@/components/organisms/RecurringPage.client';
+  import '@/components/organisms/RecurringScheduledIncome.client';
+</script>

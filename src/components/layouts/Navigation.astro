@@ -1,0 +1,110 @@
+---
+/**
+ * Navigation Component
+ *
+ * Premium sidebar navigation with brand header, gradient active states,
+ * and user profile section. Matches the premium UI redesign specifications.
+ *
+ * @design-system Allowealth v1.0.0
+ * @see https://github.com/allowealth/design-system
+ */
+
+import { ChevronLeft } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
+import type { AuthUser as User } from '@/lib/auth/types';
+import UserProfile from './UserProfile.astro';
+import UserNav from './UserNav.astro';
+import AdminNav from './AdminNav.astro';
+import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
+import { isNavPathActive } from './nav-path';
+import { APP_VERSION } from '@/lib/version';
+
+interface Props {
+  currentPath?: string;
+  user?: User | null;
+}
+
+const { currentPath = '/', user = null } = Astro.props;
+
+const isSuperAdmin = user?.role === 'super_admin';
+const listClass =
+  'w-full flex-1 px-4 pt-2 text-sm space-y-1 overflow-y-auto flex flex-col flex-nowrap min-h-0 pb-24 lg:pb-4 group-data-[sidebar-collapsed=true]:px-2';
+
+// Allowealth v1.0.0 Design System - Sidebar specifications:
+// - Width: 16rem (256px)
+// - Brand section padding: p-8 (2rem) - matches PoC
+// - Nav item padding: py-3 px-5 (0.75rem 1.25rem) - matches PoC
+// - Icon size: 22px (md size from design system)
+// - Icon-text gap: gap-4 (1rem) - matches PoC
+// - Active state: solid bg-accent/10, rounded-xl, text-accent, no left border
+// - Inactive state: text-ink/60, transparent bg
+---
+
+<nav
+  class="bg-surface w-64 min-w-64 h-full border-r border-edge flex flex-col transition-[width,min-width] duration-300 ease-out lg:group-data-[sidebar-collapsed=true]:w-20 lg:group-data-[sidebar-collapsed=true]:min-w-20 relative lg:pb-0"
+  aria-label="Main navigation"
+  data-settings-nav-context={isNavPathActive(SETTINGS_INDEX_PATH, currentPath) ? '' : undefined}
+  transition:persist="main-nav"
+>
+  <!-- Skip link for keyboard users -->
+  <a
+    href="#main-content"
+    class="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-accent focus:text-on-accent focus:rounded font-medium"
+  >
+    Skip to main content
+  </a>
+
+  <!-- Floating Collapse Toggle -->
+  <Button
+    variant="ghost"
+    shape="circle"
+    className="hidden lg:flex absolute -right-5 top-[55px] w-10 h-10 rounded-full bg-surface border-edge shadow-xl text-ink/60 hover:text-accent hover:scale-110 z-50"
+    data-sidebar-toggle
+    aria-expanded="true"
+    aria-label="Collapse sidebar"
+    title="Collapse sidebar"
+  >
+    <ChevronLeft
+      size={20}
+      class="stroke-current transition-transform duration-300 group-data-[sidebar-collapsed=true]:rotate-180"
+      aria-hidden="true"
+    />
+  </Button>
+
+  <!-- Brand Logo Section -->
+  <div class="hidden lg:flex pt-8 px-8 pb-4 items-center gap-3 group-data-[sidebar-collapsed=true]:p-4 group-data-[sidebar-collapsed=true]:justify-center group-data-[sidebar-collapsed=true]:gap-0">
+    <a
+      href="/dashboard"
+      class="flex items-center gap-3 group-data-[sidebar-collapsed=true]:gap-0"
+      aria-label="allowealth Dashboard"
+    >
+      <img
+        src="/favicon.svg"
+        alt=""
+        class="w-8 h-8 transition-transform duration-200 group-hover:scale-105"
+        aria-hidden="true"
+      />
+      <span class="text-xl font-bold tracking-tight text-ink group-data-[sidebar-collapsed=true]:hidden">
+        allowealth
+      </span>
+    </a>
+  </div>
+
+  <!-- Version Divider -->
+  <div class="flex items-center gap-2 px-4 pb-4 group-data-[sidebar-collapsed=true]:hidden">
+    <div class="flex-1 h-px bg-surface-strong"></div>
+    <span class="text-xs text-ink-muted">v{APP_VERSION}</span>
+    <div class="flex-1 h-px bg-surface-strong"></div>
+  </div>
+
+  <ul class={listClass}>
+    {isSuperAdmin ? <AdminNav currentPath={currentPath} /> : <UserNav currentPath={currentPath} />}
+  </ul>
+
+  <!-- Desktop User Profile -->
+  <div class="hidden lg:block mt-auto">
+    <UserProfile user={user} />
+  </div>
+</nav>
+
+<script src="./Navigation.client.ts"></script>

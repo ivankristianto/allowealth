@@ -1,0 +1,72 @@
+---
+import { ChevronRight } from '@lucide/astro';
+import ScheduleReceiptRow from '@/components/molecules/ScheduleReceiptRow.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { ReceiptCandidate } from '@/lib/contracts/schedule';
+import { shortMonth } from '@/lib/schedule/view';
+
+export interface Props {
+  candidates: ReceiptCandidate[];
+  closed: boolean;
+  month: string;
+  currency: Currency;
+  freeHeading?: string;
+}
+
+const { candidates, closed, month, currency, freeHeading } = Astro.props;
+const linked = candidates.filter((candidate) => candidate.linked);
+const free = closed ? candidates.filter((candidate) => !candidate.linked) : [];
+const near = free.filter((candidate) => !candidate.elsewhere);
+const groups = [
+  { heading: near.length > 0 ? 'Linked payments' : undefined, listed: linked },
+  { heading: freeHeading, listed: near },
+].filter(({ listed }) => listed.length > 0);
+const wider = free.filter((candidate) => candidate.elsewhere);
+---
+
+{groups.length === 0 && (
+  <p class="text-sm text-ink-muted">
+    {wider.length === 0
+      ? `No passive income in ${currency} was recorded in ${shortMonth(month)} or the month after.`
+      : `Nothing arrived where this holding usually pays, in ${shortMonth(month)} or the month after.`}{' '}
+    <a class="link link-accent" href="/transactions">
+      Open transactions
+    </a>
+  </p>
+)}
+<div class="space-y-4">
+  {groups.map(({ heading, listed }) => (
+    <div>
+      {heading && <h4 class="mb-2 text-base font-semibold text-ink">{heading}</h4>}
+      <ul class="divide-y divide-edge border-t border-edge">
+        {listed.map((candidate) => (
+          <ScheduleReceiptRow candidate={candidate} currency={currency} />
+        ))}
+      </ul>
+    </div>
+  ))}
+</div>
+{wider.length > 0 && (
+  <details class="group mt-2" data-receipts-more data-testid="cell-editor-receipts-more">
+    <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm font-semibold text-accent focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+      <ChevronRight
+        size={16}
+        class="shrink-0 transition-transform duration-150 group-open:rotate-90 motion-reduce:transition-none"
+        aria-hidden="true"
+      />
+      <span class="group-open:hidden">
+        {wider.length === 1 ? 'Show 1 more' : `Show ${wider.length} more`} from other accounts
+      </span>
+      <span class="hidden group-open:inline">Show fewer</span>
+    </summary>
+    <p class="mb-2 text-xs text-ink-muted">
+      Passive income in {currency} that arrived in another account, or another owner's. Link one
+      only if this holding paid it.
+    </p>
+    <ul class="divide-y divide-edge border-t border-edge">
+      {wider.map((candidate) => (
+        <ScheduleReceiptRow candidate={candidate} currency={currency} />
+      ))}
+    </ul>
+  </details>
+)}

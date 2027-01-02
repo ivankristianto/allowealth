@@ -1,0 +1,56 @@
+---
+/**
+ * Whole-month summary for /transactions: income, expenses and net as one slim SummaryStrip.
+ * The page's first paint and the API's `?_render=html` response both render this file.
+ */
+
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import { signTone, type SummaryStripItem } from '@/components/molecules/summary-strip';
+import type { Currency } from '@/lib/constants/currency';
+
+export interface Props {
+  monthlyIncome: number;
+  monthlyExpenses: number;
+  transactionCount: number;
+  periodLabel: string;
+  currency: Currency;
+}
+
+const { monthlyIncome, monthlyExpenses, transactionCount, periodLabel, currency } = Astro.props;
+const netSavings = monthlyIncome - monthlyExpenses;
+const monthName = periodLabel.replace(/ \d{4}/g, '') || 'Monthly';
+
+const items: SummaryStripItem[] = [
+  {
+    key: 'income',
+    label: `${monthName} income`,
+    shortLabel: 'Income',
+    amounts: [{ amount: monthlyIncome, currency }],
+    tone: 'success',
+  },
+  {
+    key: 'expenses',
+    label: 'Expenses',
+    shortLabel: 'Expenses',
+    amounts: [{ amount: monthlyExpenses, currency }],
+    tone: 'ink',
+    hint: `${transactionCount} ${transactionCount === 1 ? 'item' : 'items'}`,
+  },
+  {
+    key: 'savings',
+    label: 'Net',
+    shortLabel: 'Net',
+    amounts: [{ amount: netSavings, currency }],
+    tone: signTone(netSavings),
+  },
+];
+---
+
+<SummaryStrip
+  items={items}
+  ariaLabel={periodLabel ? `${periodLabel} summary` : 'Month summary'}
+  id="summary-cards-container"
+  testId="transaction-summary-strip"
+  dense
+  slim
+/>

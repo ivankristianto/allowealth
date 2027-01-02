@@ -1,0 +1,927 @@
+---
+/**
+ * AccountFormModal Component
+ *
+ * Modal for adding or editing accounts.
+ * Supports both create (POST /api/accounts) and edit (PUT /api/accounts/:id) modes.
+ *
+ * Based on the Global Accounts PoC design with premium styling.
+ *
+ * @param {string} id - Modal ID
+ * @param {'add' | 'edit'} mode - Modal mode
+ * @param {string} currency - Default currency
+ */
+
+import Modal from '../molecules/Modal.astro';
+import AmountInput from '../atoms/AmountInput.astro';
+import FieldError from '../atoms/FieldError.astro';
+import RateInput from '../atoms/RateInput.astro';
+import { Store } from '@lucide/astro';
+import { DEFAULT_ACCOUNT_CATEGORIES } from '@/lib/constants';
+import {
+  categoryAcceptsExplicitType,
+  deriveAccountTypeFromCategory,
+  EXPLICIT_ACCOUNT_TYPES,
+} from '@/lib/constants/account-categories';
+import { ACCOUNT_TYPE_LABELS } from '@/lib/types/account';
+import { DEPOSIT_TERM_MONTHS } from '@/lib/contracts/time-deposit';
+import { Hourglass } from '@lucide/astro';
+
+export interface Props {
+  id: string;
+  mode?: 'add' | 'edit';
+  currency?: Currency;
+  availableCurrencies?: Currency[];
+  categories?: Array<{
+    id: string;
+    name: string;
+    is_liability: boolean;
+    is_system: boolean;
+    sort_order: number;
+  }>;
+  members?: Array<{ id: string; name: string }>;
+  isAdmin?: boolean;
+  payoutAccounts?: Array<{ id: string; name: string; currency: string; account_class: string }>;
+}
+
+const {
+  id,
+  mode = 'add',
+  currency = 'IDR',
+  availableCurrencies = [currency],
+  categories = [],
+  members = [],
+  isAdmin = false,
+  payoutAccounts = [],
+} = Astro.props;
+const liquidAccounts = payoutAccounts
+  .filter((account) => account.account_class === 'liquid')
+  .map(({ id, name, currency }) => ({ id, name, currency }));
+
+const resolvedCurrencies = availableCurrencies.length > 0 ? availableCurrencies : [currency];
+const defaultSelectedCurrency = resolvedCurrencies.includes(currency)
+  ? currency
+  : resolvedCurrencies[0];
+
+const isEditMode = mode === 'edit';
+const fieldLabel = 'ml-1 block text-xs font-bold uppercase tracking-widest text-ink/40';
+const depositInput =
+  'input w-full rounded-xl border border-edge bg-surface-raised font-semibold text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent';
+const depositSelect =
+  'select w-full rounded-xl border border-edge bg-surface-raised font-semibold text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent';
+const termChip =
+  'flex min-h-11 cursor-pointer items-center justify-center whitespace-nowrap rounded-xl border border-edge bg-surface px-1 text-sm font-semibold text-ink has-checked:border-primary has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-2 has-focus-visible:outline-accent';
+const title = isEditMode ? 'Edit Account' : 'Register Account';
+const subtitle = isEditMode
+  ? 'Update the details of your account.'
+  : 'Add a new account, fund or security to your portfolio.';
+const submitLabel = isEditMode ? 'Save Changes' : 'Register Account';
+
+const categoryOptions = categories.length
+  ? categories.map((category) => ({
+      value: category.id,
+      label: category.name,
+      acceptsType: categoryAcceptsExplicitType(category),
+      accountType: deriveAccountTypeFromCategory(category),
+    }))
+  : DEFAULT_ACCOUNT_CATEGORIES.map((category) => ({
+      value: category.legacyType,
+      label: category.name,
+      acceptsType: categoryAcceptsExplicitType({
+        name: category.name,
+        is_system: true,
+        is_liability: category.isLiability,
+      }),
+      accountType: category.legacyType,
+    }));
+import Button from '@/components/atoms/Button.astro';
+---
+
+<div
+  data-account-form-modal-container
+  data-id={id}
+  data-mode={mode}
+  data-testid="account-form-modal"
+>
+  <Modal id={id} size="md" closable={false} backdropClose={true}>
+    <div slot="default" class="flex flex-col gap-6">
+      {/* Header with icon */}
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-accent/10 text-accent">
+          <Store size={24} class="stroke-current" aria-hidden="true" />
+        </div>
+        <div class="flex-1">
+          <h2 class="text-2xl font-bold tracking-tight text-primary leading-none" data-modal-title>
+            {title}
+          </h2>
+          <p class="text-ink/60 text-sm mt-2 font-medium" data-modal-subtitle>
+            {subtitle}
+          </p>
+        </div>
+      </div>
+
+      {/* Form */}
+      <form
+        method="post"
+        id={`${id}-form`}
+        class="flex flex-col gap-6"
+        aria-describedby={`${id}-error`}
+        novalidate
+      >
+        {/* Hidden field for account ID (edit mode) */}
+        <input type="hidden" name="account_id" id={`${id}-account-id`} value="" />
+        <input type="hidden" name="original_owner_id" id={`${id}-original-owner-id`} value="" />
+
+        {/* Account Name */}
+        <div class="flex flex-col gap-2">
+          <label
+            for={`${id}-name`}
+            class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
+          >
+            Account Name
+          </label>
+          <input
+            id={`${id}-name`}
+            name="name"
+            type="text"
+            required
+            placeholder="e.g. Mandiri Savings / AAPL Stock"
+            class="input input-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
+            aria-describedby={`${id}-name-error`}
+            data-testid="account-name-input"
+          />
+          <FieldError fieldId={`${id}-name`} name="name" />
+        </div>
+
+        {/* Account Category */}
+        <div class="flex flex-col gap-2">
+          <div class="flex justify-between items-center">
+            <label
+              for={`${id}-categoryId`}
+              class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
+            >
+              Account Category
+            </label>
+            {/* P3: TODO - Implement custom category creation feature */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              className="h-auto min-h-0 border-0 bg-transparent px-0 py-0 text-xs font-bold text-accent uppercase tracking-widest hover:bg-transparent hover:underline"
+              data-toggle-custom-type
+            >
+              Create New Category
+            </Button>
+          </div>
+
+          {/* Select dropdown (default) */}
+          <select
+            id={`${id}-categoryId`}
+            name="categoryId"
+            required
+            class="select select-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
+            aria-describedby={`${id}-categoryId-error`}
+            data-category-select
+            data-testid="account-category-select"
+          >
+            {categoryOptions.map((category) => (
+              <option
+                value={category.value}
+                data-accepts-type={category.acceptsType ? '' : undefined}
+                data-account-type={category.accountType}
+              >
+                {category.label}
+              </option>
+            ))}
+          </select>
+          <FieldError fieldId={`${id}-categoryId`} name="categoryId" />
+
+          {/* Custom type input (hidden by default) */}
+          <input
+            id={`${id}-custom-type`}
+            name="custom_type"
+            type="text"
+            placeholder="Enter new category name..."
+            class="hidden input input-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
+            data-custom-type-input
+          />
+        </div>
+
+        {/* Asset type for categories that have none of their own */}
+        <div class="hidden space-y-2" data-report-as-field>
+          <label
+            for={`${id}-report-as`}
+            class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
+          >
+            Report as
+          </label>
+          <select
+            id={`${id}-report-as`}
+            name="reportAs"
+            class="select select-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
+            aria-describedby={`${id}-report-as-hint`}
+            data-report-as-select
+            data-testid="account-report-as-select"
+          >
+            <option value="">From category (Other)</option>
+            {EXPLICIT_ACCOUNT_TYPES.map((type) => (
+              <option value={type}>{ACCOUNT_TYPE_LABELS[type]}</option>
+            ))}
+          </select>
+          <p id={`${id}-report-as-hint`} class="ml-1 text-sm text-ink-muted" data-report-as-hint>
+            This category has no asset type of its own. Gold counts as investable net worth in the
+            FIRE report. Choose From category to go back to Other.
+          </p>
+        </div>
+
+        <div class="hidden space-y-2" data-card-terms-field>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-2">
+              <label
+                for={`${id}-statement-day`}
+                class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
+              >
+                Statement day
+              </label>
+              <input
+                id={`${id}-statement-day`}
+                name="statementDay"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="31"
+                step="1"
+                placeholder="e.g. 17"
+                aria-describedby={`${id}-card-terms-hint ${id}-statement-day-error`}
+                class="input input-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
+                data-statement-day-input
+                data-testid="account-statement-day-input"
+              />
+              <FieldError fieldId={`${id}-statement-day`} name="statementDay" />
+            </div>
+            <div class="flex flex-col gap-2">
+              <label
+                for={`${id}-due-day`}
+                class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
+              >
+                Due day
+              </label>
+              <input
+                id={`${id}-due-day`}
+                name="dueDay"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="31"
+                step="1"
+                placeholder="e.g. 2"
+                aria-describedby={`${id}-card-terms-hint ${id}-due-day-error`}
+                class="input input-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
+                data-due-day-input
+                data-testid="account-due-day-input"
+              />
+              <FieldError fieldId={`${id}-due-day`} name="dueDay" />
+            </div>
+          </div>
+          <p id={`${id}-card-terms-hint`} class="ml-1 text-sm text-ink-muted">
+            Purchases up to the statement day go on that bill. A due day on or before the statement
+            day falls in the next month. Day 31 means the last day of shorter months.
+          </p>
+        </div>
+
+        <fieldset
+          class="hidden space-y-4 rounded-2xl border border-edge p-4"
+          data-deposit-terms-field
+          data-deposit-accounts={JSON.stringify(liquidAccounts)}
+          disabled
+        >
+          <legend class="flex items-center gap-2 px-1 text-sm font-bold text-ink">
+            <Hourglass size={16} class="text-series-5" aria-hidden="true" />
+            Deposit terms
+          </legend>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <label for={`${id}-deposit-rate`} class={fieldLabel}>
+                Rate, % a year
+              </label>
+              <RateInput
+                id={`${id}-deposit-rate`}
+                name="deposit_rate"
+                className={depositInput}
+                data-testid="deposit-rate-input"
+              />
+            </div>
+            <div class="flex flex-col gap-2">
+              <label for={`${id}-deposit-start`} class={fieldLabel}>
+                Placed on
+              </label>
+              <input
+                id={`${id}-deposit-start`}
+                name="deposit_start"
+                type="date"
+                class={depositInput}
+                aria-describedby={`${id}-deposit-start-error`}
+                data-deposit-start
+              />
+              <FieldError fieldId={`${id}-deposit-start`} name="deposit_start" />
+            </div>
+          </div>
+          <div class="space-y-2" role="radiogroup" aria-labelledby={`${id}-deposit-term-label`}>
+            <span id={`${id}-deposit-term-label`} class={fieldLabel}>
+              Term
+            </span>
+            <div class="grid grid-cols-5 gap-2">
+              {DEPOSIT_TERM_MONTHS.map((months) => (
+                <label class={termChip}>
+                  <input
+                    type="radio"
+                    name="deposit_term"
+                    value={months}
+                    class="sr-only"
+                    checked={months === 3}
+                  />
+                  {months} mo
+                </label>
+              ))}
+              <label class={termChip}>
+                <input type="radio" name="deposit_term" value="date" class="sr-only" />
+                Date
+              </label>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="flex flex-col gap-2">
+              <label for={`${id}-deposit-maturity`} class={fieldLabel}>
+                Matures on
+              </label>
+              <input
+                id={`${id}-deposit-maturity`}
+                name="deposit_maturity"
+                type="date"
+                class={depositInput}
+                aria-describedby={`${id}-deposit-maturity-error`}
+                data-deposit-maturity
+                data-testid="deposit-maturity-input"
+              />
+              <FieldError fieldId={`${id}-deposit-maturity`} name="deposit_maturity" />
+            </div>
+            <div class="space-y-2">
+              <label for={`${id}-deposit-frequency`} class={fieldLabel}>
+                Interest paid
+              </label>
+              <select id={`${id}-deposit-frequency`} name="deposit_frequency" class={depositSelect}>
+                <option value="at_maturity">At maturity</option>
+                <option value="monthly">Every month</option>
+              </select>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <label for={`${id}-deposit-payout`} class={fieldLabel}>
+              Interest goes to
+            </label>
+            <select
+              id={`${id}-deposit-payout`}
+              name="deposit_payout"
+              class={depositSelect}
+              aria-describedby={`${id}-deposit-payout-hint`}
+              data-deposit-payout
+            ></select>
+            <p id={`${id}-deposit-payout-hint`} class="ml-1 text-sm text-ink-muted">
+              Amount Placed is the principal. Schedule shows the interest each term.
+            </p>
+          </div>
+        </fieldset>
+
+        {/* Currency and Balance */}
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Currency */}
+          <div class="flex flex-col gap-2">
+            <label
+              for={`${id}-currency`}
+              class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
+            >
+              Currency
+            </label>
+            <select
+              id={`${id}-currency`}
+              name="currency"
+              required
+              class="select select-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
+              aria-describedby={`${id}-currency-error`}
+              data-testid="account-currency-select"
+            >
+              {resolvedCurrencies.map((currencyCode) => (
+                <option value={currencyCode} selected={currencyCode === defaultSelectedCurrency}>
+                  {currencyCode}
+                </option>
+              ))}
+            </select>
+            <FieldError fieldId={`${id}-currency`} name="currency" />
+          </div>
+
+          {/* Balance */}
+          <div class="flex flex-col gap-2">
+            <label
+              for={`${id}-balance`}
+              class="text-xs font-bold text-ink/40 uppercase tracking-widest ml-1"
+            >
+              {isEditMode ? 'Current Balance' : 'Initial Balance'}
+            </label>
+            <AmountInput
+              id={`${id}-balance`}
+              name="balance"
+              currency={defaultSelectedCurrency}
+              required
+              placeholder="0"
+              ariaDescribedBy={`${id}-balance-error`}
+              className="input-lg bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
+            />
+            <FieldError fieldId={`${id}-balance`} name="balance" />
+          </div>
+        </div>
+
+        {/* Owner transfer (admin only, edit mode) */}
+        {isAdmin && members.length > 1 && (
+          <div class="w-full hidden" data-account-owner-field>
+            <label
+              class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60"
+              for={`${id}-owner`}
+            >
+              <span class="font-medium">Owner</span>
+            </label>
+            <select
+              id={`${id}-owner`}
+              name="ownerId"
+              class="select w-full rounded-xl"
+              data-account-owner-select
+            >
+              {members.map((member) => (
+                <option value={member.id}>{member.name}</option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {/* Error message container */}
+        <div
+          id={`${id}-error`}
+          class="hidden alert alert-danger text-sm rounded-xl"
+          role="alert"
+          aria-live="polite"
+        ></div>
+
+        {/* Actions */}
+        <div class="flex gap-4 pt-2">
+          <Button
+            type="button"
+            variant="ghost"
+            className="flex-1 h-14 rounded-2xl border-0 font-bold"
+            data-cancel-account-form
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            className="flex-1 h-14 rounded-2xl font-bold"
+            data-submit-account-form
+            data-testid="account-submit-btn"
+          >
+            {submitLabel}
+          </Button>
+        </div>
+      </form>
+    </div>
+  </Modal>
+</div>
+
+<script>
+  import { addToast } from '@lib/stores/toastStore';
+  import { csrfFetch } from '@/lib/csrf-client';
+  import { navigate } from 'astro:transitions/client';
+  import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
+  import type { Currency } from '@/lib/constants/currency';
+  import { fieldRules } from '@/lib/forms/field-rules.client';
+  import { announceAccountsChanged } from '@/lib/accounts/accounts-changed.client';
+  import {
+    bindDepositTerms,
+    depositErrors,
+    readDepositTerms,
+    syncDepositTerms,
+  } from './deposit-terms-field.client';
+
+  // Track initialized modals to avoid duplicate handlers
+  const initializedModals = new WeakSet<Element>();
+
+  interface AccountFormData {
+    id?: string;
+    name: string;
+    categoryId?: string;
+    categoryName?: string;
+    type?: string;
+    ownerId?: string;
+    currency: Currency;
+    balance: string;
+    statementDay?: string;
+    dueDay?: string;
+  }
+
+  function initAccountFormModal() {
+    document.querySelectorAll('[data-account-form-modal-container]').forEach((container) => {
+      // Skip if already initialized
+      if (initializedModals.has(container)) return;
+      initializedModals.add(container);
+
+      const id = container.getAttribute('data-id');
+      if (!id) return;
+
+      const modal = document.getElementById(id) as HTMLDialogElement | null;
+      const form = document.getElementById(`${id}-form`) as HTMLFormElement | null;
+      const cancelBtn = container.querySelector('[data-cancel-account-form]');
+      const submitBtn = container.querySelector('[data-submit-account-form]') as HTMLButtonElement;
+      const errorDiv = document.getElementById(`${id}-error`);
+
+      // Form fields
+      const accountIdInput = document.getElementById(`${id}-account-id`) as HTMLInputElement | null;
+      const originalOwnerInput = document.getElementById(
+        `${id}-original-owner-id`
+      ) as HTMLInputElement | null;
+      const nameInput = document.getElementById(`${id}-name`) as HTMLInputElement | null;
+      const categorySelect = document.getElementById(
+        `${id}-categoryId`
+      ) as HTMLSelectElement | null;
+      const currencySelect = document.getElementById(`${id}-currency`) as HTMLSelectElement | null;
+      const balanceInput = document.getElementById(`${id}-balance`) as HTMLInputElement | null;
+      const ownerField = container.querySelector(
+        '[data-account-owner-field]'
+      ) as HTMLElement | null;
+      const ownerSelect = container.querySelector(
+        '[data-account-owner-select]'
+      ) as HTMLSelectElement | null;
+      const createCategoryBtn = container.querySelector('[data-toggle-custom-type]');
+      const reportAsField = container.querySelector<HTMLElement>('[data-report-as-field]');
+      const reportAsSelect = container.querySelector<HTMLSelectElement>('[data-report-as-select]');
+
+      // The explicit type of the account being edited, kept while its category is changed
+      // and changed back in one dialog. Empty for a new account.
+      let storedType = '';
+      const syncReportAs = () => {
+        if (!reportAsField || !reportAsSelect) return;
+        const accepts = categorySelect?.selectedOptions[0]?.hasAttribute('data-accepts-type');
+        reportAsField.classList.toggle('hidden', !accepts);
+        const explicit = [...reportAsSelect.options].some(
+          (option) => option.value !== '' && option.value === storedType
+        );
+        reportAsSelect.value = accepts && explicit ? storedType : '';
+      };
+      categorySelect?.addEventListener('change', syncReportAs);
+      const cardTermsField = container.querySelector<HTMLElement>('[data-card-terms-field]');
+      const statementDayInput = container.querySelector<HTMLInputElement>(
+        '[data-statement-day-input]'
+      );
+      const dueDayInput = container.querySelector<HTMLInputElement>('[data-due-day-input]');
+      const isCardSelected = () =>
+        categorySelect?.selectedOptions[0]?.dataset.accountType === 'credit_card';
+      const syncCardTerms = () => {
+        cardTermsField?.classList.toggle('hidden', !isCardSelected());
+      };
+      categorySelect?.addEventListener('change', syncCardTerms);
+      const depositField = container.querySelector<HTMLFieldSetElement>(
+        '[data-deposit-terms-field]'
+      );
+      if (depositField) bindDepositTerms(depositField);
+      const isDepositSelected = () =>
+        categorySelect?.selectedOptions[0]?.dataset.accountType === 'time_deposit' &&
+        !accountIdInput?.value;
+      const syncDeposit = () => {
+        if (!depositField) return;
+        const show = isDepositSelected();
+        syncDepositTerms(depositField, show, currencySelect?.value || 'IDR');
+        const balanceText = container.querySelector(`label[for="${id}-balance"]`);
+        if (balanceText && !accountIdInput?.value) {
+          balanceText.textContent = show ? 'Amount Placed' : 'Initial Balance';
+        }
+      };
+      categorySelect?.addEventListener('change', syncDeposit);
+      // A choice made by hand is what a later category change should keep
+      reportAsSelect?.addEventListener('change', () => {
+        storedType = reportAsSelect.value;
+      });
+
+      // Title and subtitle for dynamic updates
+      const titleEl = container.querySelector('[data-modal-title]');
+      const subtitleEl = container.querySelector('[data-modal-subtitle]');
+
+      if (!modal || !form) return;
+
+      // Attach amount formatter for thousand separators on balance input
+      let balanceFormatterHandle: ReturnType<typeof attachAmountFormatter> | null = null;
+      if (balanceInput) {
+        const initialCurrency = (currencySelect?.value || 'IDR') as Currency;
+        balanceFormatterHandle = attachAmountFormatter(balanceInput, initialCurrency);
+      }
+
+      // Update formatter currency when currency select changes
+      currencySelect?.addEventListener('change', () => {
+        balanceFormatterHandle?.updateCurrency(currencySelect.value as Currency);
+        syncDeposit();
+      });
+
+      createCategoryBtn?.addEventListener('click', () => {
+        if (typeof (window as any).openAccountCategoryModal === 'function') {
+          (window as any).openAccountCategoryModal('create');
+        } else {
+          navigate('/accounts/categories');
+        }
+      });
+
+      // Balance label element for dynamic update (scoped to this modal's container)
+      const balanceLabel = container.querySelector(`label[for="${id}-balance"]`);
+
+      // Function to populate form for edit mode
+      const populateForm = (data: AccountFormData) => {
+        if (accountIdInput) accountIdInput.value = data.id || '';
+        if (originalOwnerInput) originalOwnerInput.value = data.ownerId || '';
+        if (nameInput) nameInput.value = data.name || '';
+        if (categorySelect) {
+          if (data.categoryId) {
+            categorySelect.value = data.categoryId;
+          } else if (data.categoryName) {
+            const options = Array.from(categorySelect.options);
+            const match = options.find(
+              (option) => option.textContent?.trim() === data.categoryName
+            );
+            if (match) {
+              categorySelect.value = match.value;
+            }
+          }
+        }
+        storedType = data.type ?? '';
+        syncReportAs();
+        if (statementDayInput) statementDayInput.value = data.statementDay ?? '';
+        if (dueDayInput) dueDayInput.value = data.dueDay ?? '';
+        syncCardTerms();
+        if (currencySelect) currencySelect.value = data.currency || 'IDR';
+        syncDeposit();
+        if (balanceInput) balanceInput.value = data.balance || '';
+        balanceFormatterHandle?.updateCurrency((currencySelect?.value || 'IDR') as Currency);
+
+        // Update title/subtitle for edit mode
+        if (data.id && titleEl && subtitleEl) {
+          titleEl.textContent = 'Edit Account';
+          subtitleEl.textContent = 'Update the details of your account.';
+          if (submitBtn) submitBtn.textContent = 'Save Changes';
+          if (balanceLabel) balanceLabel.textContent = 'Updated Balance';
+        }
+
+        // Hide balance field in edit mode (balance updates go through Update Value modal)
+        const balanceField = container.querySelector(`#${id}-balance`)?.parentElement;
+        if (balanceField) {
+          (balanceField as HTMLElement).style.display = data.id ? 'none' : '';
+        }
+
+        if (ownerField) {
+          ownerField.classList.toggle('hidden', !data.id);
+        }
+        if (ownerSelect && data.ownerId) {
+          ownerSelect.value = data.ownerId;
+        }
+      };
+
+      // Function to reset form
+      const resetForm = () => {
+        form.reset();
+        storedType = '';
+        syncReportAs();
+        syncCardTerms();
+        if (accountIdInput) accountIdInput.value = '';
+        syncDeposit();
+        if (originalOwnerInput) originalOwnerInput.value = '';
+        if (errorDiv) {
+          errorDiv.textContent = '';
+          errorDiv.classList.add('hidden');
+        }
+        balanceFormatterHandle?.updateCurrency((currencySelect?.value || 'IDR') as Currency);
+
+        // Reset title/subtitle for add mode
+        if (titleEl && subtitleEl) {
+          titleEl.textContent = 'Register Account';
+          subtitleEl.textContent = 'Add a new account, fund or security to your portfolio.';
+          if (submitBtn) submitBtn.textContent = 'Register Account';
+          if (balanceLabel) balanceLabel.textContent = 'Initial Balance';
+        }
+
+        // Show balance field for add mode
+        const balanceField = container.querySelector(`#${id}-balance`)?.parentElement;
+        if (balanceField) {
+          (balanceField as HTMLElement).style.display = '';
+        }
+
+        if (ownerField) {
+          ownerField.classList.add('hidden');
+        }
+      };
+
+      // Listen for open-account-form event to populate data
+      // SECURITY: Use named handler for proper cleanup on page transitions
+      const handleOpenForm = ((e: CustomEvent<AccountFormData>) => {
+        // Populate form if editing (has id), otherwise reset for add mode
+        if (e.detail.id) {
+          populateForm(e.detail);
+        } else {
+          resetForm();
+        }
+        modal.showModal();
+      }) as EventListener;
+
+      document.addEventListener('open-account-form', handleOpenForm);
+
+      // Clean up event listener on Astro page transitions to prevent memory leaks
+      document.addEventListener(
+        'astro:before-swap',
+        () => {
+          document.removeEventListener('open-account-form', handleOpenForm);
+        },
+        { once: true }
+      );
+
+      // Handle cancel button
+      cancelBtn?.addEventListener('click', () => {
+        resetForm();
+        modal.close();
+      });
+
+      const rules = fieldRules(form, {
+        missing: {
+          name: 'Enter an account name.',
+          categoryId: 'Choose a category.',
+          currency: 'Choose a currency.',
+          balance: 'Enter the balance. It can be 0.',
+        },
+        check: () => {
+          const errors: Record<string, string> = {};
+          const currency = (currencySelect?.value || 'IDR') as Currency;
+          const balance = Number(stripAmountFormatting(balanceInput?.value ?? '', currency));
+          if (!accountIdInput?.value && !(Number.isFinite(balance) && balance >= 0)) {
+            errors.balance = 'Enter a balance of 0 or more.';
+          }
+          if (
+            isCardSelected() &&
+            statementDayInput?.validity.valid &&
+            dueDayInput?.validity.valid
+          ) {
+            const together = 'Set both the statement day and the due day, or neither.';
+            if (dueDayInput.value && !statementDayInput.value) errors.statementDay = together;
+            if (statementDayInput.value && !dueDayInput.value) errors.dueDay = together;
+          }
+          if (depositField && isDepositSelected()) {
+            Object.assign(errors, depositErrors(depositField, currency));
+          }
+          return errors;
+        },
+      });
+
+      // Handle form submission
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const formData = new FormData(form);
+        const accountId = formData.get('account_id') as string;
+        const name = formData.get('name') as string;
+        const categoryId = formData.get('categoryId') as string;
+        const currency = formData.get('currency') as string;
+        const balance = formData.get('balance') as string;
+        const selectedOwnerId = formData.get('ownerId') as string | null;
+        const originalOwnerId = formData.get('original_owner_id') as string | null;
+
+        // Clear previous errors
+        if (errorDiv) {
+          errorDiv.textContent = '';
+          errorDiv.classList.add('hidden');
+        }
+
+        if (rules.refuse()) return;
+
+        const selectedCurrency = (currencySelect?.value || 'IDR') as Currency;
+        const strippedBalance = balance ? stripAmountFormatting(balance, selectedCurrency) : '';
+
+        // Account ID validation - ensure nanoid format if editing
+        const accountIdPattern = /^[A-Za-z0-9_-]{21}$/;
+        if (accountId && !accountIdPattern.test(accountId)) {
+          if (errorDiv) {
+            errorDiv.textContent = 'Invalid account ID format.';
+            errorDiv.classList.remove('hidden');
+          }
+          return;
+        }
+
+        // Show loading state
+        const originalText = submitBtn?.textContent || 'Submit';
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Saving...';
+        }
+
+        try {
+          const isEdit = Boolean(accountId);
+          const url = isEdit ? `/api/accounts/${accountId}` : '/api/accounts';
+          const method = isEdit ? 'PUT' : 'POST';
+
+          // For edit, we need to update balance separately if it changed
+          const payload: Record<string, unknown> = {
+            name,
+            currency,
+          };
+
+          const categoryIdPattern = /^[A-Za-z0-9_-]{21}$/;
+          if (categoryIdPattern.test(categoryId)) {
+            payload.categoryId = categoryId;
+          } else {
+            payload.type = categoryId;
+          }
+          // Sent next to categoryId: the category stays and the asset type refines it.
+          // "From category" is sent as `other`, which clears an explicit type on the server,
+          // so what the select shows is what gets stored.
+          if (reportAsSelect && !reportAsField?.classList.contains('hidden')) {
+            payload.type = reportAsSelect.value || 'other';
+          }
+
+          if (isCardSelected()) {
+            const statementDay = statementDayInput?.value ?? '';
+            const dueDay = dueDayInput?.value ?? '';
+            payload.statementDay = statementDay === '' ? null : Number(statementDay);
+            payload.dueDay = dueDay === '' ? null : Number(dueDay);
+          }
+
+          // For create, include balance (stripped of formatting); for update, use balance endpoint
+          if (!isEdit) {
+            payload.balance = strippedBalance;
+          }
+          if (!isEdit && isDepositSelected()) {
+            payload.deposit_terms = readDepositTerms(formData);
+          }
+
+          const response = await csrfFetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(
+              errorData.error?.message ||
+                errorData.message ||
+                `Failed to ${isEdit ? 'update' : 'create'} account`
+            );
+          }
+
+          if (isEdit && selectedOwnerId && originalOwnerId && selectedOwnerId !== originalOwnerId) {
+            const transferResponse = await csrfFetch(`/api/accounts/${accountId}/transfer-owner`, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ owner_user_id: selectedOwnerId }),
+            });
+
+            if (!transferResponse.ok) {
+              const transferErrorData = await transferResponse.json();
+              throw new Error(
+                transferErrorData.error?.message ||
+                  transferErrorData.message ||
+                  'Account updated, but ownership transfer failed'
+              );
+            }
+          }
+
+          // Success
+          addToast(`Account ${isEdit ? 'updated' : 'created'} successfully!`, 'success');
+          resetForm();
+          modal.close();
+
+          announceAccountsChanged();
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'An error occurred';
+          if (errorDiv) {
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('hidden');
+          }
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+          }
+        }
+      });
+    });
+  }
+
+  // Initialize on DOM ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAccountFormModal);
+  } else {
+    initAccountFormModal();
+  }
+
+  // Re-initialize on Astro page transitions
+  document.addEventListener('astro:page-load', initAccountFormModal);
+</script>

@@ -1,0 +1,58 @@
+---
+import type { Currency } from '@/lib/constants/currency';
+import CalculatorAmountField from './CalculatorAmountField.astro';
+import CalculatorRateField from './CalculatorRateField.astro';
+import CalculatorTermField from './CalculatorTermField.astro';
+
+interface Props {
+  calculator: string;
+  currency: Currency;
+  name: string;
+  kind: 'rate' | 'amount';
+  item: string;
+  timeLabel: string;
+  valueLabel: string;
+  hint: string;
+}
+const { calculator, currency, name, kind, item, timeLabel, valueLabel, hint } = Astro.props;
+const prefix = calculator + '-' + name;
+---
+
+<div data-calc-field={name} class="space-y-2">
+  <div data-entries class="space-y-3"></div>
+  <template>
+    <fieldset class="space-y-2 border-t border-edge pt-2">
+      <legend class="text-sm font-semibold">
+        {item.charAt(0).toUpperCase() + item.slice(1)} <span data-number></span>
+      </legend>
+      <CalculatorTermField calculator={prefix} name="time" label={timeLabel} slider={false} />
+      {kind === 'rate' ? (
+        <CalculatorRateField calculator={prefix} name="value" label={valueLabel} />
+      ) : (
+        <CalculatorAmountField
+          calculator={prefix}
+          name="value"
+          label={valueLabel}
+          currency={currency}
+        />
+      )}
+      <button
+        type="button"
+        data-remove
+        class="button button-ghost button-sm min-h-11 rounded-lg border border-edge"
+      >
+        <span>
+          Remove {item} <span data-number></span>
+        </span>
+      </button>
+    </fieldset>
+  </template>
+  <button
+    data-add
+    type="button"
+    class="button button-ghost button-sm min-h-11 rounded-lg border border-edge"
+  >
+    Add {item}
+  </button>
+  <p class="text-xs text-ink-muted">{hint}</p>
+</div>

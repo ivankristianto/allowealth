@@ -1,0 +1,41 @@
+# Dependencies (rebuilt during image build)
+node_modules/
+
+# Git history
+.git/
+.gitignore
+
+# Local database files
+db/
+
+# Previous build output
+dist/
+
+# Documentation and marketing apps (not needed at build time)
+apps/docs/
+apps/site/
+
+# NOTE: apps/mcp/ must NOT be excluded — imported by astro.config.ts as @mcp-server
+
+# Exclude matching environment files from the build context. https://docs.docker.com/build/concepts/context/#dockerignore-files
+# Both Compose app services use env_file to populate the container environment from the root .env. https://docs.docker.com/compose/how-tos/environment-variables/set-environment-variables/#use-the-env_file-attribute
+.env
+.env.*
+!docker/.env.example
+
+
+# Editor and OS files
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Test files
+playwright-report/
+test-results/
+e2e/
+
+# Misc
+*.md
+!README.md

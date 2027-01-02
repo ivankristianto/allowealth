@@ -1,0 +1,116 @@
+---
+import Button from '../atoms/Button.astro';
+import FormField from './FormField.astro';
+import { ShieldCheck, KeyRound, CircleX } from '@lucide/astro';
+import { spinnerClass } from '@/lib/ui/spinner';
+import { divider } from '@/lib/ui/divider';
+
+export interface Props {
+  redirectTo?: string;
+}
+
+const { redirectTo = '' } = Astro.props;
+---
+
+<div class="card bg-surface border border-edge" data-mfa-verify-card>
+  <div class="card-section p-4 sm:p-6">
+    <div class="text-center mb-6">
+      <div class="flex justify-center mb-4">
+        <div class="rounded-full bg-accent/10 p-4">
+          <ShieldCheck size={32} class="stroke-accent" aria-hidden="true" />
+        </div>
+      </div>
+      <h1 class="text-xl font-semibold">Two-step verification</h1>
+      <p class="text-sm text-ink-muted mt-2" id="mfa-instructions">
+        Enter the 6-digit code from your authenticator app
+      </p>
+    </div>
+
+    <div id="mfa-messages" role="alert" aria-atomic="true">
+      <div class="hidden alert alert-danger mb-4" data-mfa-error-alert>
+        <CircleX size={24} class="stroke-current shrink-0" aria-hidden="true" />
+        <span data-mfa-error-text></span>
+      </div>
+    </div>
+
+    <form method="post" id="mfa-form" data-redirect={redirectTo} class="space-y-4" novalidate>
+      <div id="totp-section">
+        <FormField label="Verification Code" htmlFor="mfa-code" required>
+          <input
+            type="text"
+            id="mfa-code"
+            name="code"
+            required
+            aria-required="true"
+            aria-describedby="mfa-instructions mfa-messages"
+            placeholder="000000"
+            class="input w-full rounded-lg py-4 px-6 min-h-11 text-center text-xl font-semibold tracking-[0.5em] border border-edge"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            maxlength="6"
+            data-testid="mfa-code-input"
+          />
+        </FormField>
+      </div>
+
+      <div id="backup-section" class="hidden">
+        <FormField label="Backup Code" htmlFor="backup-code" required>
+          <input
+            type="text"
+            id="backup-code"
+            name="backup-code"
+            required
+            aria-required="true"
+            aria-describedby="mfa-instructions mfa-messages"
+            placeholder="XXXXX-XXXXX"
+            class="input w-full rounded-lg py-4 px-6 min-h-11 text-center text-lg font-bold tracking-widest border border-edge"
+            autocomplete="off"
+            data-testid="backup-code-input"
+          />
+        </FormField>
+      </div>
+
+      <div class="pt-2">
+        <Button
+          id="mfa-submit-button"
+          type="submit"
+          variant="accent"
+          className="w-full min-h-11 rounded-2xl"
+          data-testid="mfa-verify-btn"
+        >
+          <span data-button-text>Verify</span>
+          <span data-loading-spinner class="hidden">
+            <span class={`${spinnerClass('md')}`}></span> Verifying...
+          </span>
+        </Button>
+      </div>
+    </form>
+
+    <div class={`${divider} gap-4 my-4 text-xs text-ink/40 uppercase`}>or</div>
+
+    <Button
+      id="toggle-backup-code"
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="w-full gap-2 border-0"
+      data-testid="toggle-backup-btn"
+    >
+      <KeyRound size={16} class="stroke-current" aria-hidden="true" />
+      <span data-toggle-text>Use a backup code instead</span>
+    </Button>
+
+    <div class="text-center text-sm pt-4 border-t border-edge">
+      <a
+        href="/login"
+        class="link link-primary font-semibold"
+        data-testid="back-to-login"
+        data-astro-reload
+      >
+        Back to login
+      </a>
+    </div>
+  </div>
+</div>
+
+<script src="./mfa-verify-form.client.ts"></script>

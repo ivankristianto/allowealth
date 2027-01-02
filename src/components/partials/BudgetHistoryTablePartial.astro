@@ -1,0 +1,298 @@
+---
+/**
+ * Budget History Table Partial
+ *
+ * Renders budget history table rows as an HTML fragment.
+ * Used for server-rendered HTML responses (HTMX-style).
+ *
+ * This partial outputs ONLY the table rows - no wrapper container.
+ * The client injects this directly into #budget-history-table-body.
+ */
+
+import { formatCurrency, formatPercentage } from '@/lib/formatting';
+import { getBudgetStatus } from '@/lib/utils/budget';
+import { tokenClasses } from '@/lib/tokens';
+import Badge from '../atoms/Badge.astro';
+import EmptyState from '../atoms/EmptyState.astro';
+import ProgressBar from '../atoms/ProgressBar.astro';
+import type { MonthlyBudgetHistory } from '@/services';
+import { RotateCcw, Eye } from '@lucide/astro';
+
+export interface Props {
+  history: MonthlyBudgetHistory[];
+  currency: Currency;
+  currentMonth: number;
+  currentYear: number;
+}
+
+const { history, currency, currentMonth, currentYear } = Astro.props;
+
+const hasData = (budgetAmount: number, spentAmount: number): boolean =>
+  budgetAmount > 0 || spentAmount > 0;
+
+const getChangeIndicator = (
+  current: number,
+  previous: number | null
+): { value: string; class: string } => {
+  if (previous === null || previous === 0) {
+    return { value: 'N/A', class: 'text-ink/30 font-bold' };
+  }
+
+  const change = ((current - previous) / previous) * 100;
+  const absChange = Math.abs(change).toFixed(1);
+
+  if (change > 0) {
+    return {
+      value: `+${absChange}%`,
+      class: 'text-danger font-bold', // Spending increased (bad)
+    };
+  } else if (change < 0) {
+    return {
+      value: `-${absChange}%`,
+      class: 'text-success font-bold', // Spending decreased (good)
+    };
+  }
+
+  return { value: '0%', class: 'text-ink/60 font-bold' };
+};
+
+const buildBudgetUrl = (year: number, month: number): string => {
+  return `/budget?year=${year}&month=${month}`;
+};
+
+const sortedHistory = [...history].sort((a, b) => {
+  if (a.year !== b.year) return b.year - a.year;
+  return b.month - a.month;
+});
+---
+
+<div class="@container">
+  {sortedHistory.length > 0 ? (
+    <div class="divide-y divide-edge-subtle">
+      {sortedHistory.map((monthData, index) => {
+        const budgetAmount = parseFloat(monthData.total_budget);
+        const spentAmount = parseFloat(monthData.total_spent);
+        const balance = parseFloat(monthData.total_balance);
+        const percentageUsed = monthData.percentage_used;
+        const budgetStatus = getBudgetStatus(percentageUsed);
+        const monthHasData = hasData(budgetAmount, spentAmount);
+
+        // Get previous month for comparison
+        const previousMonth = sortedHistory[index + 1];
+        const previousSpent = previousMonth ? parseFloat(previousMonth.total_spent) : null;
+        const changeIndicator = getChangeIndicator(spentAmount, previousSpent);
+
+        // Check if this is current month
+        const isCurrentMonth = monthData.month === currentMonth && monthData.year === currentYear;
+
+        // Budget details URL
+        const budgetUrl = buildBudgetUrl(monthData.year, monthData.month);
+
+        return (
+          <div class="group hover:bg-surface-raised/30 transition-colors" data-history-row>
+            {/* Mobile View - Card Layout */}
+            <div class="@3xl:hidden px-3 py-2.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <div class="flex items-center gap-2">
+                  <span class="text-base font-bold">{monthData.month_name}</span>
+                  <span class="text-xs font-medium text-ink/40">{monthData.year}</span>
+                  {isCurrentMonth && (
+                    <span class="bg-primary text-on-primary text-xs px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
+                      Current
+                    </span>
+                  )}
+                </div>
+                {monthHasData ? (
+                  <Badge
+                    variant={budgetStatus.badgeVariant}
+                    size="sm"
+                    className={`${tokenClasses.badgePadding} ${tokenClasses.textXs}`}
+                  >
+                    {percentageUsed.toFixed(2)}%
+                  </Badge>
+                ) : (
+                  <span class="text-xs font-bold text-ink/30">No data</span>
+                )}
+              </div>
+
+              {monthHasData ? (
+                <>
+                  <div class="grid grid-cols-2 gap-2 text-sm tabular-nums wrap-anywhere">
+                    <div>
+                      <div class="text-xs font-medium text-ink-muted">Budget</div>
+                      <div class="font-bold">{formatCurrency(budgetAmount, currency)}</div>
+                    </div>
+                    <div>
+                      <div class="text-xs font-medium text-ink-muted">Spent</div>
+                      <div class="font-bold">{formatCurrency(spentAmount, currency)}</div>
+                    </div>
+                    <div>
+                      <div class="text-xs font-medium text-ink-muted">Balance</div>
+                      <div class={`font-bold ${balance >= 0 ? 'text-success' : 'text-danger'}`}>
+                        {formatCurrency(balance, currency)}
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-xs font-medium text-ink-muted">Change</div>
+                      <div class={changeIndicator.class}>{changeIndicator.value}</div>
+                    </div>
+                  </div>
+
+                  {/* Progress bar */}
+                  <div class="pt-2">
+                    <ProgressBar
+                      value={percentageUsed}
+                      status={budgetStatus.status}
+                      size="sm"
+                      drawKey={`budget-history-${index}`}
+                      ariaLabel={`${monthData.month_name}: ${formatPercentage(percentageUsed)} of budget used`}
+                    />
+                  </div>
+
+                  {(monthData.categories_exceeded > 0 || monthData.categories_warning > 0) && (
+                    <div class="flex items-center gap-2">
+                      {monthData.categories_exceeded > 0 && (
+                        <span class="text-xs font-bold text-danger uppercase tracking-wide">
+                          {monthData.categories_exceeded} exceeded
+                        </span>
+                      )}
+                      {monthData.categories_warning > 0 && (
+                        <span class="text-xs font-bold text-warning uppercase tracking-wide">
+                          {monthData.categories_warning} warning
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div class="text-center py-4 text-ink/40 text-sm">
+                  No budget data for this month
+                </div>
+              )}
+
+              {/* View button for mobile */}
+              <a
+                href={budgetUrl}
+                class="button button-outline button-accent button-sm min-h-11 w-full gap-2 rounded-lg"
+                aria-label={`View budget details for ${monthData.month_name} ${monthData.year}`}
+              >
+                <Eye size={16} class="stroke-current" aria-hidden="true" />
+                View Details
+              </a>
+            </div>
+
+            {/* Desktop View - Table Row */}
+            <div class="hidden @3xl:grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_0.8fr_0.6fr] items-center">
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5">
+                <div class="flex items-center gap-2 @4xl:gap-2">
+                  <span class="text-sm @4xl:text-base font-bold">{monthData.month_name}</span>
+                  <span class="text-xs font-medium text-ink/40">{monthData.year}</span>
+                  {isCurrentMonth && (
+                    <span class="bg-primary text-on-primary text-xs px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider shrink-0">
+                      Now
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5 text-right">
+                {monthHasData ? (
+                  <span class="text-sm font-bold">{formatCurrency(budgetAmount, currency)}</span>
+                ) : (
+                  <span class="text-sm font-bold text-ink/30">No data</span>
+                )}
+              </div>
+
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5 text-right">
+                {monthHasData ? (
+                  <span class="text-sm font-bold">{formatCurrency(spentAmount, currency)}</span>
+                ) : (
+                  <span class="text-sm font-bold text-ink/30">No data</span>
+                )}
+              </div>
+
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5 text-right">
+                {monthHasData ? (
+                  <span
+                    class={`text-sm font-bold ${balance >= 0 ? 'text-success' : 'text-danger'}`}
+                  >
+                    {formatCurrency(balance, currency)}
+                  </span>
+                ) : (
+                  <span class="text-sm font-bold text-ink/30">No data</span>
+                )}
+              </div>
+
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5 text-center">
+                {monthHasData ? (
+                  <div class="inline-flex flex-col items-center">
+                    <Badge
+                      variant={budgetStatus.badgeVariant}
+                      size="sm"
+                      className={`${tokenClasses.badgePadding} ${tokenClasses.textXs}`}
+                    >
+                      {percentageUsed.toFixed(2)}%
+                    </Badge>
+                    {(monthData.categories_exceeded > 0 || monthData.categories_warning > 0) && (
+                      <div class="mt-2 flex gap-2 justify-center">
+                        {monthData.categories_exceeded > 0 && (
+                          <span class="text-xs font-bold text-danger uppercase leading-none whitespace-nowrap">
+                            {monthData.categories_exceeded} exceeded
+                          </span>
+                        )}
+                        {monthData.categories_warning > 0 && (
+                          <span class="text-xs font-bold text-warning uppercase leading-none whitespace-nowrap">
+                            {monthData.categories_warning} warning
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <span class="text-sm font-bold text-ink/30">—</span>
+                )}
+              </div>
+
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5 text-right">
+                {monthHasData ? (
+                  <span class={`text-sm ${changeIndicator.class}`}>{changeIndicator.value}</span>
+                ) : (
+                  <span class="text-sm font-bold text-ink/30">—</span>
+                )}
+              </div>
+
+              <div class="min-w-0 wrap-anywhere px-3 @4xl:px-4 py-2.5 text-center">
+                <a
+                  href={budgetUrl}
+                  class="button button-ghost button-sm button-square min-h-11 min-w-11 hover:bg-surface-raised rounded-xl"
+                  aria-label={`View budget details for ${monthData.month_name} ${monthData.year}`}
+                  title="View budget details"
+                >
+                  <Eye size={18} class="stroke-current" aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  ) : (
+    <div id="empty-state" class="py-24 text-center">
+      <EmptyState
+        title="No budget history available"
+        message="Budget history will appear here as you track your spending over time."
+        iconName="receipt"
+        variant="centered"
+        className="py-0"
+      />
+      <button
+        type="button"
+        class={`button button-outline button-sm min-h-11 rounded-xl gap-2 ${tokenClasses.marginTopLg}`}
+        data-open-transaction-drawer
+      >
+        <RotateCcw size={16} class="stroke-current" aria-hidden="true" />
+        Start Tracking
+      </button>
+    </div>
+  )}
+</div>

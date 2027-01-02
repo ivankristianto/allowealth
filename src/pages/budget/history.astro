@@ -1,0 +1,297 @@
+---
+/**
+ * Budget History Page
+ *
+ * Shows budget performance over multiple months with:
+ * - Year-based filtering via segmented toggle
+ * - Interactive table with month-over-month comparison
+ * - Mobile-responsive card layout
+ * Protected by authentication.
+ */
+
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import BudgetHistoryTablePartial from '@/components/partials/BudgetHistoryTablePartial.astro';
+import BudgetCategoryTrendsPartial from '@/components/partials/BudgetCategoryTrendsPartial.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import YearToggle from '@/components/molecules/YearToggle.astro';
+import {
+  budgetService,
+  workspaceMetaService,
+  type CategoryTrendData,
+  type MonthlyBudgetHistory,
+} from '@/services';
+import { isValidCurrency } from '@/lib/constants/currency';
+import { hrefWithQuery, wayBackQuery } from '@/lib/navigation/way-back';
+import Button from '@/components/atoms/Button.astro';
+import { CircleX, RotateCcwClock as HistoryIcon } from '@lucide/astro';
+import { spinnerClass } from '@/lib/ui/spinner';
+import { logError } from '@/lib/logger';
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) return Astro.redirect('/login');
+const currentPath = '/budget/history';
+
+const url = new URL(Astro.request.url);
+const yearParam = url.searchParams.get('year');
+const viewParam = url.searchParams.get('view');
+const initialViewMode = viewParam === 'trends' ? ('trends' as const) : ('monthly' as const);
+const MONTH_RANGES = [3, 6, 12] as const;
+type MonthRange = (typeof MONTH_RANGES)[number];
+const monthsParam = Number(url.searchParams.get('months'));
+const monthRange: MonthRange = MONTH_RANGES.find((range) => range === monthsParam) ?? 6;
+
+const { year: currentYear, month: currentMonth } = await workspaceMetaService.getWorkspaceDateParts(
+  user.workspaceId
+);
+
+const selectedYear = yearParam ? parseInt(yearParam, 10) : currentYear;
+
+const workspaceCurrencyConfig = await workspaceMetaService.getWorkspaceCurrencies(user.workspaceId);
+const workspaceCurrencies = [
+  workspaceCurrencyConfig.primary,
+  ...(workspaceCurrencyConfig.secondary ? [workspaceCurrencyConfig.secondary] : []),
+];
+const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value || '';
+const selectedCurrency =
+  activeCurrencyCookie &&
+  isValidCurrency(activeCurrencyCookie) &&
+  workspaceCurrencies.includes(activeCurrencyCookie)
+    ? activeCurrencyCookie
+    : workspaceCurrencyConfig.primary;
+
+// Get budget history from service (24 months to cover 2 years)
+let historyData: MonthlyBudgetHistory[] = [];
+let error: string | null = null;
+
+try {
+  const allHistory = await budgetService.getBudgetHistory(user.workspaceId, selectedCurrency, 24);
+
+  historyData = allHistory.filter((h) => h.year === selectedYear);
+} catch (err) {
+  logError('Error fetching budget history', err);
+  error = err instanceof Error ? err.message : 'Failed to fetch budget history';
+}
+
+// A reload of ?view=trends paints the trends it shows, not the monthly table
+let trendsData: CategoryTrendData | null = null;
+if (initialViewMode === 'trends' && !error) {
+  try {
+    trendsData = await budgetService.getCategoryTrends(
+      user.workspaceId,
+      selectedCurrency,
+      monthRange
+    );
+  } catch (err) {
+    logError('Error fetching category trends', err);
+    error = err instanceof Error ? err.message : 'Failed to fetch category trends';
+  }
+}
+
+// Get available years from history data (for toggle)
+const allYears = new Set<number>();
+try {
+  const fullHistory = await budgetService.getBudgetHistory(user.workspaceId, selectedCurrency, 24);
+  fullHistory.forEach((h) => allYears.add(h.year));
+} catch {
+  // If we can't get history, at least show current year
+  allYears.add(currentYear);
+}
+
+const availableYears = Array.from(allYears).sort((a, b) => b - a);
+
+// SSR data for client-side hydration
+const ssrData = {
+  selectedYear,
+  availableYears,
+  currency: selectedCurrency,
+  viewMode: initialViewMode,
+  monthRange,
+};
+---
+
+<ProtectedLayout
+  title="Budget history"
+  currentPath={currentPath}
+  subtitle="Compare spending over time"
+  backLink={{
+    href: hrefWithQuery('/budget', wayBackQuery('/budget', Astro.url.searchParams)),
+    label: 'Budget',
+  }}
+>
+  <div
+    id="budget-history-page"
+    class="group/history @container space-y-3 pb-10"
+    data-ssr-data={JSON.stringify(ssrData)}
+  >
+    {/* Tab Bar & Controls */}
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      {/* View Mode Tabs */}
+      <div
+        class="flex bg-surface-raised p-1 rounded-xl shrink-0"
+        role="group"
+        aria-label="History view mode"
+        data-view-tabs
+      >
+        <button
+          type="button"
+          aria-pressed={initialViewMode === 'monthly'}
+          class:list={[
+            'px-4 py-2.5 min-h-11 text-xs font-bold rounded-lg transition-all',
+            initialViewMode === 'monthly'
+              ? 'bg-surface shadow text-primary'
+              : 'text-ink/50 hover:text-ink/70',
+          ]}
+          data-view-tab="monthly"
+        >
+          Monthly Totals
+        </button>
+        <button
+          type="button"
+          aria-pressed={initialViewMode === 'trends'}
+          class:list={[
+            'px-4 py-2.5 min-h-11 text-xs font-bold rounded-lg transition-all',
+            initialViewMode === 'trends'
+              ? 'bg-surface shadow text-primary'
+              : 'text-ink/50 hover:text-ink/70',
+          ]}
+          data-view-tab="trends"
+        >
+          Category Trends
+        </button>
+      </div>
+
+      {/* Right-side controls: year toggle (monthly) or month range (trends) */}
+      <div class="flex items-center">
+        {/* Year Toggle (shown when monthly tab active) */}
+        {availableYears.length > 1 && (
+          <YearToggle
+            years={availableYears}
+            selectedYear={selectedYear}
+            className={initialViewMode !== 'monthly' ? 'hidden' : ''}
+          />
+        )}
+
+        {/* Month Range Selector (shown when trends tab active) */}
+        <div
+          class:list={[initialViewMode !== 'trends' && 'hidden']}
+          data-month-range-group
+          role="group"
+          aria-label="Month range"
+        >
+          <div class="flex bg-surface-raised p-1 rounded-xl shrink-0">
+            {[3, 6, 12].map((range) => (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={[
+                  'min-h-11 rounded-lg border-0 px-3 py-2.5 text-xs font-bold transition-all',
+                  range === monthRange
+                    ? 'bg-surface text-primary shadow'
+                    : 'text-ink/50 hover:text-ink/70',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                data-month-range={range}
+                aria-pressed={range === monthRange ? 'true' : 'false'}
+              >
+                {range}mo
+              </Button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {/* Error State */}
+    {error ? (
+      <div class="alert alert-danger" role="alert">
+        <CircleX size={24} class="shrink-0" aria-hidden="true" />
+        <span>{error}</span>
+      </div>
+    ) : (
+      /* Table Card */
+      <div class="@container bg-surface rounded-card border border-edge shadow-sm">
+        {/* Desktop Header Row (monthly view only) */}
+        <div class:list={[initialViewMode === 'trends' && 'hidden']} data-monthly-header>
+          <div class="hidden @3xl:grid grid-cols-[1.5fr_1fr_1fr_1fr_1fr_0.8fr_0.6fr] border-b border-edge-subtle">
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted">Month</div>
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted text-right">
+              Budget
+            </div>
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted text-right">
+              Spent
+            </div>
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted text-right">
+              Balance
+            </div>
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted text-center">
+              Status
+            </div>
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted text-right">
+              Change
+            </div>
+            <div class="px-3 @4xl:px-4 py-2 text-xs font-semibold text-ink-muted text-center">
+              Actions
+            </div>
+          </div>
+        </div>
+
+        {/* Island region: the monthly history or the category trends, by view */}
+        <IslandRegion
+          name="table"
+          id="budget-history-table-body"
+          class="transition-opacity duration-200 inert:opacity-50"
+        >
+          {trendsData ? (
+            <BudgetCategoryTrendsPartial trends={trendsData} currency={selectedCurrency} />
+          ) : (
+            <BudgetHistoryTablePartial
+              history={historyData}
+              currency={selectedCurrency}
+              currentMonth={currentMonth}
+              currentYear={currentYear}
+            />
+          )}
+        </IslandRegion>
+      </div>
+    )}
+
+    {/* Visual Footnote */}
+    <div class="flex justify-center py-2 text-ink-muted">
+      <div class="flex items-center gap-2">
+        {/* The island group marks the table busy; the spinner follows it with no script */}
+        <span
+          data-loading-spinner
+          class="hidden group-has-[#budget-history-table-body[aria-busy]]/history:inline"
+          aria-hidden="true"
+        >
+          <span class={spinnerClass('sm')}></span>
+        </span>
+        <HistoryIcon
+          size={16}
+          class="stroke-current group-has-[#budget-history-table-body[aria-busy]]/history:hidden"
+          data-history-icon
+          aria-hidden="true"
+        />
+        <p class="text-xs">
+          Historical data sync is managed automatically based on month close-out.
+        </p>
+      </div>
+    </div>
+
+    {/* Live region for screen reader announcements */}
+    <div
+      id="budget-history-live-region"
+      class="sr-only"
+      aria-live="polite"
+      aria-atomic="true"
+    ></div>
+  </div>
+</ProtectedLayout>
+
+<script>
+  import { initBudgetHistoryPage } from '@/components/organisms/BudgetHistoryPage.client';
+  initBudgetHistoryPage();
+</script>

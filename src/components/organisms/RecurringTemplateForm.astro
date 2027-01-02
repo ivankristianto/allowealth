@@ -1,0 +1,385 @@
+---
+import Drawer from '@/components/molecules/Drawer.astro';
+import ConfirmationModal from '@/components/molecules/ConfirmationModal.astro';
+import Button from '@/components/atoms/Button.astro';
+import AmountInput from '@/components/atoms/AmountInput.astro';
+import EntryAccountTemplate from '@/components/atoms/EntryAccountTemplate.astro';
+import FieldError from '@/components/atoms/FieldError.astro';
+import Label from '@/components/atoms/Label.astro';
+import { CalendarClock, ChevronDown } from '@lucide/astro';
+import type { Currency } from '@/lib/constants/currency';
+import { isValidCurrency } from '@/lib/constants/currency';
+import { accountsForEntry } from '@/lib/accounts/entry-accounts';
+
+interface CategoryOption {
+  id: string;
+  name: string;
+  type: string;
+}
+
+interface AccountOption {
+  id: string;
+  name: string;
+  type: string;
+  account_class: string;
+}
+
+export interface Props {
+  categories: CategoryOption[];
+  accounts: AccountOption[];
+  currencies?: string[];
+}
+
+const { categories = [], accounts = [], currencies = ['IDR'] } = Astro.props;
+const defaultCurrency: Currency = isValidCurrency(currencies[0]) ? currencies[0] : 'IDR';
+const fieldClass =
+  'h-11 w-full rounded-lg border border-edge bg-surface text-sm font-medium focus:outline-none focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/30';
+const choiceClass =
+  'relative flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-2 py-1 text-center text-sm leading-tight font-semibold text-ink-muted hover:bg-surface has-checked:bg-surface-strong has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-accent';
+const choicesClass = 'grid gap-1 rounded-lg bg-surface-raised p-1';
+const legendClass = 'mb-1 py-1 text-sm font-semibold text-ink';
+const days = Array.from({ length: 31 }, (_, index) => index + 1);
+---
+
+<Drawer id="recurring-template-drawer" title="New Recurring" width="w-full sm:max-w-md">
+  <form
+    method="post"
+    id="recurring-template-form"
+    class="flex flex-col gap-4 pb-4 inert:opacity-50"
+    novalidate
+    inert
+  >
+    <input type="hidden" name="template_id" />
+
+    <div
+      role="alert"
+      class="alert alert-danger hidden rounded-xl text-sm"
+      data-template-form-error
+    ></div>
+
+    <fieldset class="min-w-0">
+      <legend class={legendClass}>What is it?</legend>
+      <div class={`${choicesClass} grid-cols-[repeat(auto-fit,minmax(min(7rem,100%),1fr))]`}>
+        <label class={choiceClass}>
+          <input type="radio" class="sr-only" name="type" value="expense" checked />
+          Money out
+        </label>
+        <label class={choiceClass}>
+          <input type="radio" class="sr-only" name="type" value="income" />
+          Money in
+        </label>
+      </div>
+    </fieldset>
+
+    <div>
+      <Label htmlFor="recurring-template-name">Name</Label>
+      <input
+        id="recurring-template-name"
+        name="name"
+        class={`input ${fieldClass}`}
+        required
+        maxlength="200"
+        placeholder="e.g., Rent, Netflix, Salary"
+        aria-describedby="recurring-template-name-error"
+      />
+      <FieldError fieldId="recurring-template-name" name="name" />
+    </div>
+
+    <div>
+      <Label htmlFor="recurring-template-amount">Amount</Label>
+      <div class="flex flex-wrap gap-2">
+        <AmountInput
+          id="recurring-template-amount"
+          name="amount"
+          currency={defaultCurrency}
+          className="h-12 w-auto min-w-[min(9rem,100%)] flex-1 rounded-lg border border-edge bg-surface text-xl font-bold"
+          required
+          placeholder="0"
+          ariaDescribedBy="recurring-template-amount-error"
+        />
+        <select
+          name="currency"
+          aria-label="Currency"
+          class="select h-12 w-24 shrink-0 rounded-lg border border-edge bg-surface text-sm font-medium"
+        >
+          {currencies.map((currency) => (
+            <option value={currency}>{currency}</option>
+          ))}
+        </select>
+      </div>
+      <FieldError fieldId="recurring-template-amount" name="amount" />
+    </div>
+
+    <fieldset class="min-w-0">
+      <legend class={legendClass}>When?</legend>
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2" data-day-of-month>
+          <label for="recurring-template-day" class="text-sm whitespace-nowrap text-ink">
+            On day
+          </label>
+          <select
+            id="recurring-template-day"
+            name="day_of_month"
+            class="select h-11 w-20 rounded-lg border border-edge bg-surface text-sm font-medium"
+            aria-describedby="recurring-template-short-months"
+          >
+            {days.map((day) => (
+              <option value={day}>{day}</option>
+            ))}
+          </select>
+        </div>
+        <select
+          name="repeats"
+          aria-label="Repeats"
+          class="select h-11 min-w-[min(9rem,100%)] flex-1 rounded-lg border border-edge bg-surface text-sm font-medium"
+        >
+          <option value="monthly-1">of every month</option>
+          <option value="monthly-2">every 2 months</option>
+          <option value="monthly-3">every 3 months</option>
+          <option value="monthly-6">every 6 months</option>
+          <option value="monthly-12">every year</option>
+        </select>
+      </div>
+      <p
+        id="recurring-template-short-months"
+        class="mt-1 text-sm text-ink-muted"
+        data-short-months
+        hidden
+      >
+        Shorter months use their last day.
+      </p>
+    </fieldset>
+
+    <fieldset class="min-w-0">
+      <legend class={legendClass}>Does it end?</legend>
+      <div class={`${choicesClass} grid-cols-[repeat(auto-fit,minmax(min(5rem,100%),1fr))]`}>
+        <label class={choiceClass}>
+          <input type="radio" class="sr-only" name="end_mode" value="none" checked />
+          Keeps going
+        </label>
+        <label class={choiceClass}>
+          <input type="radio" class="sr-only" name="end_mode" value="count" />
+          After some payments
+        </label>
+        <label class={choiceClass}>
+          <input type="radio" class="sr-only" name="end_mode" value="date" />
+          On a date
+        </label>
+      </div>
+
+      <div class="mt-3" data-end-input="count" hidden>
+        <div class="grid grid-cols-1 gap-3 min-[22rem]:grid-cols-2">
+          <div>
+            <Label htmlFor="recurring-template-total">How many in total?</Label>
+            <input
+              type="number"
+              id="recurring-template-total"
+              name="total_occurrences"
+              min="1"
+              max="1200"
+              inputmode="numeric"
+              class={`input ${fieldClass}`}
+              aria-describedby="recurring-template-total-error"
+              required
+            />
+            <FieldError fieldId="recurring-template-total" name="total_occurrences" />
+          </div>
+          <div>
+            <Label htmlFor="recurring-template-next-number">Next one is number</Label>
+            <input
+              type="number"
+              id="recurring-template-next-number"
+              name="next_number"
+              min="1"
+              value="1"
+              inputmode="numeric"
+              class={`input ${fieldClass}`}
+              aria-describedby="recurring-template-next-number-hint recurring-template-next-number-error"
+              required
+            />
+            <FieldError fieldId="recurring-template-next-number" name="next_number" />
+          </div>
+        </div>
+        <p id="recurring-template-next-number-hint" class="mt-1 text-sm text-ink-muted">
+          Already paying? Put the number of the next payment here.
+        </p>
+      </div>
+
+      <div class="mt-3" data-end-input="date" hidden>
+        <Label htmlFor="recurring-template-end-date">Last possible day</Label>
+        <input
+          type="date"
+          id="recurring-template-end-date"
+          name="end_date"
+          class={`input ${fieldClass}`}
+          aria-describedby="recurring-template-end-date-error"
+          required
+        />
+        <FieldError fieldId="recurring-template-end-date" name="end_date" />
+      </div>
+    </fieldset>
+
+    <div>
+      <Label htmlFor="recurring-template-account">
+        <span data-account-label>Paid from</span>
+      </Label>
+      <select
+        id="recurring-template-account"
+        name="account_id"
+        class={`select ${fieldClass}`}
+        aria-describedby="recurring-template-account-error"
+        required
+        data-entry-account-template="recurring-template-account-choices"
+      >
+        <option value="">Select account</option>
+        {accountsForEntry(accounts, 'expense').map((account) => (
+          <option value={account.id}>{account.name}</option>
+        ))}
+      </select>
+      <FieldError fieldId="recurring-template-account" name="account_id" />
+      <EntryAccountTemplate id="recurring-template-account-choices" accounts={accounts} />
+    </div>
+
+    <div>
+      <Label htmlFor="recurring-template-category">Category</Label>
+      <select
+        id="recurring-template-category"
+        name="category_id"
+        class={`select ${fieldClass}`}
+        aria-describedby="recurring-template-category-error"
+        required
+      >
+        <option value="">Select category</option>
+        {categories.map((category) => (
+          <option value={category.id} data-type={category.type}>
+            {category.name}
+          </option>
+        ))}
+      </select>
+      <FieldError fieldId="recurring-template-category" name="category_id" />
+    </div>
+
+    <details class="group border-y border-edge" data-more>
+      <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+        More: first month, weekly, note
+        <ChevronDown
+          size={16}
+          class="shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+          aria-hidden="true"
+        />
+      </summary>
+      <div class="space-y-4 pb-4">
+        <div data-start-month>
+          <Label htmlFor="recurring-template-start-month">
+            <span data-start-month-label>First month</span>
+          </Label>
+          <input
+            type="month"
+            id="recurring-template-start-month"
+            name="start_month"
+            class={`input ${fieldClass}`}
+            placeholder="YYYY-MM"
+            aria-describedby="recurring-template-start-month-error"
+            required
+          />
+          <FieldError fieldId="recurring-template-start-month" name="start_month" />
+        </div>
+
+        <div data-start-date hidden>
+          <Label htmlFor="recurring-template-start-date">
+            <span data-start-date-label>First payment</span>
+          </Label>
+          <input
+            type="date"
+            id="recurring-template-start-date"
+            name="start_date_input"
+            class={`input ${fieldClass}`}
+            aria-describedby="recurring-template-weekday recurring-template-start-date-error"
+            required
+          />
+          <p id="recurring-template-weekday" class="mt-1 text-sm text-ink-muted">
+            It repeats on the weekday of this date.
+          </p>
+          <FieldError fieldId="recurring-template-start-date" name="start_date_input" />
+        </div>
+
+        <div>
+          <Label htmlFor="recurring-template-other">Weekly and other rhythms</Label>
+          <select id="recurring-template-other" name="other_rhythm" class={`select ${fieldClass}`}>
+            <option value="">No, use the choice above</option>
+            <option value="weekly-1">Every week</option>
+            <option value="weekly-2">Every 2 weeks</option>
+            <option value="weekly-4">Every 4 weeks</option>
+            <option value="weekly-other">Another number of weeks</option>
+            <option value="monthly-other">Another number of months</option>
+          </select>
+        </div>
+
+        <div data-interval hidden>
+          <Label htmlFor="recurring-template-interval">
+            <span data-interval-label>Months between payments</span>
+          </Label>
+          <input
+            type="number"
+            id="recurring-template-interval"
+            name="interval_count"
+            min="1"
+            max="52"
+            value="1"
+            inputmode="numeric"
+            class={`input ${fieldClass}`}
+            aria-describedby="recurring-template-interval-error"
+            required
+          />
+          <FieldError fieldId="recurring-template-interval" name="interval_count" />
+        </div>
+
+        <div>
+          <Label htmlFor="recurring-template-note">Note</Label>
+          <textarea
+            id="recurring-template-note"
+            name="description"
+            class="textarea min-h-20 w-full rounded-lg border border-edge bg-surface text-sm"
+            maxlength="500"
+            placeholder="Optional"
+            aria-describedby="recurring-template-note-error"
+          ></textarea>
+          <FieldError fieldId="recurring-template-note" name="description" />
+        </div>
+      </div>
+    </details>
+
+    <div
+      class="rounded-lg border border-accent bg-surface p-3"
+      data-testid="recurring-form-summary"
+    >
+      <p class="font-semibold text-ink tabular-nums" data-summary-amount></p>
+      <p class="mt-1 text-sm text-ink" data-summary-payments></p>
+    </div>
+    <p class="sr-only" role="status" data-summary-announcement></p>
+
+    <Button
+      type="submit"
+      variant="accent"
+      className="h-12 w-full shrink-0 rounded-lg text-sm font-bold"
+      data-template-form-submit
+    >
+      Save
+    </Button>
+  </form>
+</Drawer>
+
+<ConfirmationModal
+  id="recurring-far-payment-modal"
+  title="Save this schedule?"
+  description="No payment in the next 12 months."
+  icon={CalendarClock}
+  iconVariant="warning"
+  cancelLabel="Change it"
+  confirmLabel="Save anyway"
+  confirmVariant="warning"
+/>
+
+<script>
+  import './RecurringTemplateForm.client';
+</script>

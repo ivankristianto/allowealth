@@ -1,0 +1,155 @@
+---
+import ReportChartsPartial from '@/components/partials/ReportChartsPartial.astro';
+import CategoryTablePartial from '@/components/partials/CategoryTablePartial.astro';
+import MemberSpendingTablePartial from '@/components/partials/MemberSpendingTablePartial.astro';
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import { signTone, type SummaryStripItem } from '@/components/molecules/summary-strip';
+import { safeParseDecimal } from '@/lib/utils/decimal';
+
+import type { MemberReportView } from '@/lib/reporting/member-report';
+import type { Currency } from '@/lib/constants/currency';
+
+interface Props {
+  data: MemberReportView;
+  currency: Currency;
+  range: 'monthly' | 'yearly';
+  period: string;
+}
+
+const { data, currency, range, period } = Astro.props;
+const selectedMemberName = data.member?.name ?? '';
+const userReportData = data.member?.report ?? null;
+const memberSummary = data.summary;
+const totals = memberSummary.reduce(
+  (acc, row) => ({
+    income: acc.income + safeParseDecimal(row.totalIncome),
+    expenses: acc.expenses + safeParseDecimal(row.totalExpenses),
+    count: acc.count + row.transactionCount,
+  }),
+  { income: 0, expenses: 0, count: 0 }
+);
+const userReportForPartials = userReportData
+  ? {
+      totalIncome: userReportData.totalIncome,
+      totalExpenses: userReportData.totalExpenses,
+      netSavings: userReportData.netSavings,
+      budgetHealth: userReportData.budgetHealth,
+      expenseCategories: userReportData.expenseCategories,
+      expenseByCategory: userReportData.expenseByCategory.map((category) => ({
+        name: category.name,
+        value: safeParseDecimal(category.value),
+      })),
+      trendData: userReportData.trendData.map((trend) => ({
+        name: trend.name,
+        income: safeParseDecimal(trend.income),
+        expenses: safeParseDecimal(trend.expenses),
+      })),
+      categoryIntelligence: userReportData.categoryIntelligence.map((category) => ({
+        id: category.id,
+        name: category.name,
+        spent: safeParseDecimal(category.spent),
+        budgetLimit: category.budgetLimit ? safeParseDecimal(category.budgetLimit) : null,
+        icon: category.icon,
+        color: category.color,
+      })),
+    }
+  : null;
+
+const totalNet = totals.income - totals.expenses;
+
+const overviewItems: SummaryStripItem[] = [
+  {
+    key: 'income',
+    label: 'Total Income',
+    shortLabel: 'Income',
+    amounts: [{ amount: totals.income, currency }],
+    tone: 'success',
+  },
+  {
+    key: 'expenses',
+    label: 'Total Expenses',
+    shortLabel: 'Expenses',
+    amounts: [{ amount: totals.expenses, currency }],
+    tone: 'danger',
+    hint: `${totals.count} ${totals.count === 1 ? 'transaction' : 'transactions'}`,
+  },
+  {
+    key: 'net',
+    label: 'Net Savings',
+    shortLabel: 'Net',
+    amounts: [{ amount: totalNet, currency }],
+    tone: signTone(totalNet),
+  },
+];
+
+const memberNet = userReportForPartials ? safeParseDecimal(userReportForPartials.netSavings) : 0;
+const memberBudgetHealth = userReportForPartials?.budgetHealth ?? 0;
+const memberItems: SummaryStripItem[] = userReportForPartials
+  ? [
+      {
+        key: 'income',
+        label: 'Total Income',
+        shortLabel: 'Income',
+        amounts: [{ amount: safeParseDecimal(userReportForPartials.totalIncome), currency }],
+        tone: 'success',
+      },
+      {
+        key: 'expenses',
+        label: 'Total Expenses',
+        shortLabel: 'Expenses',
+        amounts: [{ amount: safeParseDecimal(userReportForPartials.totalExpenses), currency }],
+        tone: 'danger',
+        hint: `${userReportForPartials.expenseCategories} ${userReportForPartials.expenseCategories === 1 ? 'category' : 'categories'}`,
+      },
+      {
+        key: 'net',
+        label: 'Net Savings',
+        shortLabel: 'Net',
+        amounts: [{ amount: memberNet, currency }],
+        tone: signTone(memberNet),
+      },
+      {
+        key: 'budget-health',
+        label: 'Budget Health',
+        value: `${memberBudgetHealth}%`,
+        tone: memberBudgetHealth > 100 ? 'danger' : 'success',
+        progress: memberBudgetHealth,
+        info: 'Total budget used vs. allocated this period. Under 100% means within budget.',
+      },
+    ]
+  : [];
+---
+
+{userReportForPartials ? (
+  <div class="space-y-4">
+    <SummaryStrip items={memberItems} ariaLabel={`${selectedMemberName} summary`} />
+
+    <ReportChartsPartial
+      expenseByCategory={userReportForPartials.expenseByCategory}
+      trendData={userReportForPartials.trendData}
+      currency={currency}
+      resourceAllocationSubtitle={range === 'monthly' ? 'EXPENSE MIX' : 'YEARLY EXPENSE MIX'}
+      financialVelocitySubtitle={range === 'monthly' ? 'LAST 3 MONTHS' : 'MONTHLY BREAKDOWN'}
+    />
+
+    <CategoryTablePartial
+      categories={userReportForPartials.categoryIntelligence}
+      subtitle="SORTED BY AMOUNT SPENT"
+      range={range}
+      currency={currency}
+    />
+  </div>
+) : (
+  <div class="space-y-4">
+    <SummaryStrip items={overviewItems} ariaLabel="Member spending summary" />
+
+    {/* Member Spending Table */}
+    <MemberSpendingTablePartial
+      members={memberSummary}
+      totals={totals}
+      currency={currency}
+      range={range}
+      period={period}
+    />
+  </div>
+)}

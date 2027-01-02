@@ -1,0 +1,46 @@
+---
+/**
+ * Admin Layout
+ *
+ * Layout for super admin pages. Does NOT load workspace-scoped data
+ * (no categories, accounts, transaction drawer) since super admins
+ * don't belong to a workspace.
+ */
+
+import MainLayout from './MainLayout.astro';
+import { requireSuperAdmin } from '@/lib/auth/requireAuth';
+import type { BackLink } from '@/components/layouts/nav-path';
+
+interface Props {
+  title?: string;
+  currentPath?: string;
+  subtitle?: string;
+  ssrTheme?: string;
+  backLink?: BackLink;
+}
+
+const { title = 'Admin', currentPath = '/admin', subtitle, ssrTheme, backLink } = Astro.props;
+
+// Require super admin access
+const authResult = requireSuperAdmin(Astro);
+if (authResult) return authResult;
+
+const user = Astro.locals.user!;
+---
+
+<MainLayout
+  title={title}
+  currentPath={currentPath}
+  user={user}
+  subtitle={subtitle}
+  ssrTheme={ssrTheme}
+  backLink={backLink}
+>
+  <slot />
+</MainLayout>
+
+<script>
+  import { keepPaginationFocusAcrossNavigation } from '@/lib/ui/pagination.client';
+
+  keepPaginationFocusAcrossNavigation();
+</script>

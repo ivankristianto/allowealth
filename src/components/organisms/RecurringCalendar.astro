@@ -1,0 +1,399 @@
+---
+import { CalendarClock, CircleAlert, CircleCheck, CircleMinus, Clock3 } from '@lucide/astro';
+import { formatCurrency } from '@/lib/formatting';
+import EmptyState from '@/components/atoms/EmptyState.astro';
+import RecurringReceivedPaymentChip from '@/components/molecules/RecurringReceivedPaymentChip.astro';
+import RecurringScheduledPaymentChip from '@/components/molecules/RecurringScheduledPaymentChip.astro';
+import type { OpenPayment, ReceivedPayment } from '@/lib/contracts/schedule';
+import type { RecurringCalendarDay, RecurringOccurrenceOutput } from '@/lib/types/recurring';
+
+export interface Props {
+  calendarData: RecurringCalendarDay[];
+  /** Open payments holdings' schedules expect in this month. */
+  scheduledPayments?: OpenPayment[];
+  /** Holding payments of this month already received, on the day the money arrived. */
+  receivedPayments?: ReceivedPayment[];
+  year: number;
+  month: number;
+  /** Today (YYYY-MM-DD) in the workspace zone; pending days before it show as overdue */
+  todayIso: string;
+}
+
+const {
+  calendarData = [],
+  scheduledPayments = [],
+  receivedPayments = [],
+  year,
+  month,
+  todayIso,
+} = Astro.props;
+
+const monthDate = new Date(year, month - 1, 1);
+const monthLabel = monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+const daysInMonth = new Date(year, month, 0).getDate();
+const firstDayMondayIndex = (monthDate.getDay() + 6) % 7;
+
+type CalendarEntry =
+  | { kind: 'occurrence'; occurrence: RecurringOccurrenceOutput }
+  | { kind: 'scheduled'; payment: OpenPayment }
+  | { kind: 'received'; payment: ReceivedPayment };
+
+const dayMap = new Map<string, CalendarEntry[]>(
+  calendarData.map((day) => [
+    day.date,
+    day.occurrences.map((occurrence) => ({ kind: 'occurrence' as const, occurrence })),
+  ])
+);
+// A payment with no expected day has no cell to sit in; it is listed above the grid
+const undatedPayments: OpenPayment[] = [];
+for (const payment of scheduledPayments) {
+  if (!payment.estimated_date) {
+    undatedPayments.push(payment);
+    continue;
+  }
+  const entries = dayMap.get(payment.estimated_date) ?? [];
+  entries.push({ kind: 'scheduled', payment });
+  dayMap.set(payment.estimated_date, entries);
+}
+// One that came after this month has no day cell here either
+const monthPrefix = `${year}-${String(month).padStart(2, '0')}-`;
+const receivedLate: ReceivedPayment[] = [];
+for (const payment of receivedPayments) {
+  if (!payment.received_date.startsWith(monthPrefix)) {
+    receivedLate.push(payment);
+    continue;
+  }
+  const entries = dayMap.get(payment.received_date) ?? [];
+  entries.push({ kind: 'received', payment });
+  dayMap.set(payment.received_date, entries);
+}
+const days = [...dayMap.entries()]
+  .sort(([a], [b]) => a.localeCompare(b))
+  .map(([date, entries]) => ({ date, entries }));
+const isEmpty = days.length === 0 && undatedPayments.length === 0 && receivedLate.length === 0;
+
+const cells: Array<{ day: number | null; date: string | null }> = [];
+for (let i = 0; i < firstDayMondayIndex; i += 1) {
+  cells.push({ day: null, date: null });
+}
+for (let day = 1; day <= daysInMonth; day += 1) {
+  const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  cells.push({ day, date });
+}
+
+function statusIcon(status: 'pending' | 'confirmed' | 'skipped', date: string) {
+  if (status === 'pending' && date < todayIso) {
+    return 'overdue';
+  }
+  if (status === 'pending') {
+    return 'pending';
+  }
+  if (status === 'confirmed') {
+    return 'confirmed';
+  }
+  return 'skipped';
+}
+
+const statusChipClasses: Record<string, string> = {
+  overdue: 'border-danger/30 bg-danger/5',
+  pending: 'border-warning/30 bg-warning/5',
+  confirmed: 'border-success/30 bg-success/5',
+  skipped: 'border-edge bg-surface-raised/50',
+};
+import Button from '@/components/atoms/Button.astro';
+---
+
+<div class="space-y-4" data-recurring-calendar>
+  <div class="flex flex-wrap items-center gap-3 text-xs">
+    <span class="text-ink/40 font-bold uppercase tracking-wider">Legend:</span>
+    <span class="inline-flex items-center gap-1.5 rounded-lg border border-danger/30 bg-danger/5 px-2.5 py-1 font-medium">
+      <CircleAlert size={12} class="text-danger" aria-hidden="true" /> Overdue
+    </span>
+    <span class="inline-flex items-center gap-1.5 rounded-lg border border-warning/30 bg-warning/5 px-2.5 py-1 font-medium">
+      <Clock3 size={12} class="text-warning" aria-hidden="true" /> Pending
+    </span>
+    <span class="inline-flex items-center gap-1.5 rounded-lg border border-success/30 bg-success/5 px-2.5 py-1 font-medium">
+      <CircleCheck size={12} class="text-success" aria-hidden="true" /> Confirmed
+    </span>
+    <span class="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-surface-raised/50 px-2.5 py-1 font-medium text-ink/50">
+      <CircleMinus size={12} aria-hidden="true" /> Skipped
+    </span>
+    {(scheduledPayments.length > 0 || receivedPayments.length > 0) && (
+      <span class="inline-flex items-center gap-1.5 rounded-lg border border-info/30 bg-info/5 px-2.5 py-1 font-medium">
+        <CalendarClock size={12} class="text-info" aria-hidden="true" /> From the schedule
+      </span>
+    )}
+  </div>
+
+  {undatedPayments.length > 0 && (
+    <section class="space-y-2" aria-labelledby="recurring-calendar-undated">
+      <h3 id="recurring-calendar-undated" class="text-xs font-semibold text-ink-muted">
+        Expected in {monthLabel}, day not known
+      </h3>
+      <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {undatedPayments.map((payment) => (
+          <RecurringScheduledPaymentChip payment={payment} todayIso={todayIso} />
+        ))}
+      </div>
+    </section>
+  )}
+
+  {receivedLate.length > 0 && (
+    <section class="space-y-2" aria-labelledby="recurring-calendar-received-late">
+      <h3 id="recurring-calendar-received-late" class="text-xs font-semibold text-ink-muted">
+        For {monthLabel}, received later
+      </h3>
+      <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {receivedLate.map((payment) => (
+          <RecurringReceivedPaymentChip payment={payment} showDate />
+        ))}
+      </div>
+    </section>
+  )}
+
+  {isEmpty ? (
+    <div class="rounded-2xl border border-edge bg-surface shadow-sm">
+      <EmptyState
+        title={`No recurring transactions for ${monthLabel}`}
+        message="Create a recurring transaction or check another month."
+        iconName="calendar"
+        variant="centered"
+      />
+    </div>
+  ) : (
+    <>
+      {/* Desktop calendar grid */}
+      <div class="hidden md:block @container">
+        <div class="grid grid-cols-7 gap-px rounded-2xl border border-edge overflow-hidden bg-surface-strong shadow-sm">
+          {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((weekday) => (
+            <div class="bg-surface-raised px-3 py-2.5 text-xs font-bold uppercase tracking-wider text-ink/40 text-center">
+              {weekday}
+            </div>
+          ))}
+
+          {cells.map((cell) => {
+            if (!cell.day || !cell.date) {
+              return <div class="min-h-28 bg-surface/60" />;
+            }
+
+            const entries = dayMap.get(cell.date) || [];
+            const isToday = cell.date === todayIso;
+
+            return (
+              <div
+                class:list={[
+                  'min-h-28 bg-surface p-2 space-y-1.5',
+                  isToday && 'ring-2 ring-accent/40 ring-inset bg-accent/3',
+                ]}
+              >
+                <div
+                  class:list={[
+                    'text-xs font-bold inline-flex items-center justify-center',
+                    isToday ? 'bg-accent text-on-accent rounded-lg w-6 h-6' : 'text-ink/50',
+                  ]}
+                >
+                  {cell.day}
+                </div>
+                <div class="space-y-1">
+                  {entries.map((entry) => {
+                    if (entry.kind === 'received') {
+                      return <RecurringReceivedPaymentChip payment={entry.payment} compact />;
+                    }
+                    if (entry.kind === 'scheduled') {
+                      return (
+                        <RecurringScheduledPaymentChip
+                          payment={entry.payment}
+                          todayIso={todayIso}
+                          compact
+                        />
+                      );
+                    }
+                    const { occurrence } = entry;
+                    const icon = statusIcon(occurrence.status, occurrence.due_date);
+                    const payload = JSON.stringify(occurrence);
+                    const chipClass = statusChipClasses[icon] ?? '';
+                    const canAct =
+                      occurrence.status === 'pending' && !(occurrence.due_date > todayIso);
+
+                    return (
+                      <div
+                        class={`w-full rounded-lg border px-2 py-1.5 text-xs space-y-1 ${chipClass}`}
+                      >
+                        <div class="flex items-center gap-1 min-w-0">
+                          {icon === 'overdue' && (
+                            <CircleAlert
+                              size={11}
+                              class="text-danger shrink-0"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {icon === 'pending' && (
+                            <Clock3 size={11} class="text-warning shrink-0" aria-hidden="true" />
+                          )}
+                          {icon === 'confirmed' && (
+                            <CircleCheck
+                              size={11}
+                              class="text-success shrink-0"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {icon === 'skipped' && (
+                            <CircleMinus
+                              size={11}
+                              class="text-ink/50 shrink-0"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span class="wrap-anywhere font-medium">{occurrence.templateName}</span>
+                        </div>
+                        <div class="text-xs text-ink-muted font-medium wrap-anywhere">
+                          {formatCurrency(occurrence.templateAmount, occurrence.currency)}
+                        </div>
+                        {canAct && (
+                          <div class="flex flex-wrap items-center gap-1 pt-0.5">
+                            <Button
+                              type="button"
+                              variant="primary"
+                              size="xs"
+                              className="flex-1 min-h-6 rounded-lg font-semibold"
+                              data-open-confirm-modal
+                              data-occurrence={payload}
+                            >
+                              Confirm
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="warning"
+                              size="xs"
+                              className="button-outline flex-1 min-h-6 rounded-lg font-semibold"
+                              data-open-skip-modal
+                              data-occurrence={payload}
+                            >
+                              Skip
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div class="md:hidden space-y-3">
+        {days.map((day) => {
+          const isToday = day.date === todayIso;
+          const dayDate = new Date(`${day.date}T00:00:00`);
+          const dayLabel = dayDate.toLocaleDateString('en-US', {
+            weekday: 'short',
+            month: 'short',
+            day: 'numeric',
+          });
+
+          return (
+            <article
+              class:list={[
+                'rounded-2xl border bg-surface p-4 space-y-2.5 shadow-sm',
+                isToday ? 'border-accent/40 ring-1 ring-accent/20' : 'border-edge',
+              ]}
+            >
+              <div class="flex items-center gap-2">
+                {isToday && <span class="w-2 h-2 rounded-full bg-accent shrink-0" />}
+                <h3 class="text-sm font-bold text-ink-muted">
+                  {dayLabel}{' '}
+                  {isToday && <span class="ml-1.5 text-accent text-xs font-bold">Today</span>}
+                </h3>
+              </div>
+              <div class="space-y-2">
+                {day.entries.map((entry) => {
+                  if (entry.kind === 'received') {
+                    return <RecurringReceivedPaymentChip payment={entry.payment} />;
+                  }
+                  if (entry.kind === 'scheduled') {
+                    return (
+                      <RecurringScheduledPaymentChip payment={entry.payment} todayIso={todayIso} />
+                    );
+                  }
+                  const { occurrence } = entry;
+                  const icon = statusIcon(occurrence.status, occurrence.due_date);
+                  const payload = JSON.stringify(occurrence);
+                  const chipClass = statusChipClasses[icon] ?? '';
+                  const canAct =
+                    occurrence.status === 'pending' && !(occurrence.due_date > todayIso);
+
+                  return (
+                    <div
+                      class={`w-full rounded-xl border px-3 py-2.5 text-left space-y-2 ${chipClass}`}
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="inline-flex items-center gap-1.5 min-w-0">
+                          {icon === 'overdue' && (
+                            <CircleAlert
+                              size={14}
+                              class="text-danger shrink-0"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {icon === 'pending' && (
+                            <Clock3 size={14} class="text-warning shrink-0" aria-hidden="true" />
+                          )}
+                          {icon === 'confirmed' && (
+                            <CircleCheck
+                              size={14}
+                              class="text-success shrink-0"
+                              aria-hidden="true"
+                            />
+                          )}
+                          {icon === 'skipped' && (
+                            <CircleMinus
+                              size={14}
+                              class="text-ink/50 shrink-0"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span class="wrap-anywhere text-sm font-medium">
+                            {occurrence.templateName}
+                          </span>
+                        </div>
+                        <span class="text-xs font-bold whitespace-nowrap">
+                          {formatCurrency(occurrence.templateAmount, occurrence.currency)}
+                        </span>
+                      </div>
+                      {canAct && (
+                        <div class="grid grid-cols-2 gap-2">
+                          <Button
+                            type="button"
+                            variant="primary"
+                            size="sm"
+                            className="min-h-10 rounded-xl font-semibold"
+                            data-open-confirm-modal
+                            data-occurrence={payload}
+                          >
+                            Confirm
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="warning"
+                            size="sm"
+                            className="button-outline min-h-10 rounded-xl font-semibold"
+                            data-open-skip-modal
+                            data-occurrence={payload}
+                          >
+                            Skip
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </>
+  )}
+</div>

@@ -1,0 +1,268 @@
+# Workspace endpoint paths
+paths:
+  /api/workspace/settings:
+    get:
+      tags: [Workspace]
+      summary: Get workspace settings
+      description: |
+        Retrieve the current workspace settings including name and preferences.
+        Members and admins can view settings for their own workspace.
+      x-required-permission: settings:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Workspace settings retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/WorkspaceSettingsResponse.yml#/WorkspaceSettingsResponse'
+              example:
+                success: true
+                data:
+                  id: "ws_123e4567-e89b-12d3-a456-426614174000"
+                  name: "Family Budget"
+                  settings:
+                    currency: "IDR"
+                    secondaryCurrency: "USD"
+                    weekStart: "monday"
+                    monthlyIncome:
+                      IDR: "5000000"
+                      USD: "250"
+                    forecastMonthlyTopup: 5000000
+                    forecastAnnualRate: 7
+                    timezone: "Asia/Jakarta"
+                    hideDecimals: ["IDR"]
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+    put:
+      tags: [Workspace]
+      summary: Update workspace settings
+      description: |
+        Update workspace settings. Workspace admins can update the workspace name, and all members
+        can update saved preferences.
+        Available settings: name, currency, secondaryCurrency, weekStart, monthlyIncome,
+        forecastMonthlyTopup, forecastAnnualRate, timezone, hideDecimals.
+        `timezone` decides which calendar day counts as "today" and which month as the current
+        month for defaults, due and overdue bills, and reports. It must be an IANA zone name.
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/UpdateWorkspaceSettingsRequest.yml#/UpdateWorkspaceSettingsRequest'
+      responses:
+        '200':
+          description: Workspace settings updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/WorkspaceSettingsResponse.yml#/WorkspaceSettingsResponse'
+              example:
+                success: true
+                data:
+                  id: "ws_123e4567-e89b-12d3-a456-426614174000"
+                  name: "Family Budget"
+                  settings:
+                    currency: "IDR"
+                    secondaryCurrency: "USD"
+                    weekStart: "monday"
+                    monthlyIncome:
+                      IDR: "5000000"
+                      USD: "250"
+                    forecastMonthlyTopup: 5000000
+                    forecastAnnualRate: 7
+                    timezone: "Asia/Jakarta"
+                    hideDecimals: ["IDR"]
+        '400':
+          description: Validation error or invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          description: Forbidden - admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/workspace/members:
+    get:
+      tags: [Workspace]
+      summary: Get workspace members
+      description: |
+        Retrieve all members of the current workspace.
+        Members and admins can view the roster for their own workspace.
+      x-required-permission: members:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Workspace members retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/WorkspaceMembersResponse.yml#/WorkspaceMembersResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/workspace/members/{memberId}:
+    delete:
+      tags: [Workspace]
+      summary: Remove workspace member
+      description: |
+        Remove a member from the workspace (soft delete).
+        Only workspace admins can remove members.
+        Admins cannot remove themselves.
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: memberId
+          in: path
+          required: true
+          description: The ID of the member to remove
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Member removed successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/WorkspaceMemberDeleteResponse.yml#/WorkspaceMemberDeleteResponse'
+        '400':
+          description: Cannot remove yourself or invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          description: Forbidden - admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/workspace/invitations:
+    post:
+      tags: [Workspace]
+      summary: Create workspace invitation
+      description: |
+        Create an invitation for a new user to join the workspace.
+        Only workspace admins can create invitations.
+        The invitation token is sent to the invitee's email.
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/CreateWorkspaceInvitationRequest.yml#/CreateWorkspaceInvitationRequest'
+      responses:
+        '201':
+          description: Invitation created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/WorkspaceInvitationResponse.yml#/WorkspaceInvitationResponse'
+        '400':
+          description: Validation error or email already invited/member
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          description: Forbidden - admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+    get:
+      tags: [Workspace]
+      summary: Get pending invitations
+      description: |
+        Retrieve all pending invitations for the current workspace.
+        Members and admins can view pending invitations for their own workspace.
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: Invitations retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/WorkspaceInvitationsListResponse.yml#/WorkspaceInvitationsListResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          description: The workspace is archived (WORKSPACE_INACTIVE).
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/workspace/invitations/{invitationId}:
+    delete:
+      tags: [Workspace]
+      summary: Cancel workspace invitation
+      description: |
+        Cancel a pending invitation.
+        Only workspace admins can cancel invitations.
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: invitationId
+          in: path
+          required: true
+          description: The ID of the invitation to cancel
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Invitation cancelled successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/WorkspaceInvitationDeleteResponse.yml#/WorkspaceInvitationDeleteResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          description: Forbidden - admin role required
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'

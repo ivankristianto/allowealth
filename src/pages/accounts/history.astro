@@ -1,0 +1,72 @@
+---
+/**
+ * Accounts History Redirect Page
+ *
+ * This page shows all accounts with links to their specific history pages.
+ */
+
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import { accountService } from '@/services';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import { hrefWithQuery, hrefWithWayBack, wayBackQuery } from '@/lib/navigation/way-back';
+import { ChevronRight } from '@lucide/astro';
+import EmptyState from '@/components/atoms/EmptyState.astro';
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) return Astro.redirect('/login');
+const currentPath = '/accounts/history';
+const accountsQuery = wayBackQuery('/accounts', Astro.url.searchParams);
+
+const accounts = await accountService.findAll(user.workspaceId, { includeInactive: true });
+---
+
+<ProtectedLayout
+  title="Account history"
+  currentPath={currentPath}
+  subtitle="Track balance changes"
+  backLink={{ href: hrefWithQuery('/accounts', accountsQuery), label: 'Accounts' }}
+>
+  <div class="space-y-3 pb-10">
+    {accounts.length ? (
+      <ul
+        aria-label="Accounts with balance history"
+        class="divide-y divide-edge-subtle rounded-card border border-edge bg-surface"
+      >
+        {accounts.map((account) => (
+          <li>
+            <a
+              href={hrefWithWayBack(`/accounts/history/${account.id}`, accountsQuery)}
+              class="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-3 py-2 hover:bg-surface-raised sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:px-4"
+            >
+              <span class="min-w-0">
+                <span class="block wrap-anywhere text-sm font-semibold text-ink">
+                  {account.name}
+                </span>
+                <span class="block text-xs text-ink-muted">
+                  {account.currency}
+                  {account.status === 'closed' && ' · Closed'}
+                </span>
+              </span>
+              <span class="col-start-1 row-start-2 wrap-anywhere text-sm font-semibold tabular-nums text-ink sm:col-start-2 sm:row-start-1 sm:text-right">
+                {formatExactCurrency(account.balance, account.currency)}
+              </span>
+              <ChevronRight
+                size={16}
+                class="col-start-2 row-start-1 row-span-2 text-ink-muted sm:col-start-3"
+                aria-hidden="true"
+              />
+            </a>
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div class="rounded-card border border-edge bg-surface px-4 py-6">
+        <EmptyState
+          title="No accounts available"
+          message="Add an account to start tracking its balance history."
+        />
+      </div>
+    )}
+  </div>
+</ProtectedLayout>

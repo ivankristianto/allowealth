@@ -1,0 +1,191 @@
+---
+/**
+ * User List Page
+ *
+ * Lists all users across workspaces with search, role/status/workspace filtering, and pagination.
+ * Super admin only.
+ */
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import Card from '@/components/atoms/Card.astro';
+import PaginationPartial from '@/components/partials/PaginationPartial.astro';
+import Button from '@/components/atoms/Button.astro';
+import AdminUserTable from '@/components/organisms/AdminUserTable.astro';
+import { superAdminService } from '@/services';
+import { Search, X } from '@lucide/astro';
+
+// Parse query params for server-side filtering
+const url = Astro.url;
+const search = url.searchParams.get('search') || '';
+const role = (url.searchParams.get('role') as 'admin' | 'member' | 'super_admin') || undefined;
+const status = (url.searchParams.get('status') as 'active' | 'deactivated') || undefined;
+const workspaceId = url.searchParams.get('workspaceId') || undefined;
+const rawSortBy = url.searchParams.get('sortBy');
+const sortBy =
+  rawSortBy === 'name' || rawSortBy === 'email' || rawSortBy === 'role' ? rawSortBy : 'created_at';
+const sortOrder = url.searchParams.get('sortOrder') === 'asc' ? 'asc' : 'desc';
+const rawPage = Number.parseInt(url.searchParams.get('page') || '1', 10);
+let page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1;
+const limit = 20;
+let offset = (page - 1) * limit;
+
+// Fetch users and workspaces for filter dropdown in parallel
+let [result, workspaceResult] = await Promise.all([
+  superAdminService.listAllUsers({
+    search: search || undefined,
+    role,
+    status,
+    workspaceId,
+    sortBy,
+    sortOrder,
+    limit,
+    offset,
+  }),
+  superAdminService.listAllWorkspaces({ limit: 200 }),
+]);
+
+const totalPages = Math.max(1, Math.ceil(result.total / limit));
+if (page > totalPages) {
+  page = totalPages;
+  offset = (page - 1) * limit;
+  result = await superAdminService.listAllUsers({
+    search: search || undefined,
+    role,
+    status,
+    workspaceId,
+    sortBy,
+    sortOrder,
+    limit,
+    offset,
+  });
+}
+
+const hasActiveFilters = Boolean(
+  search || role || status || workspaceId || sortBy !== 'created_at' || sortOrder !== 'desc'
+);
+---
+
+<AdminLayout title="Users" currentPath="/admin/users">
+  <div class="space-y-4" data-testid="admin-users">
+    <!-- Search and filters -->
+    <section aria-label="Search and filters">
+      <Card rounded="card" padding="sm">
+        <form method="GET" action="/admin/users" data-astro-reload class="space-y-3">
+          <div class="grid min-w-0 grid-cols-2 gap-2">
+            <label class="input col-span-full min-h-11 w-full rounded-lg flex items-center gap-2">
+              <Search size={16} class="stroke-current opacity-50" aria-hidden="true" />
+              <input
+                type="text"
+                name="search"
+                value={search}
+                placeholder="Search by name or email..."
+                class="min-w-0 grow"
+                aria-label="Search by name or email"
+              />
+            </label>
+            <select
+              name="role"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
+              aria-label="Filter by role"
+            >
+              <option value="">All Roles</option>
+              <option value="admin" selected={role === 'admin'}>
+                Admin
+              </option>
+              <option value="member" selected={role === 'member'}>
+                Member
+              </option>
+              <option value="super_admin" selected={role === 'super_admin'}>
+                Super Admin
+              </option>
+            </select>
+            <select
+              name="status"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
+              aria-label="Filter by status"
+            >
+              <option value="">All Status</option>
+              <option value="active" selected={status === 'active'}>
+                Active
+              </option>
+              <option value="deactivated" selected={status === 'deactivated'}>
+                Deactivated
+              </option>
+            </select>
+            <select
+              name="workspaceId"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
+              aria-label="Filter by workspace"
+            >
+              <option value="">All Workspaces</option>
+              {workspaceResult.workspaces.map((ws) => (
+                <option value={ws.id} selected={workspaceId === ws.id}>
+                  {ws.name}
+                </option>
+              ))}
+            </select>
+            <select
+              name="sortBy"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
+              aria-label="Sort by"
+            >
+              <option value="created_at" selected={sortBy === 'created_at'}>
+                Created date
+              </option>
+              <option value="name" selected={sortBy === 'name'}>
+                Name
+              </option>
+              <option value="email" selected={sortBy === 'email'}>
+                Email
+              </option>
+              <option value="role" selected={sortBy === 'role'}>
+                Role
+              </option>
+            </select>
+            <select
+              name="sortOrder"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
+              aria-label="Sort order"
+            >
+              <option value="desc" selected={sortOrder === 'desc'}>
+                Descending
+              </option>
+              <option value="asc" selected={sortOrder === 'asc'}>
+                Ascending
+              </option>
+            </select>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <Button type="submit" variant="primary" className="min-h-11 rounded-lg">
+              Apply filters
+            </Button>
+            {hasActiveFilters && (
+              <a href="/admin/users" class="button button-ghost min-h-11 rounded-lg">
+                <X size={14} aria-hidden="true" />
+                Clear filters
+              </a>
+            )}
+          </div>
+        </form>
+      </Card>
+    </section>
+
+    <!-- Results count -->
+    <p class="text-sm text-ink-muted">
+      Showing {(page - 1) * limit + (result.users.length > 0 ? 1 : 0)}-
+      {(page - 1) * limit + result.users.length} of {result.total} users
+    </p>
+
+    <!-- Table -->
+    <section aria-label="User list">
+      <AdminUserTable users={result.users} />
+    </section>
+
+    <PaginationPartial
+      total={result.total}
+      limit={limit}
+      page={page}
+      totalPages={totalPages}
+      hideSummary
+    />
+  </div>
+</AdminLayout>

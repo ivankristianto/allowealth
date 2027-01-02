@@ -1,0 +1,21 @@
+---
+import EntryAccountOptions from './EntryAccountOptions.astro';
+
+export interface Props {
+  id: string;
+  accounts: Array<{
+    id: string;
+    name: string;
+    type: string;
+    account_class: string;
+    currency?: string;
+    balance_recorded_on?: string | null;
+  }>;
+}
+
+const { id, accounts } = Astro.props;
+---
+
+<template id={id} data-entry-account-choices>
+  <EntryAccountOptions accounts={accounts} />
+</template>

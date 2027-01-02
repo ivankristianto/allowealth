@@ -1,0 +1,39 @@
+---
+import { hero } from '@/lib/landing-content';
+import AppScreen from '@/components/atoms/AppScreen.astro';
+import Button from '@/components/atoms/Button.astro';
+---
+
+<section class="grid overflow-hidden lg:h-160 lg:grid-cols-2">
+  <div class="min-w-0 px-[24px] pt-10 pb-8 lg:pt-18 lg:pr-12 lg:pl-[max(48px,calc(50vw-37.5rem))]">
+    <h1 class="section-title text-4xl lg:text-5xl xl:text-6xl">
+      {hero.question} <span class="block text-accent">{hero.answer}</span>
+    </h1>
+    <p class="mt-4 max-w-prose">{hero.description}</p>
+    <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+      <Button href={hero.demo.href} size="lg" className="h-auto min-h-12 shrink py-2">
+        {hero.demo.label}
+      </Button>
+      <a href={hero.selfHost.href} class="text-link">
+        {hero.selfHost.label}
+      </a>
+    </div>
+    <dl class="mt-4 grid gap-1 text-base">
+      {hero.demoSignIn.map(({ label, value }) => (
+        <div class="flex flex-wrap gap-x-4">
+          <dt class="w-34 text-ink-muted">{label}</dt>
+          <dd class="min-w-0 font-semibold wrap-anywhere select-all">{value}</dd>
+        </div>
+      ))}
+    </dl>
+    <p class="mt-2 text-base text-ink-muted">{hero.demoNote}</p>
+  </div>
+  <div class="bg-accent px-8 pt-8 lg:pt-14 dark:bg-surface-raised">
+    <AppScreen
+      screen={hero.screen}
+      sizes="(width >= 30rem) 380px, calc(100vw - 4rem)"
+      priority
+      class="mx-auto max-w-95 rounded-t-xl"
+    />
+  </div>
+</section>

@@ -1,0 +1,50 @@
+---
+/**
+ * The /transactions overflow menu after New Transaction: select mode, import and export.
+ * Import and export also live in Settings > Data.
+ */
+
+import { EllipsisVertical, ListChecks, Upload, Download } from '@lucide/astro';
+
+const menuId = `transaction-page-actions-${Math.random().toString(36).slice(2, 7)}`;
+const itemClass = 'min-h-11 gap-3';
+---
+
+<div>
+  <button
+    type="button"
+    class="button button-ghost button-square size-11 min-h-11 rounded-xl lg:border lg:border-edge"
+    popovertarget={menuId}
+    aria-haspopup="menu"
+    aria-label="More transaction actions"
+    data-page-actions-trigger
+  >
+    <EllipsisVertical size={20} aria-hidden="true" />
+  </button>
+  <ul
+    id={menuId}
+    popover
+    data-placement="bottom-end"
+    role="menu"
+    class="popover-panel menu mt-2 w-56 rounded-xl border border-edge bg-surface p-2 shadow-lg"
+  >
+    <li role="none">
+      <button type="button" role="menuitem" class={itemClass} data-select-mode-toggle>
+        <ListChecks size={18} aria-hidden="true" />
+        <span data-select-mode-label>Select transactions</span>
+      </button>
+    </li>
+    <li role="none">
+      <button type="button" role="menuitem" class={itemClass} data-import-csv-button>
+        <Upload size={18} aria-hidden="true" />
+        Import CSV
+      </button>
+    </li>
+    <li role="none">
+      <button type="button" role="menuitem" class={itemClass} data-export-csv-button>
+        <Download size={18} aria-hidden="true" />
+        Export CSV
+      </button>
+    </li>
+  </ul>
+</div>

@@ -1,0 +1,53 @@
+# Create Transaction Request Schema (createTransactionAPISchema)
+CreateTransactionRequest:
+  type: object
+  description: >-
+    Unknown keys are rejected. `category_id` is required for `expense` and `income`;
+    `to_account_id` is required for `transfer`.
+  additionalProperties: false
+  required: [type, amount, currency, account_id, transaction_date]
+  properties:
+    type:
+      type: string
+      enum: [expense, income, transfer]
+    amount:
+      type: string
+      pattern: '^\d{1,15}(\.\d{1,2})?$'
+      description: Positive plain number as a string, up to 2 decimals, no sign or separators. Must be greater than 0.
+      example: '150000'
+    currency:
+      type: string
+      enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+    category_id:
+      type: string
+      minLength: 1
+      description: Budget category ID. Required unless `type` is `transfer`.
+    account_id:
+      type: string
+      minLength: 1
+      description: Source account ID
+    to_account_id:
+      type: string
+      minLength: 1
+      description: Destination account ID. Required when `type` is `transfer`.
+    transaction_date:
+      type: string
+      format: date
+      pattern: '^\d{4}-\d{2}-\d{2}$'
+      description: Date in YYYY-MM-DD. Cannot be later than today in the workspace timezone.
+      example: '2026-03-10'
+    description:
+      type: string
+      maxLength: 500
+    already_included_in:
+      type: array
+      items:
+        type: string
+        enum: [from, to]
+      description: >-
+        For a balance entered on `transaction_date`: the sides (`from` is `account_id`, `to` is
+        `to_account_id`) whose balance already includes this entry and stays as it is. The other
+        side moves. Without it, a balance entered that day counts as including the entry. For an
+        expense or income it applies to a credit card only. Naming a side whose balance was entered
+        earlier returns 400 `VALIDATION_ERROR`. A signed-in session, unlike an app password, must
+        send it for income on a card whose balance was entered that day or later.

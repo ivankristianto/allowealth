@@ -1,0 +1,1195 @@
+/* Shared primitives that call sites restyle with utilities. @layer components keeps any
+   utility on the same element in charge. Only variants the app uses are defined; Tailwind
+   gives plain classes no breakpoint variants, except the button sizes at the end. */
+
+@layer components {
+  .button {
+    --button-size: 2.5rem;
+    --button-p: 1rem;
+    --button-fs: 0.875rem;
+    --button-fg: var(--color-ink);
+    --button-bg: var(--button-color, var(--color-surface-raised));
+    --button-border: color-mix(in oklab, var(--button-color, var(--color-surface-raised)), #000 5%);
+    --button-inset: 0 0.5px 0 0.5px oklch(100% 0 0deg / 6%);
+    --button-shadow:
+      0 3px 2px -2px color-mix(in oklab, var(--button-bg) 30%, #0000),
+      0 4px 3px -2px color-mix(in oklab, var(--button-bg) 30%, #0000);
+
+    display: inline-flex;
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: var(--button-size);
+    padding-inline: var(--button-p);
+    border: 1px solid var(--button-border);
+    font-size: var(--button-fs);
+    font-weight: 600;
+    text-align: center;
+    vertical-align: middle;
+    color: var(--button-fg);
+    background-color: var(--button-bg);
+    box-shadow:
+      var(--button-inset) inset,
+      var(--button-shadow);
+    text-shadow: 0 0.5px oklch(100% 0 0deg / 15%);
+    outline-color: var(--button-color, var(--color-ink));
+    outline-offset: 2px;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition-property: color, background-color, border-color, box-shadow, transform;
+    transition-duration: 0.2s;
+    transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  .button-outline {
+    --button-bg: #0000;
+    --button-border: var(--button-color, var(--color-ink));
+    --button-inset: 0 0 0 0 oklch(0% 0 0deg / 0);
+    --button-shadow: 0 0 0 0 oklch(0% 0 0deg / 0);
+
+    color: var(--button-color, var(--color-ink));
+  }
+
+  .button-ghost {
+    --button-bg: #0000;
+    --button-border: #0000;
+    --button-inset: 0 0 0 0 oklch(0% 0 0deg / 0);
+    --button-shadow: 0 0 0 0 oklch(0% 0 0deg / 0);
+
+    color: var(--button-color, var(--color-ink));
+  }
+
+  .button-active,
+  .button:is([aria-pressed='true'], [aria-current]:not([aria-current='false'], [aria-current=''])) {
+    --button-bg: color-mix(in oklab, var(--button-color, var(--color-surface-raised)), #000 5%);
+    --button-border: color-mix(in oklab, var(--button-color, var(--color-surface-raised)), #000 7%);
+    --button-inset: 0 0 0 0 oklch(0% 0 0deg / 0);
+    --button-shadow: 0 0 0 0 oklch(0% 0 0deg / 0);
+
+    color: var(--button-fg, var(--color-ink));
+    isolation: isolate;
+  }
+
+  .button-primary {
+    --button-color: var(--color-primary);
+    --button-fg: var(--color-on-primary);
+  }
+
+  .button-accent {
+    --button-color: var(--color-accent);
+    --button-fg: var(--color-on-accent);
+  }
+
+  .button-success {
+    --button-color: var(--color-success);
+    --button-fg: var(--color-on-success);
+  }
+
+  .button-warning {
+    --button-color: var(--color-warning);
+    --button-fg: var(--color-on-warning);
+  }
+
+  .button-danger {
+    --button-color: var(--color-danger);
+    --button-fg: var(--color-on-danger);
+  }
+
+  .button-square,
+  .button-circle {
+    width: var(--button-size);
+    height: var(--button-size);
+    padding-inline: 0;
+  }
+
+  .button-circle {
+    border-radius: calc(infinity * 1px);
+  }
+
+  .button-wide {
+    width: 100%;
+    max-width: 16rem;
+  }
+
+  @media (hover: hover) {
+    .button:hover {
+      --button-bg: color-mix(in oklab, var(--button-color, var(--color-surface-raised)), #000 7%);
+      --button-border: color-mix(in oklab, var(--button-bg), #000 5%);
+      --button-inset: 0 0.5px 0 0.5px oklch(100% 0 0deg / 6%);
+      --button-shadow:
+        0 3px 2px -2px color-mix(in oklab, var(--button-bg) 30%, #0000),
+        0 4px 3px -2px color-mix(in oklab, var(--button-bg) 30%, #0000);
+
+      color: var(--button-fg);
+    }
+  }
+
+  /* :where keeps this below the disabled rule */
+  .button:active:where(
+      :not(
+        .button-active,
+        [aria-pressed='true'],
+        [aria-current]:not([aria-current='false'], [aria-current=''])
+      )
+    ) {
+    --button-bg: color-mix(in oklab, var(--button-color, var(--color-surface-raised)), #000 5%);
+    --button-border: color-mix(in oklab, var(--button-color, var(--color-surface-raised)), #000 7%);
+    --button-inset: 0 0 0 0 oklch(0% 0 0deg / 0);
+    --button-shadow: 0 0 0 0 oklch(0% 0 0deg / 0);
+
+    color: var(--button-fg, var(--color-ink));
+    translate: 0 0.5px;
+  }
+
+  .button:focus-visible {
+    --button-bg: var(--button-color, var(--color-surface-raised));
+    --button-border: color-mix(in oklab, var(--button-bg), #000 5%);
+    --button-inset: 0 0.5px 0 0.5px oklch(100% 0 0deg / 6%);
+    --button-shadow:
+      0 3px 2px -2px color-mix(in oklab, var(--button-bg) 30%, #0000),
+      0 4px 3px -2px color-mix(in oklab, var(--button-bg) 30%, #0000);
+
+    color: var(--button-fg, var(--color-ink));
+    isolation: isolate;
+    outline-width: 2px;
+    outline-style: solid;
+  }
+
+  .button:is(.button-disabled, :disabled, [aria-disabled='true']) {
+    --button-bg: #0000;
+    --button-border: #0000;
+    --button-inset: 0 0 0 0 oklch(0% 0 0deg / 0);
+    --button-shadow: 0 0 0 0 oklch(0% 0 0deg / 0);
+
+    pointer-events: none;
+    color: color-mix(in oklch, var(--color-ink) 20%, #0000);
+  }
+
+  .button:is(.button-disabled, :disabled, [aria-disabled='true']):not(.button-ghost) {
+    background-color: color-mix(in oklab, var(--color-ink) 10%, transparent);
+  }
+
+  /* The <dialog> is the box; open it with showModal(). Content sits in .modal-body, so a click
+     whose target is the dialog itself landed on ::backdrop (dialog-backdrop-close.client.ts). */
+  .modal {
+    inset: var(--app-safe-top) var(--app-safe-right) var(--app-safe-bottom) var(--app-safe-left);
+    width: calc(91.6667% - var(--app-safe-left) - var(--app-safe-right));
+    max-width: 32rem;
+    max-height: calc(100dvh - 5em - var(--app-safe-top) - var(--app-safe-bottom));
+    margin: auto;
+    padding: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 1.5rem;
+    border-radius: 0.5rem;
+    color: var(--color-ink);
+    background-color: var(--color-surface);
+    box-shadow: 0 25px 50px -12px oklch(0% 0 0deg / 25%);
+  }
+
+  .modal::backdrop {
+    background-color: oklch(0% 0 0deg / 40%);
+  }
+
+  /* Tinted, blurred backdrop for modals that close on a backdrop click */
+  .modal-blur::backdrop {
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--color-ink) 20%, transparent),
+      color-mix(in oklab, var(--color-ink) 20%, transparent)
+    );
+    backdrop-filter: blur(12px);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .modal,
+    .modal::backdrop {
+      transition:
+        opacity 0.2s ease-out,
+        scale 0.3s ease-out,
+        background-color 0.3s ease-out,
+        overlay 0.3s allow-discrete,
+        display 0.3s allow-discrete;
+    }
+
+    .modal:not([open]) {
+      opacity: 0;
+      scale: 0.95;
+    }
+
+    .modal:not([open])::backdrop {
+      background-color: oklch(0% 0 0deg / 0);
+    }
+
+    @starting-style {
+      .modal[open] {
+        opacity: 0;
+        scale: 0.95;
+      }
+
+      .modal[open]::backdrop {
+        background-color: oklch(0% 0 0deg / 0);
+      }
+    }
+  }
+
+  /* A .modal docked to the bottom edge, for phone menus and filters */
+  .modal-sheet {
+    inset-block: 0;
+    width: calc(100% - var(--app-safe-left) - var(--app-safe-right));
+    max-width: 40rem;
+    max-height: 85dvh;
+    margin: auto auto 0;
+    padding-bottom: var(--app-safe-bottom);
+    border-radius: 1.5rem 1.5rem 0 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .modal-sheet {
+      transition:
+        translate 0.3s cubic-bezier(0.32, 0.72, 0, 1),
+        overlay 0.3s allow-discrete,
+        display 0.3s allow-discrete;
+    }
+
+    .modal-sheet:not([open]) {
+      translate: 0 100%;
+      opacity: 1;
+      scale: 1;
+    }
+
+    @starting-style {
+      .modal-sheet[open] {
+        translate: 0 100%;
+        opacity: 1;
+        scale: 1;
+      }
+    }
+  }
+
+  .modal-body {
+    padding: 1.5rem;
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1.5rem;
+  }
+
+  /* A popover opened by <button popovertarget>; popover.client.ts places it by its trigger */
+  .popover-panel {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--color-ink);
+    background-color: transparent;
+  }
+
+  /* Beats display rules such as .menu so a closed panel stays out of the layout */
+  .popover-panel:not(:popover-open) {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .popover-panel {
+      transition:
+        opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+        scale 0.2s cubic-bezier(0.4, 0, 0.2, 1),
+        overlay 0.2s allow-discrete,
+        display 0.2s allow-discrete;
+    }
+
+    .popover-panel:not(:popover-open) {
+      opacity: 0;
+      scale: 0.95;
+    }
+
+    @starting-style {
+      .popover-panel:popover-open {
+        opacity: 0;
+        scale: 0.95;
+      }
+    }
+  }
+
+  .menu {
+    display: flex;
+    flex-flow: column wrap;
+    width: fit-content;
+    padding: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .menu :where(li) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: stretch;
+  }
+
+  .menu :where(li > :not(ul, .button)),
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-card);
+    font-weight: 500;
+    text-align: start;
+    cursor: pointer;
+    user-select: none;
+    transition-property: color, background-color, box-shadow;
+    transition-duration: 0.2s;
+    transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  .menu :where(li > * > svg),
+  .menu-item > :where(svg) {
+    flex-shrink: 0;
+  }
+
+  @media (hover: hover) {
+    .menu :where(li > :not(ul, .button):hover),
+    .menu-item:where(:not(:disabled):hover) {
+      background-color: var(--color-surface-raised);
+    }
+  }
+
+  .menu :where(li > [aria-current='true']),
+  .menu-item:where([data-selected], [aria-pressed='true']) {
+    font-weight: 600;
+    background-color: color-mix(in oklab, var(--color-accent) 10%, transparent);
+  }
+
+  @media (hover: hover) {
+    .menu :where(li > [aria-current='true']:hover),
+    .menu-item:where([data-selected], [aria-pressed='true']):where(:hover) {
+      background-color: color-mix(in oklab, var(--color-accent) 15%, transparent);
+    }
+  }
+
+  .menu :where(li > :not([aria-current='true']) > .menu-check) {
+    display: none;
+  }
+
+  .menu-check {
+    margin-inline-start: auto;
+    color: var(--color-accent);
+  }
+
+  .menu :where(li > :not(ul, .button):active),
+  .menu-item:where(:not(:disabled):active) {
+    background-color: var(--color-surface-strong);
+  }
+
+  .menu-item:disabled {
+    color: color-mix(in oklab, var(--color-ink) 20%, transparent);
+    cursor: not-allowed;
+  }
+
+  .menu :where(li.disabled > *) {
+    color: color-mix(in oklab, var(--color-ink) 20%, transparent);
+    pointer-events: none;
+  }
+
+  /* Hint bubble: shows on hover and while a control inside has keyboard focus */
+  [data-tip] {
+    position: relative;
+  }
+
+  [data-tip]::before {
+    content: attr(data-tip);
+    position: absolute;
+    z-index: 2;
+    width: max-content;
+    max-width: 20rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: normal;
+    text-align: center;
+    text-transform: none;
+    white-space: normal;
+    color: var(--color-on-ink-muted);
+    background-color: var(--color-ink-muted);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1) 75ms;
+  }
+
+  [data-tip]:is(:hover, :has(:focus-visible))::before {
+    opacity: 1;
+  }
+
+  [data-tip-side='top']::before,
+  [data-tip-side='bottom']::before {
+    left: 50%;
+    translate: -50% 0;
+  }
+
+  [data-tip-side='top']::before {
+    bottom: calc(100% + 0.5rem);
+  }
+
+  [data-tip-side='bottom']::before {
+    top: calc(100% + 0.5rem);
+  }
+
+  [data-tip-side='left']::before,
+  [data-tip-side='right']::before {
+    top: 50%;
+    translate: 0 -50%;
+  }
+
+  [data-tip-side='left']::before {
+    right: calc(100% + 0.5rem);
+  }
+
+  [data-tip-side='right']::before {
+    left: calc(100% + 0.5rem);
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border-radius: 0.5rem;
+    outline: 2px solid #0000;
+    outline-offset: 2px;
+  }
+
+  .card-section {
+    display: flex;
+    flex: auto;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1.5rem;
+    font-size: 0.875rem;
+  }
+
+  .card-section :where(p) {
+    flex-grow: 1;
+  }
+
+  .card-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+
+  .card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .badge {
+    --badge-size: 1.5rem;
+    --badge-fg: var(--color-ink);
+    --badge-bg: var(--badge-color, var(--color-surface));
+
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: fit-content;
+    height: var(--badge-size);
+    padding-inline: calc(var(--badge-size) / 2 - 1px);
+    border: 1px solid var(--badge-color, var(--color-surface-raised));
+    border-radius: 1rem;
+    font-size: 0.875rem;
+    vertical-align: middle;
+    color: var(--badge-fg);
+    background-color: var(--badge-bg);
+  }
+
+  .badge-outline {
+    --badge-bg: #0000;
+
+    color: var(--badge-color);
+    border-color: currentcolor;
+  }
+
+  .badge-ghost {
+    border-color: var(--color-surface-raised);
+    color: var(--color-ink);
+    background-color: var(--color-surface-raised);
+  }
+
+  .badge-primary {
+    --badge-color: var(--color-primary);
+    --badge-fg: var(--color-on-primary);
+  }
+
+  .badge-accent {
+    --badge-color: var(--color-accent);
+    --badge-fg: var(--color-on-accent);
+  }
+
+  .badge-muted {
+    --badge-color: var(--color-ink-muted);
+    --badge-fg: var(--color-on-ink-muted);
+  }
+
+  .badge-info {
+    --badge-color: var(--color-info);
+    --badge-fg: var(--color-on-info);
+  }
+
+  .badge-success {
+    --badge-color: var(--color-success);
+    --badge-fg: var(--color-on-success);
+  }
+
+  .badge-warning {
+    --badge-color: var(--color-warning);
+    --badge-fg: var(--color-on-warning);
+  }
+
+  .badge-danger {
+    --badge-color: var(--color-danger);
+    --badge-fg: var(--color-on-danger);
+  }
+
+  .badge-xs {
+    --badge-size: 1rem;
+
+    font-size: 0.625rem;
+  }
+
+  .badge-sm {
+    --badge-size: 1.25rem;
+
+    font-size: 0.75rem;
+  }
+
+  .badge-lg {
+    --badge-size: 1.75rem;
+
+    font-size: 1rem;
+  }
+
+  .alert {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: auto;
+    place-items: center start;
+    justify-content: start;
+    gap: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--alert-border-color, var(--color-surface-raised));
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    text-align: start;
+    color: var(--color-ink);
+    background-color: var(--alert-color, var(--color-surface-raised));
+    box-shadow:
+      0 3px 0 -2px oklch(100% 0 0deg / 8%) inset,
+      0 1px
+        color-mix(
+          in oklab,
+          color-mix(in oklab, #000 20%, var(--alert-color, var(--color-surface-raised))) 20%,
+          #0000
+        ),
+      0 4px 3px -2px oklch(0% 0 0deg / 8%);
+  }
+
+  .alert:has(> :nth-child(2)) {
+    grid-template-columns: auto minmax(auto, 1fr);
+  }
+
+  .alert-info {
+    --alert-color: var(--color-info);
+    --alert-border-color: var(--color-info);
+
+    color: var(--color-on-info);
+  }
+
+  .alert-success {
+    --alert-color: var(--color-success);
+    --alert-border-color: var(--color-success);
+
+    color: var(--color-on-success);
+  }
+
+  .alert-warning {
+    --alert-color: var(--color-warning);
+    --alert-border-color: var(--color-warning);
+
+    color: var(--color-on-warning);
+  }
+
+  .alert-danger {
+    --alert-color: var(--color-danger);
+    --alert-border-color: var(--color-danger);
+
+    color: var(--color-on-danger);
+  }
+
+  .alert-subtle {
+    --alert-border-color: color-mix(
+      in oklab,
+      var(--alert-color, var(--color-ink)) 10%,
+      var(--color-surface)
+    );
+
+    color: var(--alert-color, var(--color-ink));
+    background: color-mix(in oklab, var(--alert-color, var(--color-ink)) 8%, var(--color-surface));
+    box-shadow: none;
+  }
+
+  .input,
+  .select,
+  .textarea {
+    --input-color: color-mix(in oklab, var(--color-ink) 20%, #0000);
+
+    flex-shrink: 1;
+    width: clamp(3rem, 20rem, 100%);
+    border: 1px solid var(--input-color);
+    font-size: max(var(--field-fs-min, 0rem), var(--field-fs, 0.875rem));
+    vertical-align: middle;
+    background-color: var(--color-surface);
+    box-shadow:
+      0 1px color-mix(in oklab, var(--input-color) 10%, #0000) inset,
+      0 -1px oklch(100% 0 0deg / 10%) inset;
+    appearance: none;
+    touch-action: manipulation;
+  }
+
+  .input,
+  .select {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    height: var(--field-size, 2.5rem);
+    white-space: nowrap;
+  }
+
+  .input {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+    text-align: start;
+    cursor: text;
+  }
+
+  /* <label class="input"> wrapping an icon and a bare <input>: the wrapper draws the field */
+  .input :where(input) {
+    width: 100%;
+    height: 100%;
+    border: none;
+    background-color: #0000;
+    appearance: none;
+  }
+
+  .input :where(input)::placeholder {
+    color: var(--color-ink);
+    opacity: 0.5;
+  }
+
+  .input :where(input):focus {
+    outline-style: none;
+  }
+
+  .input:is([type='url'], [type='tel'], [type='email'], [type='number']) {
+    direction: ltr;
+  }
+
+  .input::-webkit-datetime-edit,
+  .input::-webkit-date-and-time-value {
+    display: grid;
+    align-items: center;
+    min-height: 100%;
+    text-align: inherit;
+  }
+
+  .input::-webkit-calendar-picker-indicator {
+    position: absolute;
+    inset-inline-end: 0.75em;
+    width: 1em;
+    height: 1em;
+    cursor: pointer;
+  }
+
+  .input::-webkit-inner-spin-button {
+    margin-block: calc(0.25rem * var(--spin-my, -3));
+    margin-inline-end: -10px;
+  }
+
+  .select {
+    gap: 0.375rem;
+    padding-inline-start: 0.75rem;
+    padding-inline-end: 1.75rem !important;
+    text-overflow: ellipsis;
+    background-image:
+      linear-gradient(45deg, #0000 50%, currentcolor 50%),
+      linear-gradient(135deg, currentcolor 50%, #0000 50%);
+    background-position:
+      calc(100% - 20px) calc(1px + 50%),
+      calc(100% - 16.1px) calc(1px + 50%);
+    background-size:
+      4px 4px,
+      4px 4px;
+    background-repeat: no-repeat;
+  }
+
+  /* Chrome's customizable select: style the open list like the field */
+  @supports (appearance: base-select) {
+    .select,
+    .select::picker(select) {
+      appearance: base-select;
+    }
+
+    .select {
+      overflow: clip;
+      overflow-clip-margin: content-box;
+    }
+  }
+
+  .select::picker(select) {
+    max-height: min(24rem, 70dvh);
+    margin: 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid var(--color-edge-subtle);
+    border-radius: 0.5rem;
+    color: inherit;
+    background-color: inherit;
+    box-shadow:
+      0 20px 25px -5px rgb(0 0 0 / 10%),
+      0 8px 10px -6px rgb(0 0 0 / 10%);
+    translate: -0.5rem;
+  }
+
+  .select::picker-icon {
+    display: none;
+  }
+
+  .select option {
+    padding-block: 0.375rem;
+    padding-inline: calc(0.25rem * var(--option-px, 3));
+    border-radius: var(--radius-lg);
+    white-space: normal;
+    transition-property: color, background-color;
+    transition-duration: 0.2s;
+    transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  }
+
+  .select option:not(:disabled):is(:hover, :focus-visible) {
+    outline-style: none;
+    background-color: color-mix(in oklab, var(--color-ink) 10%, transparent);
+    cursor: pointer;
+  }
+
+  .select option:not(:disabled):active {
+    color: var(--color-on-ink-muted);
+    background-color: var(--color-ink-muted);
+    box-shadow: 0 2px 3px -2px var(--color-ink-muted);
+  }
+
+  .select optgroup {
+    padding-top: 0.5em;
+  }
+
+  .select optgroup option:first-child {
+    margin-top: 0.5em;
+  }
+
+  .select[multiple] {
+    height: auto;
+    padding-block: 0.75rem;
+    padding-inline-end: 0.75rem;
+    overflow: auto;
+    background-image: none;
+  }
+
+  .textarea {
+    min-height: 5rem;
+    padding: 0.5rem 0.75rem;
+  }
+
+  .input:focus,
+  .input:focus-within,
+  .select:focus,
+  .select:focus-within,
+  .textarea:focus,
+  .textarea:focus-within {
+    --input-color: var(--color-ink);
+
+    outline: 2px solid var(--input-color);
+    outline-offset: 2px;
+    box-shadow: 0 1px color-mix(in oklab, var(--input-color) 10%, #0000);
+  }
+
+  .textarea:focus,
+  .textarea:focus-within {
+    isolation: isolate;
+  }
+
+  .select:open {
+    --input-color: var(--color-ink);
+
+    outline: 2px solid var(--input-color);
+    outline-offset: 2px;
+    box-shadow: 0 1px color-mix(in oklab, var(--input-color) 10%, #0000);
+    background-image:
+      linear-gradient(135deg, #0000 50%, currentcolor 50%),
+      linear-gradient(45deg, currentcolor 50%, #0000 50%);
+  }
+
+  /* iOS zooms into fields under 16px on focus */
+  @media (pointer: coarse) {
+    @supports (-webkit-touch-callout: none) {
+      .input:focus,
+      .input:focus-within,
+      .select:focus,
+      .select:focus-within,
+      .textarea:focus,
+      .textarea:focus-within {
+        --field-fs-min: 1rem;
+      }
+    }
+  }
+
+  .input-invalid,
+  .input-invalid:focus,
+  .input-invalid:focus-within,
+  .select-invalid,
+  .select-invalid:focus,
+  .select-invalid:focus-within,
+  .select-invalid:open {
+    --input-color: var(--color-danger);
+  }
+
+  .input:disabled,
+  .select:disabled,
+  .textarea:disabled {
+    border-color: var(--color-surface-raised);
+    color: color-mix(in oklab, var(--color-ink) 40%, transparent);
+    background-color: var(--color-surface-raised);
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .input:disabled::placeholder,
+  .select:disabled::placeholder,
+  .textarea:disabled::placeholder {
+    color: var(--color-ink);
+    opacity: 0.2;
+  }
+
+  .input-sm {
+    --field-size: 2rem;
+    --field-fs: 0.75rem;
+    --spin-my: -2;
+  }
+
+  .input-lg {
+    --field-size: 3rem;
+    --field-fs: 1.125rem;
+  }
+
+  .select-sm {
+    --field-size: 2rem;
+    --field-fs: 0.75rem;
+    --option-px: 2.5;
+  }
+
+  .select-lg {
+    --field-size: 3rem;
+    --field-fs: 1.125rem;
+    --option-px: 4;
+  }
+
+  .textarea-lg {
+    --field-fs: 1.125rem;
+  }
+
+  .table {
+    position: relative;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    text-align: left;
+  }
+
+  .table :where(th, td) {
+    padding: 0.75rem 1rem;
+    vertical-align: middle;
+  }
+
+  .table :where(thead, tfoot) {
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    color: color-mix(in oklab, var(--color-ink) 60%, transparent);
+  }
+
+  .table :where(thead tr :is(td, th), tbody tr:not(:last-child) :is(td, th)) {
+    border-bottom: 1px solid color-mix(in oklch, var(--color-ink) 5%, #0000);
+  }
+
+  .table :where(tfoot tr:first-child :is(td, th)) {
+    border-top: 1px solid color-mix(in oklch, var(--color-ink) 5%, #0000);
+  }
+
+  .table-striped tbody tr:where(:nth-child(2n)) {
+    background-color: var(--color-surface-raised);
+  }
+
+  .table-sm :not(thead, tfoot) tr {
+    font-size: 0.75rem;
+  }
+
+  .table-sm :where(th, td) {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .table-md :not(thead, tfoot) tr {
+    font-size: 0.875rem;
+  }
+
+  .table-md :where(th, td) {
+    padding: 0.75rem 1rem;
+  }
+
+  .link {
+    text-decoration-line: underline;
+    cursor: pointer;
+  }
+
+  .link:focus {
+    outline-style: none;
+  }
+
+  .link:focus-visible {
+    outline: 2px solid;
+    outline-offset: 2px;
+  }
+
+  .link-quiet {
+    text-decoration-line: none;
+  }
+
+  .link-primary {
+    color: var(--color-primary);
+  }
+
+  .link-accent {
+    color: var(--color-accent);
+  }
+
+  .link-info {
+    color: var(--color-info);
+  }
+
+  @media (hover: hover) {
+    .link-quiet:hover {
+      text-decoration-line: underline;
+    }
+
+    .link-primary:hover {
+      color: color-mix(in oklab, var(--color-primary) 80%, #000);
+    }
+
+    .link-accent:hover {
+      color: color-mix(in oklab, var(--color-accent) 80%, #000);
+    }
+
+    .link-info:hover {
+      color: color-mix(in oklab, var(--color-info) 80%, #000);
+    }
+  }
+}
+
+@layer utilities {
+  :is(.input, .select, .textarea)[aria-invalid='true'],
+  :is(.input, .select, .textarea)[aria-invalid='true']:focus {
+    border: 2px solid var(--color-danger);
+  }
+}
+
+/* Utilities so md:button-md works; they only set properties .button reads, never h-* or px-* */
+
+@utility button-xs {
+  --button-size: 1.5rem;
+  --button-p: 0.5rem;
+  --button-fs: 0.6875rem;
+}
+
+@utility button-sm {
+  --button-size: 2rem;
+  --button-p: 0.75rem;
+  --button-fs: 0.75rem;
+}
+
+@utility button-md {
+  --button-size: 2.5rem;
+  --button-p: 1rem;
+  --button-fs: 0.875rem;
+}
+
+@utility button-lg {
+  --button-size: 3rem;
+  --button-p: 1.25rem;
+  --button-fs: 1.125rem;
+}
+
+@utility button-xl {
+  --button-size: 3.5rem;
+  --button-p: 1.5rem;
+  --button-fs: 1.375rem;
+}
+
+/* Navigation pending cue, driven by nav-pending.client.ts. Unlayered so the pressed state
+   beats the text and background utilities on nav items. */
+
+.nav-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--app-safe-top);
+  z-index: 60;
+  height: 3px;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.nav-progress::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 100%;
+  background-color: var(--color-accent);
+}
+
+/* The delay keeps navigations that finish within 150ms from flashing the bar */
+[data-nav-pending] .nav-progress {
+  opacity: 1;
+  transition: opacity var(--duration-fast) ease-out 150ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-progress::before {
+    width: 40%;
+    border-radius: 0 9999px 9999px 0;
+  }
+
+  /* translate stays on the compositor, so the bar keeps moving while the new page parses */
+  [data-nav-pending] .nav-progress::before {
+    animation: nav-progress-slide 1.1s var(--ease-in-out) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .progress-bar-fill {
+    animation: progress-bar-fill var(--anim-duration-slower) var(--anim-easing-default);
+  }
+}
+
+@keyframes progress-bar-fill {
+  from {
+    width: 0;
+  }
+}
+
+[data-draw-fill='right'] {
+  --draw-from: -100% 0;
+}
+
+[data-draw-fill='up'] {
+  --draw-from: 0 100%;
+}
+
+[data-draw-fill='down'] {
+  --draw-from: 0 -100%;
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  [data-draw-state='wait'] [data-draw-fill] {
+    translate: var(--draw-from);
+  }
+
+  [data-draw-state='play'] [data-draw-fill] {
+    animation: chart-draw var(--anim-duration-draw) var(--anim-easing-draw) backwards;
+    animation-delay: calc(var(--draw-index, 0) * var(--anim-stagger-draw));
+  }
+}
+
+@keyframes chart-draw {
+  from {
+    translate: var(--draw-from);
+  }
+}
+
+@keyframes nav-progress-slide {
+  from {
+    translate: -100% 0;
+  }
+
+  to {
+    translate: 250% 0;
+  }
+}
+
+.menu li > :focus-visible,
+.menu-item:focus-visible {
+  outline-offset: -2px;
+}
+
+[data-nav-pressed] {
+  opacity: 0.7;
+}
+
+:is([data-nav-item], [data-nav-href])[data-nav-pressed] {
+  opacity: 1;
+  color: var(--color-accent);
+}
+
+[data-nav-href][data-nav-pressed] {
+  background-color: color-mix(in oklab, var(--color-accent) 5%, transparent);
+}
+
+[data-nav-item][data-nav-pressed] {
+  color: var(--color-ink);
+  background-color: color-mix(in oklab, var(--color-accent) 15%, transparent);
+
+  & svg {
+    color: var(--color-accent);
+  }
+}
+
+/* Hand the selected look to the pressed item so two items never look current at once */
+nav:has([data-nav-pressed])
+  :is([data-nav-item], [data-nav-href]):is(
+    [aria-current='page'],
+    [aria-current='location'],
+    [data-nav-current]
+  ):not([data-nav-pressed]) {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--color-ink-muted);
+
+  & svg {
+    color: inherit;
+  }
+
+  & [data-nav-dot] {
+    visibility: hidden;
+  }
+}

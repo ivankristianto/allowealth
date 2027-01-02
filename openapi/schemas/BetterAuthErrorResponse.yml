@@ -1,0 +1,10 @@
+BetterAuthErrorResponse:
+  type: object
+  required: [code, message]
+  properties:
+    code:
+      type: string
+      example: MFA_ENROLLMENT_REQUIRED
+    message:
+      type: string
+      example: This account needs a verified authenticator before it can sign in.

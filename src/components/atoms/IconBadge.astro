@@ -1,0 +1,96 @@
+---
+/**
+ * IconBadge Component
+ *
+ * Icon with colored background container.
+ * Follows Allowealth v1.0.0 design system specifications.
+ *
+ * @param {string} variant - Color variant: primary, accent, success, warning, error, info, neutral
+ * @param {string} size - Badge size: sm, md, lg
+ * @param {boolean} outlined - Use outlined style instead of solid background
+ * @param {string} className - Additional CSS classes
+ */
+
+export interface Props {
+  variant?: 'primary' | 'accent' | 'success' | 'warning' | 'error' | 'info' | 'neutral';
+  size?: 'sm' | 'md' | 'lg';
+  outlined?: boolean;
+  /** Custom color hex value (e.g., '#10b981'). Takes precedence over variant for background tint. */
+  customColor?: string;
+  className?: string;
+}
+
+const {
+  variant = 'primary',
+  size = 'md',
+  outlined = false,
+  customColor,
+  className = '',
+} = Astro.props;
+
+// Validate hex color to prevent XSS attacks via style injection
+const isValidHexColor = (color: string): boolean => {
+  return /^#[0-9A-Fa-f]{3,8}$/.test(color);
+};
+
+// Only use customColor if it's a valid hex color
+const safeCustomColor = customColor && isValidHexColor(customColor) ? customColor : undefined;
+
+const sizeClasses: Record<string, string> = {
+  sm: 'p-3',
+  md: 'p-4',
+  lg: 'p-5',
+};
+
+// Icon size based on badge size (maps to design system typography scale)
+const iconSizeClasses: Record<string, string> = {
+  sm: 'text-xl', // fontSizes.xl (1.25rem / 20px)
+  md: 'text-2xl', // fontSizes['2xl'] (1.5rem / 24px)
+  lg: 'text-3xl',
+};
+
+// Variant color classes using semantic theme colors
+const variantClasses: Record<string, { bg: string; text: string; border?: string }> = {
+  primary: { bg: 'bg-primary/10', text: 'text-primary', border: 'border-primary/20' },
+  accent: { bg: 'bg-accent/10', text: 'text-accent', border: 'border-accent/20' },
+  success: { bg: 'bg-success/10', text: 'text-success', border: 'border-success/20' },
+  warning: { bg: 'bg-warning/10', text: 'text-warning', border: 'border-warning/20' },
+  error: { bg: 'bg-danger/10', text: 'text-danger', border: 'border-danger/20' },
+  info: { bg: 'bg-info/10', text: 'text-info', border: 'border-info/20' },
+  neutral: { bg: 'bg-surface-strong', text: 'text-ink', border: 'border-edge' },
+};
+
+const variantStyle = variantClasses[variant];
+
+const badgeClasses = [
+  'rounded-2xl',
+  sizeClasses[size],
+  outlined ? 'bg-surface' : variantStyle.bg,
+  variantStyle.text,
+  outlined && 'border',
+  outlined && variantStyle.border,
+  !outlined && 'shadow-sm',
+  // Prevent shrinking in flex layouts
+  'shrink-0',
+  className,
+]
+  .filter(Boolean)
+  .join(' ');
+---
+
+{safeCustomColor ? (
+  <div
+    class={badgeClasses}
+    style={`background-color: ${safeCustomColor}15; color: ${safeCustomColor};`}
+  >
+    <span class={iconSizeClasses[size] + ' block'}>
+      <slot />
+    </span>
+  </div>
+) : (
+  <div class={badgeClasses}>
+    <span class={iconSizeClasses[size] + ' block'}>
+      <slot />
+    </span>
+  </div>
+)}

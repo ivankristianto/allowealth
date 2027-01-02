@@ -1,0 +1,34 @@
+DatabaseInfo:
+  type: object
+  description: Database connection and configuration information
+  properties:
+    dialect:
+      type: string
+      enum: [sqlite]
+      description: Database dialect
+      example: sqlite
+    url:
+      type: string
+      description: Database connection URL (sanitized, password masked)
+      example: db/.dev.db
+    isConnected:
+      type: boolean
+      description: Whether database connection is healthy
+      example: true
+    queryMetrics:
+      type: object
+      description: Query performance metrics
+      properties:
+        totalQueries:
+          type: integer
+          description: Total query count
+          example: 1523
+        avgLatency:
+          type: number
+          description: Average query latency in milliseconds
+          example: 12.5
+        slowQueries:
+          type: integer
+          description: Number of slow queries (>100ms)
+          example: 3
+  required: [dialect, url, isConnected]

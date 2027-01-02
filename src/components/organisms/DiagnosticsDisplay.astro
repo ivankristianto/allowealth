@@ -1,0 +1,555 @@
+---
+import type { DiagnosticsData } from '@/types/diagnostics';
+import Card from '@/components/atoms/Card.astro';
+import AdminLedger from './AdminLedger.astro';
+import { APP_VERSION } from '@/lib/version';
+import {
+  Activity,
+  Code,
+  Database as DataLayerGlyph,
+  Server,
+  Settings,
+  TriangleAlert,
+  CircleCheck,
+  CircleX,
+} from '@lucide/astro';
+
+interface Props {
+  data: DiagnosticsData;
+}
+
+type StatusVariant = 'success' | 'error' | 'warning' | 'neutral';
+
+const { data } = Astro.props;
+
+function formatTimestamp(isoString: string): string {
+  return new Date(isoString).toLocaleString();
+}
+
+function getEnvVarStatus(isSet: boolean, isSensitive: boolean) {
+  if (!isSet) return { variant: 'error' as const, text: 'Missing' };
+  if (isSensitive) return { variant: 'warning' as const, text: 'Sensitive' };
+  return { variant: 'success' as const, text: 'Set' };
+}
+
+function badgeClass(variant: StatusVariant): string {
+  const map = {
+    success: 'badge-success',
+    error: 'badge-danger',
+    warning: 'badge-warning',
+    neutral: 'badge-muted',
+  };
+
+  return `badge badge-sm ${map[variant]}`;
+}
+
+function toneClass(variant: StatusVariant): string {
+  const map = {
+    success: 'text-success bg-success/10',
+    error: 'text-danger bg-danger/10',
+    warning: 'text-warning bg-warning/10',
+    neutral: 'text-ink-muted bg-surface-raised',
+  };
+
+  return map[variant];
+}
+
+function iconTextClass(variant: StatusVariant): string {
+  const map = {
+    success: 'text-success',
+    error: 'text-danger',
+    warning: 'text-warning',
+    neutral: 'text-ink-muted',
+  };
+
+  return `h-3.5 w-3.5 stroke-current ${map[variant]}`;
+}
+
+function summaryMarkerClass(variant: StatusVariant): string {
+  const map = {
+    success: 'bg-success',
+    error: 'bg-danger',
+    warning: 'bg-warning',
+    neutral: 'bg-ink/30',
+  };
+
+  return `h-2 w-2 rounded-full ${map[variant]}`;
+}
+
+function summaryGlyphClass(variant: StatusVariant): string {
+  const map = {
+    success: 'text-success/80',
+    error: 'text-danger/80',
+    warning: 'text-warning/80',
+    neutral: 'text-ink-muted',
+  };
+
+  return `h-4 w-4 stroke-current ${map[variant]}`;
+}
+
+const summaryReadoutRowClass =
+  'grid grid-cols-1 gap-y-1 border-t border-edge-subtle py-2 first:border-t-0 first:pt-0 @2xl:grid-cols-[auto_minmax(0,1fr)] @2xl:items-start @2xl:gap-x-4 @2xl:gap-y-0';
+const summaryReadoutLabelClass =
+  'min-w-0 text-xs font-medium uppercase leading-6 tracking-wide text-ink-muted';
+const summaryReadoutValueClass =
+  'min-w-0 break-words text-left text-sm font-medium leading-6 text-ink @2xl:text-right';
+const summaryReadoutMonoValueClass =
+  'min-w-0 break-words text-left font-mono text-sm leading-6 text-ink @2xl:text-right';
+
+const cacheStatusMap: Record<string, { variant: StatusVariant; text: string }> = {
+  healthy: { variant: 'success', text: 'Healthy' },
+  error: { variant: 'error', text: 'Error' },
+  initializing: { variant: 'warning', text: 'Initializing' },
+  disabled: { variant: 'neutral', text: 'Disabled' },
+};
+
+const cacheStatus = cacheStatusMap[data.cache.status] ?? { variant: 'neutral', text: 'Unknown' };
+
+const connStatus = data.database.isConnected
+  ? { variant: 'success' as const, text: 'Connected' }
+  : { variant: 'error' as const, text: 'Disconnected' };
+
+const configurationStatus =
+  data.configuration.missingRequired.length > 0
+    ? { variant: 'error' as const, text: 'Action required' }
+    : data.configuration.warnings.length > 0
+      ? { variant: 'warning' as const, text: 'Review warnings' }
+      : { variant: 'success' as const, text: 'Healthy' };
+
+const runtimeSummaryVariant: StatusVariant = 'neutral';
+---
+
+<section data-testid="diagnostics-summary" class="grid grid-cols-1 gap-4 xl:grid-cols-3">
+  <Card rounded="card" padding="sm" className="@container">
+    <div class="flex h-full flex-col">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span
+              data-summary-marker="runtime"
+              class={summaryMarkerClass(runtimeSummaryVariant)}
+            ></span>
+            <h2 class="text-sm font-medium text-ink-muted">Runtime</h2>
+          </div>
+        </div>
+        <Server size={14} class={summaryGlyphClass(runtimeSummaryVariant)} aria-hidden="true" />
+      </div>
+
+      <p data-summary-value="runtime" class="mt-2 text-xl font-semibold tracking-tight text-ink">
+        {data.runtime.runtime}
+      </p>
+
+      <dl class="mt-2">
+        <div class={summaryReadoutRowClass}>
+          <dt class={summaryReadoutLabelClass}>Environment</dt>
+          <dd class={summaryReadoutValueClass}>{data.runtime.environment}</dd>
+        </div>
+
+        <div class={summaryReadoutRowClass}>
+          <dt class={summaryReadoutLabelClass}>App Version</dt>
+          <dd class={summaryReadoutMonoValueClass}>v{APP_VERSION}</dd>
+        </div>
+      </dl>
+    </div>
+  </Card>
+
+  <Card rounded="card" padding="sm" className="@container">
+    <div class="flex h-full flex-col">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span
+              data-summary-marker="data-layer"
+              class={summaryMarkerClass(connStatus.variant)}
+            ></span>
+            <h2 class="text-sm font-medium text-ink-muted">Data layer</h2>
+          </div>
+        </div>
+        <DataLayerGlyph
+          size={14}
+          class={summaryGlyphClass(connStatus.variant)}
+          aria-hidden="true"
+        />
+      </div>
+
+      <p class="mt-2 text-xl font-semibold tracking-tight text-ink">{connStatus.text}</p>
+
+      <dl class="mt-2">
+        <div class={summaryReadoutRowClass}>
+          <dt class={summaryReadoutLabelClass}>Driver</dt>
+          <dd class={summaryReadoutValueClass}>{data.database.dialect}</dd>
+        </div>
+
+        <div class={summaryReadoutRowClass}>
+          <dt class={summaryReadoutLabelClass}>Platform</dt>
+          <dd class={summaryReadoutValueClass}>Local SQLite</dd>
+        </div>
+
+        {data.database.queryMetrics && (
+          <div class={summaryReadoutRowClass}>
+            <dt class={summaryReadoutLabelClass}>Queries</dt>
+            <dd class={summaryReadoutValueClass}>
+              {data.database.queryMetrics.totalQueries} checked
+            </dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  </Card>
+
+  <Card rounded="card" padding="sm" className="@container">
+    <div class="flex h-full flex-col">
+      <div class="flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span
+              data-summary-marker="caching"
+              class={summaryMarkerClass(cacheStatus.variant)}
+            ></span>
+            <h2 class="text-sm font-medium text-ink-muted">Caching</h2>
+          </div>
+        </div>
+        <Activity size={14} class={summaryGlyphClass(cacheStatus.variant)} aria-hidden="true" />
+      </div>
+
+      <p class="mt-2 text-xl font-semibold tracking-tight text-ink">{cacheStatus.text}</p>
+
+      <dl class="mt-2">
+        <div class={summaryReadoutRowClass}>
+          <dt class={summaryReadoutLabelClass}>Driver</dt>
+          <dd class={summaryReadoutValueClass}>{data.cache.driver}</dd>
+        </div>
+
+        <div class={summaryReadoutRowClass}>
+          <dt class={summaryReadoutLabelClass}>Enabled</dt>
+          <dd class={summaryReadoutValueClass}>{data.cache.isEnabled ? 'Yes' : 'No'}</dd>
+        </div>
+      </dl>
+    </div>
+  </Card>
+</section>
+
+<Card rounded="card" padding="sm" className="mt-4">
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+          Configuration status
+        </p>
+        <p class="mt-1 text-sm text-ink-muted">
+          Required configuration and deployment warnings stay visible near the top.
+        </p>
+      </div>
+      <span class={badgeClass(configurationStatus.variant)}>{configurationStatus.text}</span>
+    </div>
+
+    {data.configuration.missingRequired.length > 0 && (
+      <div class="alert alert-danger" role="alert">
+        <TriangleAlert size={20} class="shrink-0" aria-hidden="true" />
+        <div>
+          <h3 class="font-semibold">Missing Required Configuration</h3>
+          <div class="mt-2 flex flex-wrap gap-2">
+            {data.configuration.missingRequired.map((varName) => (
+              <code class="rounded-md bg-surface-strong px-2 py-1 text-xs font-medium">
+                {varName}
+              </code>
+            ))}
+          </div>
+        </div>
+      </div>
+    )}
+
+    {data.configuration.warnings.length > 0 && (
+      <div class="alert alert-warning" role="alert">
+        <TriangleAlert size={20} class="shrink-0" aria-hidden="true" />
+        <div>
+          <h3 class="font-semibold">Configuration Warnings</h3>
+          <ul class="mt-1 space-y-1 text-sm text-ink/80">
+            {data.configuration.warnings.map((warning) => (
+              <li>{warning}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    )}
+
+    {data.configuration.isValid &&
+      data.configuration.missingRequired.length === 0 &&
+      data.configuration.warnings.length === 0 && (
+        <div class="rounded-2xl border border-success/20 bg-success/5 px-4 py-3 text-sm text-ink-muted">
+          Required configuration is present and no warnings were reported.
+        </div>
+      )}
+  </div>
+</Card>
+
+<div class="mt-4 grid grid-cols-1 gap-4">
+  <Card rounded="card" padding="sm">
+    <div class="mb-3 flex items-start justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+          <Server size={16} class="stroke-current" aria-hidden="true" />
+        </div>
+        <div>
+          <h2 class="text-base font-semibold">Runtime Environment</h2>
+          <p class="text-sm text-ink-muted">System information and deployment context</p>
+        </div>
+      </div>
+      <span class="badge badge-outline">{data.runtime.runtime}</span>
+    </div>
+
+    <dl class="grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2">
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink-muted">Environment</dt>
+        <dd class="mt-1 text-sm text-ink">{data.runtime.environment}</dd>
+      </div>
+
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink-muted">Runtime</dt>
+        <dd class="mt-1 text-sm text-ink">{data.runtime.runtime}</dd>
+      </div>
+
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink-muted">Bun Version</dt>
+        <dd class="mt-1 font-mono text-sm text-ink">{data.runtime.bunVersion}</dd>
+      </div>
+
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink-muted">App Version</dt>
+        <dd class="mt-1 flex flex-wrap items-center gap-3 text-sm text-ink">
+          <span class="font-mono">v{APP_VERSION}</span>
+          <a
+            href="https://docs.allowealth.io/changelog/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="link link-quiet link-accent"
+          >
+            View changelog
+          </a>
+        </dd>
+      </div>
+    </dl>
+  </Card>
+
+  <Card rounded="card" padding="sm">
+    <div class="mb-3 flex items-start justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="flex size-8 shrink-0 items-center justify-center rounded-2xl bg-info/10 text-info">
+          <DataLayerGlyph size={16} class="stroke-current" aria-hidden="true" />
+        </div>
+        <div>
+          <h2 class="text-base font-semibold">Database</h2>
+          <p class="text-sm text-ink-muted">Connection, dialect, and query diagnostics</p>
+        </div>
+      </div>
+      <span class={badgeClass(connStatus.variant)}>{connStatus.text}</span>
+    </div>
+
+    <dl class="grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2">
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink-muted">Dialect</dt>
+        <dd class="mt-1 text-sm text-ink">{data.database.dialect}</dd>
+      </div>
+
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink-muted">Connection</dt>
+        <dd class="mt-1 flex items-center gap-2 text-sm text-ink">
+          {connStatus.variant === 'success' ? (
+            <CircleCheck size={16} class="text-success" aria-hidden="true" />
+          ) : (
+            <CircleX size={16} class="text-danger" aria-hidden="true" />
+          )}
+          <span>{connStatus.text}</span>
+        </dd>
+      </div>
+
+      <div class="py-2 md:col-span-2">
+        <dt class="text-sm font-medium text-ink-muted">Database URL</dt>
+        <dd class="mt-2">
+          <code class="block whitespace-pre-wrap wrap-anywhere rounded-md bg-surface-raised px-3 py-2 text-xs">
+            {data.database.url}
+          </code>
+        </dd>
+      </div>
+
+      {data.database.queryMetrics && (
+        <div class="rounded-2xl border border-edge bg-surface-raised/50 p-4 md:col-span-2">
+          <p class="text-xs font-semibold uppercase tracking-wide text-ink-muted">Query Metrics</p>
+          <dl class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <dt class="text-sm text-ink-muted">Total Queries</dt>
+              <dd class="mt-1 text-base font-semibold text-ink">
+                {data.database.queryMetrics.totalQueries}
+              </dd>
+            </div>
+            <div>
+              <dt class="text-sm text-ink-muted">Average Latency</dt>
+              <dd class="mt-1 text-base font-semibold text-ink">
+                {data.database.queryMetrics.avgLatency}ms
+              </dd>
+            </div>
+            <div>
+              <dt class="text-sm text-ink-muted">Slow Queries</dt>
+              <dd class="mt-1 text-base font-semibold text-ink">
+                {data.database.queryMetrics.slowQueries}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      )}
+    </dl>
+  </Card>
+
+  <Card rounded="card" padding="sm">
+    <div class="mb-3 flex items-start justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="flex size-8 shrink-0 items-center justify-center rounded-2xl bg-accent/10 text-accent">
+          <Activity size={16} class="stroke-current" aria-hidden="true" />
+        </div>
+        <div>
+          <h2 class="text-base font-semibold">Cache</h2>
+          <p class="text-sm text-ink-muted">Driver configuration and health state</p>
+        </div>
+      </div>
+      <span class={badgeClass(cacheStatus.variant)}>{cacheStatus.text}</span>
+    </div>
+
+    <dl class="grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2">
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink-muted">Driver</dt>
+        <dd class="mt-1 text-sm text-ink">{data.cache.driver}</dd>
+      </div>
+
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink-muted">Status</dt>
+        <dd class="mt-1 text-sm text-ink">{cacheStatus.text}</dd>
+      </div>
+
+      <div class="border-b border-edge py-2">
+        <dt class="text-sm font-medium text-ink-muted">Enabled</dt>
+        <dd class="mt-1 text-sm text-ink">{data.cache.isEnabled ? 'Yes' : 'No'}</dd>
+      </div>
+
+      {data.cache.config.ttl && (
+        <div class="border-b border-edge py-2">
+          <dt class="text-sm font-medium text-ink-muted">Default TTL</dt>
+          <dd class="mt-1 text-sm text-ink">{data.cache.config.ttl}s</dd>
+        </div>
+      )}
+
+      {data.cache.config.maxSize && (
+        <div class="border-b border-edge py-2">
+          <dt class="text-sm font-medium text-ink-muted">Max Size</dt>
+          <dd class="mt-1 text-sm text-ink">{data.cache.config.maxSize} items</dd>
+        </div>
+      )}
+
+      {data.cache.upstashConfig && (
+        <div class="rounded-2xl border border-edge bg-surface-raised/50 p-4 md:col-span-2">
+          <p class="text-xs font-semibold uppercase tracking-wide text-ink-muted">Upstash</p>
+          <dl class="mt-3 grid grid-cols-1 gap-3">
+            <div>
+              <dt class="text-sm text-ink-muted">URL</dt>
+              <dd class="mt-1">
+                <code class="block whitespace-pre-wrap wrap-anywhere rounded-md bg-surface px-3 py-2 text-xs">
+                  {data.cache.upstashConfig.url}
+                </code>
+              </dd>
+            </div>
+            <div>
+              <dt class="text-sm text-ink-muted">REST URL</dt>
+              <dd class="mt-1">
+                <code class="block whitespace-pre-wrap wrap-anywhere rounded-md bg-surface px-3 py-2 text-xs">
+                  {data.cache.upstashConfig.restUrl}
+                </code>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      )}
+
+      {data.cache.lastError && (
+        <div class="rounded-2xl border border-danger/30 bg-danger/5 p-4 md:col-span-2">
+          <dt class="text-sm font-medium text-danger">Last Error</dt>
+          <dd class="mt-2 text-xs text-danger">{data.cache.lastError}</dd>
+        </div>
+      )}
+    </dl>
+  </Card>
+</div>
+
+<Card rounded="card" padding="sm" className="mt-4">
+  <div class="mb-3 flex items-center gap-3">
+    <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+      <Settings size={16} class="stroke-current" aria-hidden="true" />
+    </div>
+    <div>
+      <h2 class="text-base font-semibold">Environment Variables</h2>
+      <p class="text-sm text-ink-muted">
+        Non-sensitive runtime and application configuration values
+      </p>
+    </div>
+  </div>
+
+  <AdminLedger label="Environment variables">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th scope="col" role="columnheader">
+          Name
+        </th>
+        <th scope="col" role="columnheader">
+          Value
+        </th>
+        <th scope="col" role="columnheader">
+          Status
+        </th>
+      </tr>
+    </thead>
+    <tbody role="rowgroup">
+      {data.environment.map((envVar) => {
+        const status = getEnvVarStatus(envVar.isSet, envVar.isSensitive);
+
+        return (
+          <tr role="row">
+            <td role="cell">
+              <code class="text-xs">{envVar.name}</code>
+            </td>
+            <td role="cell">
+              <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+                Value
+              </span>
+              <code
+                class={`block whitespace-pre-wrap wrap-anywhere rounded-md bg-surface-strong px-2 py-1 text-xs ${envVar.isSensitive ? 'text-warning' : ''}`}
+              >
+                {envVar.value}
+              </code>
+            </td>
+            <td role="cell">
+              <div class="flex items-center gap-2">
+                <div
+                  class={`flex h-6 w-6 items-center justify-center rounded-lg ${toneClass(status.variant)}`}
+                >
+                  {status.variant === 'success' ? (
+                    <CircleCheck class={iconTextClass(status.variant)} aria-hidden="true" />
+                  ) : status.variant === 'error' ? (
+                    <CircleX class={iconTextClass(status.variant)} aria-hidden="true" />
+                  ) : (
+                    <Code class={iconTextClass(status.variant)} aria-hidden="true" />
+                  )}
+                </div>
+                <span class={badgeClass(status.variant)}>{status.text}</span>
+              </div>
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </AdminLedger>
+</Card>
+
+<footer class="py-4 text-center text-sm text-ink-muted">
+  Last updated:{' '}
+  <time datetime={data.timestamp} class="font-mono">
+    {formatTimestamp(data.timestamp)}
+  </time>
+</footer>

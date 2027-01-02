@@ -1,0 +1,124 @@
+---
+/**
+ * Metric card: title, value, optional subtitle, info hint and progress bar.
+ * `info` puts a definition behind an icon beside the title (hover and keyboard focus).
+ */
+
+import type { HTMLAttributes } from 'astro/types';
+import { Info, TrendingUp } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
+
+const ICON_MAP: Record<string, any> = {
+  'trending-up': TrendingUp,
+};
+
+export interface Props extends Omit<HTMLAttributes<'div'>, 'class'> {
+  title: string;
+  value?: string;
+  subtitle?: string;
+  subtitleIcon?: string;
+  valueColor?: string;
+  subtitleColor?: string;
+  info?: string;
+  progress?: number;
+  progressColor?: string;
+  iconVariant?: 'success' | 'error' | 'accent' | 'info' | 'warning';
+  className?: string;
+}
+
+const {
+  title,
+  value,
+  subtitle,
+  subtitleIcon,
+  valueColor = 'text-ink',
+  subtitleColor = 'text-ink/60',
+  info,
+  progress,
+  progressColor = 'bg-success',
+  iconVariant,
+  className = '',
+  ...attrs
+} = Astro.props;
+
+const IconComponent = subtitleIcon ? ICON_MAP[subtitleIcon] : null;
+
+const iconVariantClasses: Record<NonNullable<Props['iconVariant']>, string> = {
+  success: 'text-success',
+  error: 'text-danger',
+  accent: 'text-accent',
+  info: 'text-info',
+  warning: 'text-warning',
+};
+
+const iconClass = iconVariant ? iconVariantClasses[iconVariant] : 'text-ink';
+---
+
+<div
+  class={`bg-surface p-5 md:p-6 rounded-2xl md:rounded-3xl border border-edge shadow-sm relative group ${className}`}
+  role="region"
+  aria-label={title}
+  {...attrs}
+>
+  {Astro.slots.has('icon') && (
+    <div
+      class={`absolute top-0 right-0 p-2 sm:p-4 opacity-5 group-hover:opacity-10 transition-opacity ${iconClass}`}
+    >
+      <slot name="icon" />
+    </div>
+  )}
+  <div class="flex items-center gap-1.5">
+    <p class="text-xs font-bold text-ink/40 uppercase tracking-widest">{title}</p>
+    {info && (
+      // The bubble shows for a focused control inside the data-tip element, so it wraps the button
+      <span class="inline-flex" data-tip={info} data-tip-side="bottom">
+        <Button
+          type="button"
+          variant="ghost"
+          size="xs"
+          className="h-auto min-h-0 border-0 bg-transparent p-0 text-ink/40 cursor-help hover:bg-transparent hover:text-ink"
+          aria-label={info}
+        >
+          <Info size={14} class="stroke-current" aria-hidden="true" />
+        </Button>
+      </span>
+    )}
+  </div>
+
+  {value && (
+    <h3
+      class={`text-xl md:text-2xl font-bold mt-3 tracking-tight truncate ${valueColor}`}
+      title={value}
+      data-stat-value
+    >
+      {value}
+    </h3>
+  )}
+
+  {subtitle && (
+    <div class={`flex items-center gap-1 mt-2 ${subtitleColor} text-xs font-bold uppercase`}>
+      {IconComponent && <IconComponent size={14} class="stroke-current" aria-hidden="true" />}
+      <span>{subtitle}</span>
+    </div>
+  )}
+
+  {Astro.slots.has('details') && (
+    <div class="mt-3">
+      <slot name="details" />
+    </div>
+  )}
+
+  {progress !== undefined && progress !== null && (
+    <div class="w-full bg-surface-raised h-1.5 rounded-full mt-3 overflow-hidden">
+      <div
+        class={`h-full ${progressColor} transition-all duration-300`}
+        style={`width: ${Math.min(Math.max(progress, 0), 100)}%`}
+        role="progressbar"
+        aria-valuenow={progress}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`${Math.round(progress)}% progress`}
+      />
+    </div>
+  )}
+</div>

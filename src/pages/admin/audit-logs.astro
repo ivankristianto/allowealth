@@ -1,0 +1,542 @@
+---
+/**
+ * Admin Audit Logs Page
+ *
+ * Displays searchable and filterable audit log entries across all workspaces.
+ * Super admin only.
+ */
+
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import Card from '@/components/atoms/Card.astro';
+import AdminLedger from '@/components/organisms/AdminLedger.astro';
+import PaginationPartial from '@/components/partials/PaginationPartial.astro';
+import Button from '@/components/atoms/Button.astro';
+import { db, auditLogs, users, workspaces } from '@/db';
+import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { ClipboardList, Search, X } from '@lucide/astro';
+
+type AuditLogRow = {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  workspaceId: string | null;
+  workspaceName: string | null;
+  createdAt: Date | number | string;
+  userId: string | null;
+  userName: string | null;
+  userEmail: string | null;
+  oldValue: string | null;
+  newValue: string | null;
+};
+
+type DisplayAuditLog = AuditLogRow & {
+  actionLabel: string;
+  entityLabel: string;
+  actorPrimary: string;
+  actorSecondary: string | null;
+  workspaceLabel: string;
+  summary: string;
+  changedFields: string[];
+};
+
+const ACTION_LABELS: Record<string, string> = {
+  create: 'Created',
+  update: 'Updated',
+  delete: 'Deleted',
+  archive: 'Archived',
+  restore: 'Restored',
+  login: 'Signed In',
+  logout: 'Signed Out',
+  session_revoke: 'Device Signed Out',
+  session_revoke_other: 'Other Devices Signed Out',
+  password_change: 'Password Changed',
+  member_invite: 'Member Invited',
+  member_remove: 'Member Removed',
+  admin_view: 'Viewed by Admin',
+  admin_archive: 'Archived by Admin',
+  admin_delete: 'Deleted by Admin',
+  admin_deactivate: 'User Deactivated',
+  admin_reactivate: 'User Reactivated',
+  admin_role_change: 'Role Changed',
+  mfa_setup_init: 'Two-step Setup Started',
+  mfa_enable: 'Two-step Turned On',
+  mfa_disable: 'Two-step Turned Off',
+  mfa_backup_regenerate: 'Backup Codes Regenerated',
+  'recurring_template.create': 'Recurring Transaction Created',
+  'recurring_template.update': 'Recurring Transaction Updated',
+  'recurring_template.pause': 'Recurring Transaction Paused',
+  'recurring_template.resume': 'Recurring Transaction Resumed',
+  'recurring_template.cancel': 'Recurring Transaction Canceled',
+  'recurring_template.complete': 'Recurring Transaction Completed',
+  'recurring_template.delete': 'Recurring Transaction Deleted',
+  'recurring_occurrence.confirm': 'Recurring Occurrence Confirmed',
+  'recurring_occurrence.skip': 'Recurring Occurrence Skipped',
+};
+
+const ENTITY_LABELS: Record<string, string> = {
+  transaction: 'Transaction',
+  category: 'Category',
+  account: 'Account',
+  budget: 'Budget',
+  api_key: 'API Key',
+  app_password: 'App Password',
+  passkey: 'Passkey',
+  recurring_template: 'Recurring Transaction',
+  recurring_occurrence: 'Recurring Occurrence',
+  user: 'User',
+  workspace: 'Workspace',
+  session: 'Session',
+  user_mfa: 'Two-step Verification',
+};
+
+function clampPositiveInt(value: string | null, fallback: number): number {
+  const parsed = Number.parseInt(value ?? '', 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
+  return parsed;
+}
+
+function toTitleCase(input: string): string {
+  return input
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+function humanizeToken(token: string): string {
+  return toTitleCase(token.replace(/[_.]/g, ' ').replace(/\s+/g, ' ').trim());
+}
+
+function formatActionLabel(action: string): string {
+  return ACTION_LABELS[action] ?? humanizeToken(action);
+}
+
+function formatEntityLabel(entityType: string): string {
+  return ENTITY_LABELS[entityType] ?? humanizeToken(entityType);
+}
+
+function safeParseObject(value: string | null): Record<string, unknown> | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function stringifyValue(value: unknown): string {
+  if (value == null) return '';
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return String(value);
+  }
+}
+
+function humanizeFieldKey(key: string): string {
+  const fieldAliases: Record<string, string> = {
+    category_id: 'Category',
+    account_id: 'Account',
+    transaction_date: 'Date',
+    deleted_at: 'Deleted At',
+    deleted_by_user_id: 'Deleted By',
+    updated_at: 'Updated At',
+    updated_by_user_id: 'Updated By',
+    email_verified_at: 'Email Verified',
+  };
+  if (fieldAliases[key]) return fieldAliases[key];
+  return humanizeToken(key);
+}
+
+function getChangedFields(
+  oldObject: Record<string, unknown> | null,
+  newObject: Record<string, unknown> | null
+): string[] {
+  const keySet = new Set<string>();
+  if (oldObject) {
+    Object.keys(oldObject).forEach((key) => keySet.add(key));
+  }
+  if (newObject) {
+    Object.keys(newObject).forEach((key) => keySet.add(key));
+  }
+
+  const changed: string[] = [];
+  for (const key of keySet) {
+    const oldValue = oldObject?.[key];
+    const newValue = newObject?.[key];
+    if (stringifyValue(oldValue) !== stringifyValue(newValue)) {
+      changed.push(humanizeFieldKey(key));
+    }
+  }
+
+  return changed;
+}
+
+function buildSummary(log: AuditLogRow, changedFieldCount: number): string {
+  const entity = formatEntityLabel(log.entityType).toLowerCase();
+  const simpleSummaries: Record<string, string> = {
+    create: `Created ${entity}`,
+    update: changedFieldCount
+      ? `Updated ${changedFieldCount} field${changedFieldCount > 1 ? 's' : ''}`
+      : `Updated ${entity}`,
+    delete: `Deleted ${entity}`,
+    archive: `Archived ${entity}`,
+    restore: `Restored ${entity}`,
+    admin_deactivate: 'User account deactivated',
+    admin_reactivate: 'User account reactivated',
+    admin_role_change: 'User role changed',
+  };
+
+  if (simpleSummaries[log.action]) return simpleSummaries[log.action];
+  return `${formatActionLabel(log.action)} (${formatEntityLabel(log.entityType)})`;
+}
+
+function formatDateTime(value: Date | number | string): string {
+  return new Date(value).toLocaleString();
+}
+
+function truncateId(value: string | null): string {
+  if (!value) return '-';
+  if (value.length <= 16) return value;
+  return `${value.slice(0, 8)}...${value.slice(-4)}`;
+}
+
+function actionBadgeClass(action: string): string {
+  if (action.includes('delete') || action === 'admin_deactivate') return 'badge-danger';
+  if (action.includes('create') || action === 'login' || action === 'admin_reactivate')
+    return 'badge-success';
+  if (
+    action.includes('archive') ||
+    action.includes('disable') ||
+    action.includes('pause') ||
+    action.includes('revoke')
+  )
+    return 'badge-warning';
+  return 'badge-info';
+}
+
+const url = Astro.url;
+const search = (url.searchParams.get('search') || '').trim();
+const actionFilter = (url.searchParams.get('action') || '').trim();
+const entityTypeFilter = (url.searchParams.get('entityType') || '').trim();
+const workspaceIdFilter = (url.searchParams.get('workspaceId') || '').trim();
+const requestedPage = clampPositiveInt(url.searchParams.get('page'), 1);
+const limit = 25;
+
+const conditions: any[] = [];
+if (actionFilter) conditions.push(eq(auditLogs.action, actionFilter));
+if (entityTypeFilter) conditions.push(eq(auditLogs.entity_type, entityTypeFilter));
+if (workspaceIdFilter) conditions.push(eq(auditLogs.workspace_id, workspaceIdFilter));
+if (search) {
+  const pattern = `%${search.toLowerCase()}%`;
+  conditions.push(
+    or(
+      sql`lower(${auditLogs.action}) like ${pattern}`,
+      sql`lower(${auditLogs.entity_type}) like ${pattern}`,
+      sql`lower(coalesce(${auditLogs.entity_id}, '')) like ${pattern}`,
+      sql`lower(coalesce(${users.name}, '')) like ${pattern}`,
+      sql`lower(coalesce(${users.email}, '')) like ${pattern}`,
+      sql`lower(coalesce(${workspaces.name}, '')) like ${pattern}`
+    )
+  );
+}
+const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+
+let countQuery = (db as any)
+  .select({ count: sql<number>`count(*)` })
+  .from(auditLogs)
+  .leftJoin(users, eq(auditLogs.user_id, users.id))
+  .leftJoin(workspaces, eq(auditLogs.workspace_id, workspaces.id));
+if (whereClause) {
+  countQuery = countQuery.where(whereClause);
+}
+
+const [countResult, actions, entityTypes, workspaceOptions] = await Promise.all([
+  (async () => {
+    const [result] = await countQuery;
+    return result;
+  })(),
+  (db as any).selectDistinct({ value: auditLogs.action }).from(auditLogs).orderBy(auditLogs.action),
+  (db as any)
+    .selectDistinct({ value: auditLogs.entity_type })
+    .from(auditLogs)
+    .orderBy(auditLogs.entity_type),
+  (db as any)
+    .select({ id: workspaces.id, name: workspaces.name })
+    .from(workspaces)
+    .orderBy(workspaces.name),
+]);
+
+const total = countResult?.count ?? 0;
+const totalPages = Math.max(1, Math.ceil(total / limit));
+const page = Math.min(requestedPage, totalPages);
+const offset = (page - 1) * limit;
+const hasActiveFilters = Boolean(search || actionFilter || entityTypeFilter || workspaceIdFilter);
+
+let logsQuery = (db as any)
+  .select({
+    id: auditLogs.id,
+    action: auditLogs.action,
+    entityType: auditLogs.entity_type,
+    entityId: auditLogs.entity_id,
+    workspaceId: auditLogs.workspace_id,
+    workspaceName: workspaces.name,
+    createdAt: auditLogs.created_at,
+    userId: auditLogs.user_id,
+    userName: users.name,
+    userEmail: users.email,
+    oldValue: auditLogs.old_value,
+    newValue: auditLogs.new_value,
+  })
+  .from(auditLogs)
+  .leftJoin(users, eq(auditLogs.user_id, users.id))
+  .leftJoin(workspaces, eq(auditLogs.workspace_id, workspaces.id));
+
+if (whereClause) {
+  logsQuery = logsQuery.where(whereClause);
+}
+const logs = (await logsQuery
+  .orderBy(desc(auditLogs.created_at))
+  .limit(limit)
+  .offset(offset)) as AuditLogRow[];
+
+const displayLogs: DisplayAuditLog[] = logs.map((log) => {
+  const oldObject = safeParseObject(log.oldValue);
+  const newObject = safeParseObject(log.newValue);
+  const allChangedFields = getChangedFields(oldObject, newObject);
+  const changedFields = allChangedFields.slice(0, 4);
+
+  return {
+    ...log,
+    actionLabel: formatActionLabel(log.action),
+    entityLabel: formatEntityLabel(log.entityType),
+    actorPrimary: log.userName || 'Unknown User',
+    actorSecondary: log.userEmail,
+    workspaceLabel: log.workspaceName || truncateId(log.workspaceId),
+    summary: buildSummary(log, allChangedFields.length),
+    changedFields,
+  };
+});
+---
+
+<AdminLayout
+  title="Audit Logs"
+  currentPath="/admin/audit-logs"
+  subtitle="Security & Activity Trail"
+>
+  <div class="space-y-4" data-testid="admin-audit-logs">
+    <section aria-label="Audit filters">
+      <Card rounded="card" padding="sm">
+        {/* Native submission keeps the action field from masking the router destination. */}
+        <form method="GET" action="/admin/audit-logs" data-astro-reload class="space-y-3">
+          <div class="grid min-w-0 grid-cols-2 gap-2 md:grid-cols-3">
+            <label class="input col-span-full min-h-11 w-full rounded-lg flex items-center gap-2">
+              <Search size={16} class="stroke-current opacity-50" aria-hidden="true" />
+              <input
+                type="text"
+                name="search"
+                value={search}
+                placeholder="Search action, actor, entity, or workspace..."
+                class="min-w-0 grow"
+                aria-label="Search audit logs"
+              />
+            </label>
+
+            <select
+              name="action"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
+              aria-label="Filter by action"
+            >
+              <option value="">All Actions</option>
+              {actions.map((item: { value: string }) => (
+                <option value={item.value} selected={actionFilter === item.value}>
+                  {formatActionLabel(item.value)}
+                </option>
+              ))}
+            </select>
+
+            <select
+              name="entityType"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
+              aria-label="Filter by entity type"
+            >
+              <option value="">All Entities</option>
+              {entityTypes.map((item: { value: string }) => (
+                <option value={item.value} selected={entityTypeFilter === item.value}>
+                  {formatEntityLabel(item.value)}
+                </option>
+              ))}
+            </select>
+
+            <select
+              name="workspaceId"
+              class="select min-h-11 min-w-0 w-full rounded-lg"
+              aria-label="Filter by workspace"
+            >
+              <option value="">All Workspaces</option>
+              {workspaceOptions.map((workspace: { id: string; name: string }) => (
+                <option value={workspace.id} selected={workspaceIdFilter === workspace.id}>
+                  {workspace.name}
+                </option>
+              ))}
+            </select>
+
+            <Button type="submit" variant="primary" className="min-h-11 rounded-lg">
+              Search
+            </Button>
+          </div>
+
+          {hasActiveFilters && (
+            <a href="/admin/audit-logs" class="button button-ghost rounded-lg min-h-11">
+              <X size={14} aria-hidden="true" />
+              Clear filters
+            </a>
+          )}
+        </form>
+      </Card>
+    </section>
+
+    <p class="text-sm text-ink-muted">
+      Showing {total === 0 ? 0 : offset + 1}-{Math.min(offset + displayLogs.length, total)} of{' '}
+      {total} events
+    </p>
+
+    <section aria-label="Audit log entries">
+      <AdminLedger label="Audit events">
+        <thead
+          role="rowgroup"
+          class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink-muted"
+        >
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              When
+            </th>
+            <th scope="col" role="columnheader">
+              Actor
+            </th>
+            <th scope="col" role="columnheader">
+              Event
+            </th>
+            <th scope="col" role="columnheader">
+              Entity
+            </th>
+            <th scope="col" role="columnheader">
+              Workspace
+            </th>
+            <th scope="col" role="columnheader">
+              Details
+            </th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {displayLogs.length === 0 ? (
+            <tr role="row">
+              <td role="cell" colspan="6" class="text-center py-10 text-ink-muted">
+                <ClipboardList
+                  size={32}
+                  class="stroke-current mx-auto mb-2 opacity-50"
+                  aria-hidden="true"
+                />
+                No audit events matched your filters.
+              </td>
+            </tr>
+          ) : (
+            displayLogs.map((log) => (
+              <tr role="row" class="border-b border-edge-subtle/80 last:border-b-0 align-top">
+                <td role="cell" class="text-sm text-ink-muted">
+                  <span
+                    class="block text-xs font-medium text-ink-muted lg:hidden"
+                    aria-hidden="true"
+                  >
+                    When
+                  </span>
+                  {formatDateTime(log.createdAt)}
+                </td>
+                <td role="cell">
+                  <span
+                    class="block text-xs font-medium text-ink-muted lg:hidden"
+                    aria-hidden="true"
+                  >
+                    Actor
+                  </span>
+                  <div class="font-medium text-ink">{log.actorPrimary}</div>
+                  {log.actorSecondary && (
+                    <div class="text-xs text-ink-muted">{log.actorSecondary}</div>
+                  )}
+                </td>
+                <td role="cell">
+                  <span
+                    class="block text-xs font-medium text-ink-muted lg:hidden"
+                    aria-hidden="true"
+                  >
+                    Event
+                  </span>
+                  <span
+                    class={`badge badge-sm h-auto whitespace-normal ${actionBadgeClass(log.action)}`}
+                  >
+                    {log.actionLabel}
+                  </span>
+                </td>
+                <td role="cell">
+                  <span
+                    class="block text-xs font-medium text-ink-muted lg:hidden"
+                    aria-hidden="true"
+                  >
+                    Entity
+                  </span>
+                  <div class="font-medium text-ink">{log.entityLabel}</div>
+                  <div class="text-xs font-mono text-ink-muted" title={log.entityId ?? '-'}>
+                    {truncateId(log.entityId)}
+                  </div>
+                </td>
+                <td role="cell">
+                  <span
+                    class="block text-xs font-medium text-ink-muted lg:hidden"
+                    aria-hidden="true"
+                  >
+                    Workspace
+                  </span>
+                  <div class="text-sm text-ink">{log.workspaceLabel}</div>
+                  <div class="text-xs font-mono text-ink-muted" title={log.workspaceId}>
+                    {truncateId(log.workspaceId)}
+                  </div>
+                </td>
+                <td role="cell">
+                  <span
+                    class="block text-xs font-medium text-ink-muted lg:hidden"
+                    aria-hidden="true"
+                  >
+                    Details
+                  </span>
+                  <div class="text-sm text-ink/80">{log.summary}</div>
+                  {log.changedFields.length > 0 && (
+                    <div class="flex flex-wrap gap-1.5 mt-2">
+                      {log.changedFields.map((field) => (
+                        <span class="badge badge-outline badge-xs">{field}</span>
+                      ))}
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </AdminLedger>
+    </section>
+
+    <PaginationPartial
+      total={total}
+      limit={limit}
+      page={page}
+      totalPages={totalPages}
+      hideSummary
+    />
+  </div>
+</AdminLayout>

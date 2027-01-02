@@ -1,0 +1,92 @@
+---
+/**
+ * MfaBackupCodesModal
+ *
+ * Displays generated MFA backup codes and requires acknowledgement
+ * before closing.
+ */
+
+import Modal from '@/components/molecules/Modal.astro';
+import { Copy, Download, ShieldAlert } from '@lucide/astro';
+
+export interface Props {
+  id?: string;
+}
+
+const { id = 'mfa-backup-codes-modal' } = Astro.props;
+import Button from '@/components/atoms/Button.astro';
+---
+
+<div data-mfa-backup-modal-container data-id={id}>
+  <Modal id={id} title="" size="md" closable={false} backdropClose={false}>
+    <div class="space-y-6">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-warning/10 text-warning">
+          <ShieldAlert size={24} class="stroke-current" aria-hidden="true" />
+        </div>
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-ink leading-none">
+            Save your backup codes
+          </h2>
+          <p class="text-ink/60 text-sm mt-2 font-medium">
+            Store these codes securely. Each code can only be used once.
+          </p>
+        </div>
+      </div>
+
+      <div class="rounded-2xl border border-edge bg-surface-raised p-4">
+        <div class="grid grid-cols-2 gap-2" data-backup-codes-list></div>
+        <template data-backup-code-template>
+          <div
+            class="rounded-xl border border-edge bg-surface px-3 py-2 text-center font-mono text-sm font-semibold"
+            data-testid="mfa-backup-code"
+          ></div>
+        </template>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          className="gap-2 rounded-xl border-edge text-ink hover:border-edge hover:bg-surface-raised hover:text-ink"
+          data-copy-backup-codes
+        >
+          <Copy size={16} class="stroke-current" aria-hidden="true" />
+          Copy to Clipboard
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="gap-2 rounded-xl border-edge text-ink hover:border-edge hover:bg-surface-raised hover:text-ink"
+          data-download-backup-codes
+        >
+          <Download size={16} class="stroke-current" aria-hidden="true" />
+          Download as Text
+        </Button>
+      </div>
+
+      <label class="inline-flex items-center whitespace-nowrap text-current/60 cursor-pointer justify-start gap-3">
+        <input
+          type="checkbox"
+          class="size-6 shrink-0 cursor-pointer accent-accent"
+          data-backup-codes-saved
+        />
+        <span>I have saved my backup codes</span>
+      </label>
+
+      <div class="flex items-center gap-4 pt-2">
+        <Button
+          type="button"
+          variant="primary"
+          className="flex-[2] w-full"
+          disabled
+          data-close-backup-codes
+        >
+          Done
+        </Button>
+      </div>
+    </div>
+  </Modal>
+</div>
+
+<script src="./mfa-backup-codes-modal.client.ts"></script>

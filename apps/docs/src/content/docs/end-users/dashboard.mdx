@@ -1,0 +1,75 @@
+---
+title: Home
+description: What you see on Home, with this month, top spending, recent transactions, accounts and bills.
+sidebar:
+  label: Home
+audience:
+  - user
+---
+
+import Screen from '../../../components/Screen.astro';
+
+Home answers one question: how is this month going? On a computer the menu calls it **Dashboard**.
+
+<Screen
+  name="home"
+  alt="Home on a phone. This Month shows Rp51.438.900 left to spend, with 8% of a Rp56.500.000 budget used. Top Spending and Recent Transactions follow."
+  caption="The top of Home, with demo data."
+/>
+
+## This Month
+
+The large number is one of three:
+
+- **Left to spend:** what remains of this month's budget. From 80% it adds "near limit".
+- **Over budget by:** how far you are past it.
+- **Spent so far:** your total spending, when you have no budget.
+
+The bar is green below 80% and amber from 80% to 100%. Over budget, the grey part is the budget and the red part is what you spent above it.
+
+The rows below it:
+
+- **Income:** what you received this month.
+- **Spent:** all spending, with or without a budget.
+- **Not in any budget:** spending in categories without a budget. It shows only when there is some, and it does not count in the percentage.
+- **Net cash flow:** income minus spending.
+
+## Top Spending
+
+Your four largest categories this month, each with its amount and share. The rest is under **Other**. Press it to see what is inside.
+
+## Recent Transactions
+
+The latest 14 entries on a wide screen and 10 on a phone. Press one for its details, where you can edit or delete it. Income and expenses also have **Duplicate**. **View all** opens Transactions.
+
+## Your Accounts
+
+**Total Balance** adds up your accounts and **Total Debt** your cards and loans, in each currency. Open [Accounts](/end-users/accounts/) for the list and your net worth.
+
+<Screen
+  name="home-bills"
+  alt="Lower part of Home on a phone. Total Balance and Total Debt in rupiah and dollars, then Upcoming Bills with one overdue bill and a credit card bill with a Pay button."
+  caption="Accounts and bills, further down Home."
+/>
+
+## Upcoming Bills
+
+Recurring items and credit card bills, from last month's unpaid ones to next month's. It lists the first five. **Overdue** marks what should have been paid. **Pay** records the payment of a card bill. **View all** opens [Recurring](/end-users/recurring/).
+
+## Switch currency
+
+If you use two currencies, press the currency button at the top. Home then shows the other one. Amounts are not converted. **Your Accounts** always shows both.
+
+## If something looks wrong
+
+### Spending is higher than you expect
+
+Open the category in [Budget](/end-users/budgets/) and read its transactions. Look for one entered twice, or one that should have been a transfer.
+
+### A balance is wrong
+
+Open the account in [Accounts](/end-users/accounts/#manage-account-balances) and press **Update**.
+
+### The app shows an error
+
+Reload the page. If it stays, tell the person who runs your Allowealth, or [open an issue on GitHub](https://github.com/ivankristianto/allowealth/issues). Leave out names, amounts and account numbers.

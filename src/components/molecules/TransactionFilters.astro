@@ -1,0 +1,146 @@
+---
+/**
+ * Transaction Filters Component
+ *
+ * Filter controls for transaction list.
+ *
+ * @param {string} action - Form action URL
+ * @param {Array} categories - Available categories
+ * @param {Array} accounts - Available accounts
+ * @param {Object} values - Current filter values
+ */
+
+import Input from '../atoms/Input.astro';
+import CategorySelect from '../atoms/CategorySelect.astro';
+import AccountSelect from '../atoms/AccountSelect.astro';
+import DatePicker from '../atoms/DatePicker.astro';
+import FieldError from '../atoms/FieldError.astro';
+import Button from '../atoms/Button.astro';
+import FormField from '../molecules/FormField.astro';
+import { AVAILABLE_CURRENCIES, isValidCurrency, type Currency } from '@/lib/constants/currency';
+
+export interface Props {
+  action: string;
+  categories?: Array<{ id: string; name: string; type: string }>;
+  accounts?: Array<{ id: string; name: string; type: string }>;
+  values?: {
+    search?: string;
+    type?: 'expense' | 'income' | '';
+    category_id?: string;
+    account_id?: string;
+    currency?: Currency | '';
+    start_date?: string;
+    end_date?: string;
+  };
+  currencyOptions?: Currency[];
+}
+
+const { action, categories = [], accounts = [], values = {}, currencyOptions } = Astro.props;
+const normalizedCurrencyOptions = (currencyOptions || AVAILABLE_CURRENCIES).filter((currency) =>
+  isValidCurrency(currency)
+);
+---
+
+<form action={action} method="GET" class="space-y-3" novalidate data-transaction-filters>
+  <!-- Search -->
+  <FormField label="Search" htmlFor="search">
+    <Input
+      id="search"
+      name="search"
+      type="text"
+      value={values.search || ''}
+      placeholder="Search by description"
+      className="w-full"
+    />
+  </FormField>
+
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <!-- Type -->
+    <FormField label="Type" htmlFor="type">
+      <select id="type" name="type" class="select">
+        <option value="">All Types</option>
+        <option value="expense" selected={values.type === 'expense'}>
+          Expense
+        </option>
+        <option value="income" selected={values.type === 'income'}>
+          Income
+        </option>
+      </select>
+    </FormField>
+
+    <!-- Currency -->
+    <FormField label="Currency" htmlFor="currency">
+      <select id="currency" name="currency" class="select">
+        <option value="">All Currencies</option>
+        {normalizedCurrencyOptions.map((currencyCode) => (
+          <option value={currencyCode} selected={values.currency === currencyCode}>
+            {currencyCode}
+          </option>
+        ))}
+      </select>
+    </FormField>
+
+    <!-- Category -->
+    <CategorySelect
+      id="category_id"
+      categories={categories}
+      value={values.category_id || ''}
+      required={false}
+      label="Category"
+    />
+
+    <!-- Account -->
+    <AccountSelect
+      id="account_id"
+      accounts={accounts}
+      value={values.account_id || ''}
+      required={false}
+      label="Account"
+    />
+
+    <!-- Start Date -->
+    <FormField label="From Date" htmlFor="start_date">
+      <DatePicker
+        id="start_date"
+        name="start_date"
+        value={values.start_date || ''}
+        describedBy="start_date-error"
+      />
+      <FieldError fieldId="start_date" name="start_date" />
+    </FormField>
+
+    <!-- End Date -->
+    <FormField label="To Date" htmlFor="end_date">
+      <DatePicker
+        id="end_date"
+        name="end_date"
+        value={values.end_date || ''}
+        describedBy="end_date-error"
+      />
+      <FieldError fieldId="end_date" name="end_date" />
+    </FormField>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    <Button type="submit" variant="secondary" className="min-h-11 rounded-xl">
+      Apply filters
+    </Button>
+    <a href={action} class="button button-ghost min-h-11 rounded-xl">
+      Clear filters
+    </a>
+  </div>
+</form>
+
+<script>
+  import { fieldRules } from '@/lib/forms/field-rules.client';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+
+  onPageReady(() => {
+    const form = document.querySelector<HTMLFormElement>('[data-transaction-filters]');
+    if (!form) return;
+    const rules = fieldRules(form);
+    form.addEventListener('submit', (event) => {
+      if (rules.refuse()) event.preventDefault();
+    });
+  });
+</script>

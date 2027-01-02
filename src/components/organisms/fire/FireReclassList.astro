@@ -1,0 +1,63 @@
+---
+/**
+ * The rows of one classification-check list: the first few, then a "Show N more" button with the
+ * rest after it, so the folded rows come next in tab order once shown.
+ */
+import type { CheckRowView } from '@/lib/fire/classification-labels';
+import { splitCheckRows } from '@/lib/fire/classification-labels';
+import FireReclassRow from './FireReclassRow.astro';
+
+interface Props {
+  kind: 'category' | 'account';
+  noun: string;
+  rows: CheckRowView[];
+  current: string;
+  label: (name: string) => string;
+  options: ReadonlyArray<{ value: string; label: string }>;
+}
+
+const { kind, noun, rows, current, label, options } = Astro.props;
+const { shown, more } = splitCheckRows(rows);
+const moreId = `fire-reclass-${kind}-more`;
+const showLabel = `Show ${more.length} more ${noun}`;
+---
+
+<ul class="mt-1">
+  {shown.map((row) => (
+    <FireReclassRow
+      kind={kind}
+      row={row}
+      current={current}
+      label={label(row.name)}
+      options={options}
+    />
+  ))}
+</ul>
+{more.length > 0 && (
+  <>
+    <div class="border-t border-edge px-3 sm:px-4">
+      <button
+        type="button"
+        class="min-h-11 rounded-lg text-sm font-semibold underline underline-offset-2"
+        aria-expanded="false"
+        aria-controls={moreId}
+        data-reclass-more
+        data-show-label={showLabel}
+        data-hide-label={`Show fewer ${noun}`}
+      >
+        {showLabel}
+      </button>
+    </div>
+    <ul id={moreId} hidden>
+      {more.map((row) => (
+        <FireReclassRow
+          kind={kind}
+          row={row}
+          current={current}
+          label={label(row.name)}
+          options={options}
+        />
+      ))}
+    </ul>
+  </>
+)}

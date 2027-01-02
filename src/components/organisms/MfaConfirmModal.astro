@@ -1,0 +1,171 @@
+---
+/**
+ * MfaConfirmModal
+ *
+ * Reusable modal for confirming MFA actions that require the user's password.
+ * Used by disable-MFA and regenerate-backup-codes flows.
+ *
+ * Opens via: document.dispatchEvent(new CustomEvent('mfa:open-confirm', { detail }))
+ * Resolves via: document.dispatchEvent(new CustomEvent('mfa:confirm-result', { detail }))
+ */
+
+import Modal from '@/components/molecules/Modal.astro';
+import { ShieldCheck } from '@lucide/astro';
+
+export interface Props {
+  id?: string;
+}
+
+const { id = 'mfa-confirm-modal' } = Astro.props;
+import Button from '@/components/atoms/Button.astro';
+---
+
+<div data-mfa-confirm-modal-container data-id={id}>
+  <Modal id={id} title="" size="md" closable={false}>
+    <div class="space-y-6">
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-accent/10 text-accent">
+          <ShieldCheck size={24} class="stroke-current" aria-hidden="true" />
+        </div>
+        <div>
+          <h2
+            class="text-xl font-bold tracking-tight text-ink leading-none"
+            data-confirm-title
+          ></h2>
+          <p class="text-ink/60 text-sm mt-2 font-medium" data-confirm-description></p>
+        </div>
+      </div>
+
+      <form method="post" data-confirm-form class="space-y-4" novalidate>
+        <div>
+          <label
+            for={`${id}-code`}
+            class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60"
+          >
+            <span class="font-semibold">Account password</span>
+          </label>
+          <input
+            id={`${id}-code`}
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Enter your password"
+            class="input min-h-11 w-full"
+            data-testid="mfa-password-confirm-input"
+          />
+        </div>
+
+        <div class="hidden alert alert-danger text-sm" data-confirm-error role="alert"></div>
+
+        <div class="flex items-center gap-4 pt-2">
+          <Button
+            type="button"
+            variant="ghost"
+            className="min-h-11 flex-1 border-0 font-semibold"
+            data-confirm-cancel
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            className="min-h-11 flex-[2]"
+            data-confirm-submit
+            data-testid="mfa-confirm-submit"
+          >
+            Confirm
+          </Button>
+        </div>
+      </form>
+    </div>
+  </Modal>
+</div>
+
+<script>
+  const initializedContainers = new WeakSet<Element>();
+
+  function initMfaConfirmModal() {
+    document
+      .querySelectorAll<HTMLElement>('[data-mfa-confirm-modal-container]')
+      .forEach((container) => {
+        if (initializedContainers.has(container)) return;
+        initializedContainers.add(container);
+
+        const id = container.dataset.id;
+        if (!id) return;
+
+        const modal = document.getElementById(id) as HTMLDialogElement | null;
+        const titleEl = container.querySelector<HTMLElement>('[data-confirm-title]');
+        const descEl = container.querySelector<HTMLElement>('[data-confirm-description]');
+        const form = container.querySelector<HTMLFormElement>('[data-confirm-form]');
+        const passwordInput = container.querySelector<HTMLInputElement>('input[name="password"]');
+        const errorEl = container.querySelector<HTMLElement>('[data-confirm-error]');
+        const cancelBtn = container.querySelector<HTMLButtonElement>('[data-confirm-cancel]');
+        const submitBtn = container.querySelector<HTMLButtonElement>('[data-confirm-submit]');
+
+        if (!modal || !titleEl || !descEl || !form || !passwordInput || !errorEl) return;
+
+        const clearError = () => {
+          errorEl.textContent = '';
+          errorEl.classList.add('hidden');
+        };
+
+        const showError = (message: string) => {
+          errorEl.textContent = message;
+          errorEl.classList.remove('hidden');
+        };
+
+        const reset = () => {
+          clearError();
+          passwordInput.value = '';
+          if (submitBtn) submitBtn.disabled = false;
+        };
+
+        let answer: string | null = null;
+        const close = (password: string | null) => {
+          answer = password;
+          modal.close();
+        };
+        modal.addEventListener('close', () => {
+          const password = answer;
+          answer = null;
+          document.dispatchEvent(new CustomEvent('mfa:confirm-result', { detail: { password } }));
+        });
+
+        document.addEventListener('mfa:open-confirm', (event: Event) => {
+          const detail = (event as CustomEvent).detail || {};
+          reset();
+          titleEl.textContent = detail.title || 'Confirm Action';
+          descEl.textContent = detail.description || 'Enter your verification code to continue.';
+          if (submitBtn && detail.confirmLabel) {
+            submitBtn.textContent = detail.confirmLabel;
+          }
+          modal.showModal();
+          requestAnimationFrame(() => passwordInput.focus());
+        });
+
+        cancelBtn?.addEventListener('click', () => close(null));
+
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          clearError();
+
+          const password = passwordInput.value;
+          if (!password) {
+            showError('Please enter your password.');
+            return;
+          }
+
+          close(password);
+        });
+      });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initMfaConfirmModal);
+  } else {
+    initMfaConfirmModal();
+  }
+
+  document.addEventListener('astro:page-load', initMfaConfirmModal);
+</script>

@@ -1,0 +1,224 @@
+---
+/**
+ * Accounts overview: accounts, debt and net worth as a SummaryStrip, then the allocation card.
+ * Used by /accounts and the reports overview wealth section.
+ */
+
+import { Clock } from '@lucide/astro';
+
+import { sanitizeColor } from '@/lib/utils/budget';
+import type { Currency } from '@/lib/constants/currency';
+
+import AllocationBar from '@components/molecules/AllocationBar.astro';
+import SummaryStrip from '@components/molecules/SummaryStrip.astro';
+import type { SummaryStripItem } from '@components/molecules/summary-strip';
+
+export interface AllocationItem {
+  type: string;
+  percentage: number;
+  color: string;
+}
+
+const MAX_LEGEND_ITEMS = 7;
+const OTHERS_COLOR = '#9ca3af';
+
+export interface Props {
+  accountTotals: Array<{ currency: Currency; amount: number }>;
+  debtTotals?: Array<{ currency: Currency; amount: number }>;
+  distribution: AllocationItem[];
+  className?: string;
+  latestUpdate?: Date | string | null;
+  timeZone: string;
+  isHistoricalView?: boolean;
+  currentWealthCurrency?: Currency;
+}
+
+const {
+  accountTotals,
+  debtTotals = [],
+  distribution,
+  className = '',
+  latestUpdate,
+  timeZone,
+  isHistoricalView = false,
+  currentWealthCurrency,
+} = Astro.props;
+
+const currentWealth = currentWealthCurrency !== undefined;
+const currencyOrder = currentWealthCurrency
+  ? [currentWealthCurrency]
+  : [
+      ...new Set([
+        ...accountTotals.map((row) => row.currency),
+        ...debtTotals.map((row) => row.currency),
+      ]),
+    ];
+const accountTotalsMap = new Map(accountTotals.map((row) => [row.currency, row.amount]));
+const debtTotalsMap = new Map(debtTotals.map((row) => [row.currency, row.amount]));
+
+const visibleAccountTotals = currencyOrder
+  .map((currency) => ({ currency, amount: accountTotalsMap.get(currency) || 0 }))
+  .filter((row) => currentWealth || row.amount > 0);
+
+const visibleDebtTotals = currencyOrder
+  .map((currency) => ({ currency, amount: debtTotalsMap.get(currency) || 0 }))
+  .filter((row) => currentWealth || row.amount > 0);
+
+const netWorthTotals = currencyOrder
+  .map((currency) => ({
+    currency,
+    amount: (accountTotalsMap.get(currency) || 0) - (debtTotalsMap.get(currency) || 0),
+  }))
+  .filter(
+    (row) =>
+      currentWealth ||
+      (accountTotalsMap.get(row.currency) || 0) > 0 ||
+      (debtTotalsMap.get(row.currency) || 0) > 0
+  );
+
+const hasDebt = visibleDebtTotals.length > 0;
+
+const summaryItems: SummaryStripItem[] = [
+  {
+    key: 'accounts',
+    label: 'Total Accounts',
+    shortLabel: 'Accounts',
+    amounts: visibleAccountTotals,
+    tone: 'success',
+  },
+  ...(hasDebt
+    ? [
+        {
+          key: 'debt',
+          label: 'Total Debt',
+          shortLabel: 'Debt',
+          amounts: visibleDebtTotals,
+          tone: 'danger' as const,
+        },
+      ]
+    : []),
+  {
+    key: 'net-worth',
+    label: 'Net Worth',
+    amounts: netWorthTotals,
+    tone: netWorthTotals.some((row) => row.amount < 0) ? 'danger' : 'success',
+    info: 'Total accounts minus total debt. Positive means accounts exceed liabilities.',
+  },
+];
+
+const formattedLatestUpdate = latestUpdate
+  ? new Date(latestUpdate).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone,
+    })
+  : null;
+
+const sortedDistribution = [...distribution].sort((a, b) => b.percentage - a.percentage);
+
+const topTypes = sortedDistribution.slice(0, MAX_LEGEND_ITEMS);
+const remainingTypes = sortedDistribution.slice(MAX_LEGEND_ITEMS);
+const othersPercentage = remainingTypes.reduce((sum, item) => sum + item.percentage, 0);
+
+const displayDistribution: AllocationItem[] =
+  othersPercentage > 0
+    ? [...topTypes, { type: 'Others', percentage: othersPercentage, color: OTHERS_COLOR }]
+    : topTypes;
+
+// Generate accessible description for screen readers
+const allocationDescription = sortedDistribution
+  .map((item) => `${item.type} ${item.percentage}%`)
+  .join(', ');
+
+const allocationCard = 'bg-surface border border-edge rounded-card shadow-sm p-5 lg:p-6';
+
+const wrapperClasses = [currentWealth ? 'space-y-3' : 'space-y-4', className]
+  .filter(Boolean)
+  .join(' ');
+---
+
+<div class={wrapperClasses} aria-label="Accounts overview summary" data-testid="portfolio-total">
+  {currentWealth && (
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="text-lg font-bold">Current wealth</h2>
+      <p class="text-xs text-ink-muted">
+        {formattedLatestUpdate ? `As of ${formattedLatestUpdate}` : 'Snapshot date unavailable'} ·{' '}
+        {currentWealthCurrency}
+      </p>
+    </div>
+  )}
+  <SummaryStrip
+    items={summaryItems}
+    ariaLabel={currentWealth ? 'Current wealth summary' : 'Accounts summary'}
+    testId="portfolio-summary"
+    slim={currentWealth}
+  />
+
+  {/* Latest Update — floating metadata between sections */}
+  {formattedLatestUpdate && !currentWealth && (
+    <div class="flex items-center gap-2 text-xs text-ink/40 font-medium px-1">
+      <Clock size={12} class="stroke-current shrink-0" aria-hidden="true" />
+      <span>
+        {isHistoricalView ? 'Latest update in this period' : 'Latest update'}:{' '}
+        {formattedLatestUpdate}
+      </span>
+    </div>
+  )}
+
+  {/* Account Allocation Card */}
+  {displayDistribution.length > 0 && (
+    <div class={allocationCard}>
+      <h3 class="font-bold text-sm uppercase tracking-wider text-ink mb-4">Account Allocation</h3>
+
+      {/* Allocation Bar */}
+      <AllocationBar
+        segments={displayDistribution.map((item) => ({
+          label: item.type,
+          percentage: item.percentage,
+          color: item.color,
+        }))}
+        height="md"
+        ariaLabel={`Account allocation: ${allocationDescription}`}
+      />
+
+      {/* Legend */}
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-2 mt-4">
+        {displayDistribution.map((item) => {
+          const safeColor = sanitizeColor(item.color);
+          return (
+            <div class="flex items-center gap-2 py-0.5">
+              <div
+                class="w-2.5 h-2.5 rounded-full shrink-0"
+                style={`background-color: ${safeColor};`}
+                aria-hidden="true"
+              />
+              <span class="text-xs text-ink/60 font-medium truncate">{item.type}</span>
+              <span class="text-xs font-bold text-ink ml-auto shrink-0">{item.percentage}%</span>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Screen Reader Data Table */}
+      <table class="sr-only" aria-label="Account allocation data">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Percentage</th>
+          </tr>
+        </thead>
+        <tbody>
+          {displayDistribution.map((item) => (
+            <tr>
+              <td>{item.type}</td>
+              <td>{item.percentage}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )}
+</div>

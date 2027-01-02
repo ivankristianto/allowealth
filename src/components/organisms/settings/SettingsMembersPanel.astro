@@ -1,0 +1,121 @@
+---
+import Button from '@/components/atoms/Button.astro';
+import MemberList from '@/components/organisms/MemberList.astro';
+import { Clock, Mail, UserPlus, X } from '@lucide/astro';
+import type { SettingsInvitation, SettingsMember } from '@/lib/settings/workspace-data';
+
+export interface Props {
+  members: SettingsMember[];
+  invitations: SettingsInvitation[];
+  currentUserId: string;
+  isAdmin: boolean;
+  demoMode: boolean;
+}
+
+const { members, invitations, currentUserId, isAdmin, demoMode } = Astro.props;
+
+const cardClass = 'card rounded-card border border-edge bg-surface shadow-sm';
+---
+
+<section class={cardClass} aria-labelledby="settings-members-active" data-testid="settings-members">
+  <div class="card-section gap-3 p-3 sm:p-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0">
+        <h2 id="settings-members-active" class="text-base font-semibold text-primary">
+          {members.length} member{members.length !== 1 ? 's' : ''}
+        </h2>
+        <p class="text-sm text-ink-muted">Everyone here sees this workspace's money.</p>
+      </div>
+      {isAdmin && !demoMode && (
+        <Button
+          type="button"
+          variant="accent"
+          size="sm"
+          className="min-h-11 rounded-lg sm:rounded-xl"
+          data-open-modal="invite-member-modal"
+        >
+          <UserPlus size={16} class="stroke-current" aria-hidden="true" />
+          Invite Member
+        </Button>
+      )}
+    </div>
+
+    <MemberList members={members} currentUserId={currentUserId} isAdmin={isAdmin} />
+
+    <p class="text-sm text-ink-muted">
+      <a href="/settings/security" class="link link-quiet">
+        Sign-in &amp; security
+      </a>{' '}
+      is where each person sets their own password and two-step verification.
+    </p>
+  </div>
+</section>
+
+{/* Pending Invitations (Admin only) */}
+{!demoMode && isAdmin && invitations.length > 0 && (
+  <section class={cardClass} aria-labelledby="settings-members-pending">
+    <div class="card-section gap-3 p-3 sm:p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="settings-members-pending" class="text-base font-semibold text-primary">
+          Pending invitations
+        </h2>
+        <span class="badge badge-warning">{invitations.length} pending</span>
+      </div>
+
+      <ul class="divide-y divide-edge rounded-xl border border-edge" data-invitations-list>
+        {invitations.map((invitation) => (
+          <li
+            class="flex flex-wrap items-center justify-between gap-2 p-2"
+            data-invitation-item
+            data-invitation-id={invitation.id}
+          >
+            <div class="flex min-w-0 items-center gap-2">
+              <div class="flex size-10 shrink-0 items-center justify-center rounded-full bg-warning/10 text-warning">
+                <Mail size={20} class="stroke-current" aria-hidden="true" />
+              </div>
+              <div class="min-w-0">
+                <p class="wrap-anywhere font-semibold text-ink">{invitation.email}</p>
+                <p class="flex items-center gap-2 text-sm text-ink-muted">
+                  <Clock size={14} aria-hidden="true" />
+                  <span>
+                    Expires{' '}
+                    {new Date(invitation.expiresAt).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </span>
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="badge badge-warning badge-outline">{invitation.role}</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                shape="square"
+                className="size-11 min-h-11 rounded-xl border-0 text-danger hover:bg-danger/10 hover:text-danger"
+                aria-label={`Cancel invitation to ${invitation.email}`}
+                data-cancel-invitation
+                data-invitation-id={invitation.id}
+                data-invitation-email={invitation.email}
+              >
+                <X size={18} class="stroke-current" aria-hidden="true" />
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+)}
+
+{!demoMode && isAdmin && invitations.length === 0 && (
+  <p class="px-1 text-sm text-ink-muted">
+    No pending invitations. Invite Member sends a link that works for 7 days.
+  </p>
+)}
+
+{isAdmin && demoMode && (
+  <p class="px-1 text-sm text-ink-muted">Member invitations are disabled in demo mode.</p>
+)}

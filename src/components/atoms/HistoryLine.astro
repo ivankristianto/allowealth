@@ -1,0 +1,29 @@
+---
+import { LINE_BOX, type HistoryLineView } from '@/lib/accounts/history-line';
+
+export interface Props {
+  line: HistoryLineView;
+}
+
+const { line } = Astro.props;
+---
+
+<svg
+  viewBox={`0 0 ${LINE_BOX.width} ${LINE_BOX.height}`}
+  preserveAspectRatio="none"
+  class:list={[
+    'size-full overflow-visible fill-none stroke-2',
+    line.isUp ? 'stroke-success' : 'stroke-ink-muted',
+  ]}
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  aria-hidden="true"
+  data-history-line
+>
+  <polyline points={line.points} vector-effect="non-scaling-stroke"></polyline>
+  <path
+    d={`M${line.end.x} ${line.end.y}h.01`}
+    class="stroke-5"
+    vector-effect="non-scaling-stroke"
+  ></path>
+</svg>

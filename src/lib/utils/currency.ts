@@ -1,0 +1,167 @@
+import Decimal from 'decimal.js';
+import type { Currency } from '@/lib/enums';
+
+// Configure Decimal.js for financial applications
+Decimal.set({
+  precision: 28, // Standard financial precision
+  rounding: Decimal.ROUND_HALF_UP,
+});
+
+/**
+ * Helper to safely create a Decimal instance
+ * @returns Decimal instance or null if invalid
+ */
+function safeDecimal(value: unknown): Decimal | null {
+  try {
+    const strValue = (value ?? '0') as string | number;
+    const decimal = new Decimal(strValue);
+    return decimal.isFinite() ? decimal : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Parse user input for currency amount
+ * Handles common formats: "1.5M", "1.5k", "1500000", "1,500,000"
+ * @param input - User input string
+ * @returns Parsed amount as string (decimal)
+ */
+export function parseCurrencyInput(input: string): string {
+  if (!input || typeof input !== 'string') {
+    return '0';
+  }
+
+  // Trim and validate length to prevent abuse
+  const trimmed = input.trim();
+  if (trimmed.length > 50) {
+    return '0';
+  }
+
+  // Remove all non-numeric characters except dots and minus
+  let cleaned = trimmed.replace(/[^\d.,-]/g, '');
+
+  if (!cleaned || cleaned === '' || cleaned === '-' || cleaned === '.' || cleaned === ',') {
+    return '0';
+  }
+
+  const dotCount = (cleaned.match(/\./g) || []).length;
+  const commaCount = (cleaned.match(/,/g) || []).length;
+  if (dotCount > 1 || commaCount > 1) {
+    return '0';
+  }
+
+  const multiplierMatch = cleaned.match(/^([\d.,]+)([mkMK])$/i);
+  if (multiplierMatch) {
+    const numStr = multiplierMatch[1];
+    const multiplier = multiplierMatch[2]?.toLowerCase();
+    if (!numStr || !multiplier) return '0';
+
+    const baseNum = safeDecimal(numStr.replace(/,/g, ''));
+    if (baseNum === null || baseNum.isNegative()) return '0';
+
+    let num = baseNum;
+    if (multiplier === 'k') num = num.times(1000);
+    if (multiplier === 'm') num = num.times(1000000);
+
+    // Sanity check for reasonable range
+    if (num.gt(1e15)) return '0';
+
+    return num.toString();
+  }
+
+  // Handle comma as decimal separator (Indonesian format)
+  if (cleaned.includes(',') && !cleaned.includes('.')) {
+    // Only comma, treat as decimal separator
+    cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+  } else if (cleaned.includes(',') && cleaned.includes('.')) {
+    // Both present, assume comma is thousands separator
+    cleaned = cleaned.replace(/,/g, '');
+  }
+
+  const parsed = safeDecimal(cleaned);
+  if (parsed === null) return '0';
+
+  // Sanity check for reasonable range
+  if (parsed.isNegative() || parsed.gt(1e15)) return '0';
+
+  return parsed.toString();
+}
+
+/**
+ * Convert currency amount using an exchange rate
+ * @param amount - Amount as string
+ * @param fromCurrency - Source currency
+ * @param toCurrency - Target currency
+ * @param rate - Exchange rate (from to to)
+ * @returns Converted amount as string
+ */
+export function convertCurrency(
+  amount: string,
+  fromCurrency: Currency,
+  toCurrency: Currency,
+  rate: string
+): string {
+  if (fromCurrency === toCurrency) {
+    return amount;
+  }
+
+  const num = safeDecimal(amount);
+  const rateNum = safeDecimal(rate);
+
+  if (num === null || rateNum === null || rateNum.isZero()) {
+    return '0';
+  }
+
+  return num.times(rateNum).toString();
+}
+
+/**
+ * Add two currency amounts (safe for decimals stored as strings)
+ * @param a - First amount
+ * @param b - Second amount
+ * @returns Sum as string
+ */
+export function addCurrency(a: string, b: string): string {
+  const numA = safeDecimal(a);
+  const numB = safeDecimal(b);
+  if (numA === null || numB === null) return '0';
+  return numA.plus(numB).toString();
+}
+
+/**
+ * Subtract two currency amounts (safe for decimals stored as strings)
+ * @param a - First amount
+ * @param b - Second amount
+ * @returns Difference as string
+ */
+export function subtractCurrency(a: string, b: string): string {
+  const numA = safeDecimal(a);
+  const numB = safeDecimal(b);
+  if (numA === null || numB === null) return '0';
+  return numA.minus(numB).toString();
+}
+
+/**
+ * Multiply currency amount by a factor
+ * @param amount - Amount
+ * @param factor - Multiplier
+ * @returns Product as string
+ */
+export function multiplyCurrency(amount: string, factor: number): string {
+  const num = safeDecimal(amount);
+  if (num === null) return '0';
+  return num.times(factor).toString();
+}
+
+/**
+ * Divide currency amount by a factor
+ * @param amount - Amount
+ * @param divisor - Divisor
+ * @returns Quotient as string
+ */
+export function divideCurrency(amount: string, divisor: number): string {
+  const num = safeDecimal(amount);
+  if (num === null || divisor === 0) return '0';
+  return num.dividedBy(divisor).toString();
+}

@@ -1,0 +1,46 @@
+# Transaction Response Schema
+TransactionResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          $ref: './Transaction.yml#/Transaction'
+
+CreateTransactionResponse:
+  allOf:
+    - $ref: './ApiErrorResponse.yml#/ApiResponse'
+    - type: object
+      required: [success, data]
+      properties:
+        data:
+          allOf:
+            - $ref: './Transaction.yml#/Transaction'
+            - type: object
+              properties:
+                balance_updates:
+                  type: object
+                  description: >-
+                    What the new entry did to each account's balance. Present for a transfer, and with
+                    only `from` for an expense or income on a credit card.
+                  required: [from]
+                  properties:
+                    from:
+                      $ref: '#/BalanceUpdate'
+                    to:
+                      $ref: '#/BalanceUpdate'
+
+BalanceUpdate:
+  type: object
+  required: [account_id, moved, message]
+  properties:
+    account_id:
+      type: string
+    moved:
+      type: boolean
+      description: Whether this entry changed the account's balance.
+    message:
+      type: string
+      description: The same answer in words, with the reason when the balance did not change.
+      example: This transfer changed the balance.

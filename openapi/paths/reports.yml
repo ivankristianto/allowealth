@@ -1,0 +1,1094 @@
+# Report endpoint paths
+paths:
+  /api/reports:
+    get:
+      tags: [Reports]
+      summary: Overview report
+      description: |
+        Retrieve a lightweight financial overview for the given period: income,
+        expense and savings totals, savings rate, a monthly trend, and income and
+        expense totals by category. Use `/api/reports/expenses` or
+        `/api/reports/income` for the detailed reports.
+
+        All amounts are decimal strings in the selected currency. Only
+        transactions recorded in that currency are counted; nothing is converted.
+
+        Supports JSON (default) and server-rendered HTML partials
+        (`_render=html`, browser use only).
+
+        **Validation order:** `_partial`, `range`, `period`, `currency`,
+        `user_id`. The first failure returns 400 with one of these codes:
+        `INVALID_PARTIAL`, `INVALID_RANGE`, `MISSING_PERIOD`,
+        `INVALID_PERIOD_FORMAT`, `INVALID_MONTH`, `INVALID_YEAR`,
+        `INVALID_CURRENCY`, `INVALID_USER_ID`. Period validation messages can
+        include the submitted value. Use the error code for programmatic handling.
+
+        **Report Types:**
+        - Monthly: one month (`period=YYYY-MM`)
+        - Yearly: one calendar year (`period=YYYY`)
+        HTML fragments require a period available in the report picker.
+      x-required-permission: reports:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Report range type
+          schema:
+            type: string
+            enum: [monthly, yearly]
+          example: monthly
+        - name: period
+          in: query
+          required: true
+          description: |
+            Period to report on. Year must be 2000 to 2100.
+            - For monthly: YYYY-MM with a two-digit month (e.g., "2026-03")
+            - For yearly: YYYY (e.g., "2026")
+          schema:
+            type: string
+            pattern: '^\d{4}(-\d{2})?$'
+          example: "2026-03"
+        - name: currency
+          in: query
+          description: |
+            Currency to aggregate. Defaults to the workspace primary currency when
+            omitted. Must be the workspace primary or secondary currency, otherwise
+            400 `INVALID_CURRENCY`.
+          schema:
+            type: string
+            enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+        - name: user_id
+          in: query
+          description: |
+            Optional workspace member ID. Narrows every total, the trend and the
+            category lists to transactions that member created. 400
+            `INVALID_USER_ID` when the ID is not a member of the workspace.
+          schema:
+            type: string
+        - name: _render
+          in: query
+          description: |
+            Response format. `html` returns server-rendered partials for the web
+            app and requires the header `X-Requested-With: XMLHttpRequest`;
+            without it the request gets 403 with a JSON body
+            `{ success: false, error: { message } }` and no code. API clients
+            should omit this parameter.
+          schema:
+            type: string
+            enum: [json, html]
+            default: json
+        - name: _partial
+          in: query
+          description: |
+            Which partial(s) to render when using HTML format. Validated on every
+            request (an unknown value returns 400 `INVALID_PARTIAL` even for JSON)
+            but otherwise ignored for JSON.
+            - summary: Summary metrics cards
+            - charts: Trend chart
+            - creeping: Spending categories that keep rising over the last six full months
+            - previews: Expense and income preview cards
+            - wealth: Account totals, debt totals and allocation
+            - selector: Report selector controls (only when requested by name; `all` does not include it)
+            - all: summary, creeping, charts, previews and wealth (default)
+          schema:
+            type: string
+            enum: [summary, creeping, charts, previews, wealth, selector, all]
+            default: all
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/OverviewReportResponse.yml#/OverviewReportResponse'
+              example:
+                success: true
+                data:
+                  totalIncome: "9750000"
+                  totalExpenses: "4735000"
+                  netSavings: "5015000"
+                  savingsRate: "51.44"
+                  trendData:
+                    - name: "Jan"
+                      income: "25245000"
+                      expenses: "33719000"
+                    - name: "Feb"
+                      income: "60525000"
+                      expenses: "41816000"
+                    - name: "Mar"
+                      income: "9750000"
+                      expenses: "4735000"
+                  expensePreview:
+                    topCategories:
+                      - name: "Utilities"
+                        value: "1850000"
+                      - name: "Dining"
+                        value: "905000"
+                    total: "4735000"
+                  incomePreview:
+                    topCategories:
+                      - name: "Salary"
+                        value: "7500000"
+                        sourceType: "active"
+                      - name: "Dividends"
+                        value: "2250000"
+                        sourceType: "passive"
+                    total: "9750000"
+            text/html:
+              schema:
+                type: string
+                description: |
+                  Server-rendered HTML fragments with PARTIAL markers.
+                  Each partial is prefixed with a comment marker (e.g., `<!-- PARTIAL:summary -->`).
+              example: |
+                <!-- PARTIAL:summary -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">...</div>
+
+                <!-- PARTIAL:charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">...</div>
+
+                <!-- PARTIAL:previews -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">...</div>
+        '400':
+          description: Bad request - invalid parameters
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ApiErrorResponse.yml#/ApiResponse'
+              examples:
+                invalidRange:
+                  value:
+                    success: false
+                    error:
+                      message: "Invalid range parameter. Must be 'monthly' or 'yearly'."
+                      code: "INVALID_RANGE"
+                missingPeriod:
+                  value:
+                    success: false
+                    error:
+                      message: "Period parameter is required."
+                      code: "MISSING_PERIOD"
+                invalidPeriod:
+                  value:
+                    success: false
+                    error:
+                      message: "Invalid monthly period format. Expected 'YYYY-MM', got '2026-3'."
+                      code: "INVALID_PERIOD_FORMAT"
+                invalidYearlyPeriod:
+                  value:
+                    success: false
+                    error:
+                      message: "Invalid yearly period format. Expected 'YYYY', got '2026-03'."
+                      code: "INVALID_PERIOD_FORMAT"
+                invalidMonth:
+                  value:
+                    success: false
+                    error:
+                      message: "Invalid month: 13. Must be between 1 and 12."
+                      code: "INVALID_MONTH"
+                invalidYear:
+                  value:
+                    success: false
+                    error:
+                      message: "Invalid year: 1999. Must be between 2000 and 2100."
+                      code: "INVALID_YEAR"
+                invalidCurrency:
+                  value:
+                    success: false
+                    error:
+                      message: "Invalid currency parameter for this workspace."
+                      code: "INVALID_CURRENCY"
+                invalidUserId:
+                  value:
+                    success: false
+                    error:
+                      message: "Invalid user_id: not a member of this workspace."
+                      code: "INVALID_USER_ID"
+                invalidPartial:
+                  value:
+                    success: false
+                    error:
+                      message: "Invalid _partial parameter. Must be one of: summary, charts, previews, wealth, selector, all."
+                      code: "INVALID_PARTIAL"
+            text/html:
+              schema:
+                type: string
+                description: Error message rendered as an HTML alert (only for accepted `_render=html` requests)
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/reports/expenses:
+    get:
+      tags: [Reports]
+      summary: Get expense detail report
+      description: |
+        Retrieve the expense report for the given period: totals, budget health,
+        expenses by category, a monthly trend, budgeted category rows, the
+        recurring versus one-time split (monthly only) and per-member totals.
+
+        All amounts are decimal strings in the selected currency, except
+        `budgetHealth` (a number). Only transactions recorded in that currency are
+        counted. `user_id` narrows everything except `memberSummary` and
+        `recurringBreakdown`, which always cover the whole workspace.
+
+        Supports JSON (default) and server-rendered HTML partials
+        (`_render=html`, browser use only).
+
+        **Validation order:** `_partial`, `range`, `period`, `currency`,
+        `user_id`. The first failure returns 400 with one of these codes:
+        `INVALID_PARTIAL`, `INVALID_RANGE`, `MISSING_PERIOD`,
+        `INVALID_PERIOD_FORMAT`, `INVALID_MONTH`, `INVALID_YEAR`,
+        `INVALID_CURRENCY`, `INVALID_USER_ID`. Messages match the overview
+        report's.
+        HTML fragments require a period available in the report picker.
+      x-required-permission: reports:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Report range type
+          schema:
+            type: string
+            enum: [monthly, yearly]
+          example: monthly
+        - name: period
+          in: query
+          required: true
+          description: |
+            Period to report on. Year must be 2000 to 2100.
+            - For monthly: YYYY-MM with a two-digit month (e.g., "2026-03")
+            - For yearly: YYYY (e.g., "2026")
+          schema:
+            type: string
+            pattern: '^\d{4}(-\d{2})?$'
+          example: "2026-03"
+        - name: currency
+          in: query
+          description: |
+            Currency to aggregate. Defaults to the workspace primary currency when
+            omitted. Must be the workspace primary or secondary currency, otherwise
+            400 `INVALID_CURRENCY`.
+          schema:
+            type: string
+            enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+        - name: user_id
+          in: query
+          description: |
+            Optional workspace member ID. Narrows totals, budget health, category
+            data and the trend to transactions that member created; does not
+            narrow `memberSummary` or `recurringBreakdown`. 400 `INVALID_USER_ID`
+            when the ID is not a member of the workspace.
+          schema:
+            type: string
+        - name: _render
+          in: query
+          description: |
+            Response format. `html` returns server-rendered partials for the web
+            app and requires the header `X-Requested-With: XMLHttpRequest`;
+            without it the request gets 403 with a JSON body
+            `{ success: false, error: { message } }` and no code. API clients
+            should omit this parameter.
+          schema:
+            type: string
+            enum: [json, html]
+            default: json
+        - name: _partial
+          in: query
+          description: |
+            Which partial(s) to render when using HTML format. Validated on every
+            request (an unknown value returns 400 `INVALID_PARTIAL` even for JSON)
+            but otherwise ignored for JSON.
+            - summary: Budget summary cards
+            - charts: Expense donut chart and recurring breakdown
+            - table: Category table with spending details
+            - members: Per-member spending breakdown
+            - selector: Report selector controls (only when requested by name; `all` does not include it)
+            - all: summary, charts, table and members (default)
+          schema:
+            type: string
+            enum: [summary, charts, table, members, selector, all]
+            default: all
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ReportResponse.yml#/ReportResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/reports/income:
+    get:
+      tags: [Reports]
+      summary: Get income detail report
+      description: |
+        Retrieve the income report for the given period: totals by source type
+        with growth against the previous period, income by category, a monthly
+        trend by source type, per-member totals, and a paginated transaction
+        history.
+
+        All amounts are decimal strings in the selected currency. Only
+        transactions recorded in that currency are counted.
+
+        Filters apply unevenly:
+        - `user_id` narrows everything except `members`.
+        - `source_type` and `category_id` narrow `history` only.
+
+        Supports JSON (default) and server-rendered HTML partials
+        (`_render=html`, browser use only).
+
+        **Validation order:** `_partial`, `range`, `period`, `currency`,
+        `user_id`. The first failure returns 400 with one of these codes:
+        `INVALID_PARTIAL`, `INVALID_RANGE`, `MISSING_PERIOD`,
+        `INVALID_PERIOD_FORMAT`, `INVALID_MONTH`, `INVALID_YEAR`,
+        `INVALID_CURRENCY`, `INVALID_USER_ID`. `page`, `pageSize`,
+        `source_type` and `category_id` never cause a 400: bad values are
+        clamped or ignored.
+        HTML fragments require a period available in the report picker.
+      x-required-permission: reports:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Report range type
+          schema:
+            type: string
+            enum: [monthly, yearly]
+          example: monthly
+        - name: period
+          in: query
+          required: true
+          description: |
+            Period to report on. Year must be 2000 to 2100.
+            - For monthly: YYYY-MM with a two-digit month (e.g., "2026-03")
+            - For yearly: YYYY (e.g., "2026")
+          schema:
+            type: string
+            pattern: '^\d{4}(-\d{2})?$'
+          example: "2026-03"
+        - name: currency
+          in: query
+          description: |
+            Currency to aggregate. Defaults to the workspace primary currency when
+            omitted. Must be the workspace primary or secondary currency, otherwise
+            400 `INVALID_CURRENCY`.
+          schema:
+            type: string
+            enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+        - name: user_id
+          in: query
+          description: |
+            Optional workspace member ID. Narrows everything except `members` to
+            transactions that member created. 400 `INVALID_USER_ID` when the ID is
+            not a member of the workspace.
+          schema:
+            type: string
+        - name: page
+          in: query
+          description: History page number. Values below 1 or non-numeric values become 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          description: History page size. Clamped to 1..100; non-numeric values become 25.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+        - name: source_type
+          in: query
+          description: |
+            Optional income source classification to filter `history` by. Any
+            other value is ignored without an error.
+          schema:
+            type: string
+            enum: [active, passive, other]
+        - name: category_id
+          in: query
+          description: |
+            Optional income category ID (21-character nanoid) to filter `history`
+            by. A value that is not a valid nanoid is ignored without an error.
+          schema:
+            type: string
+        - name: _render
+          in: query
+          description: |
+            Response format. `html` returns server-rendered partials for the web
+            app and requires the header `X-Requested-With: XMLHttpRequest`;
+            without it the request gets 403 with a JSON body
+            `{ success: false, error: { message } }` and no code. API clients
+            should omit this parameter.
+          schema:
+            type: string
+            enum: [json, html]
+            default: json
+        - name: _partial
+          in: query
+          description: |
+            Which partial(s) to render when using HTML format. Validated on every
+            request (an unknown value returns 400 `INVALID_PARTIAL` even for JSON)
+            but otherwise ignored for JSON.
+            - summary: Income summary metrics cards
+            - sources: Income by category table
+            - members: Per-member income breakdown
+            - history: Paginated income transaction history
+            - selector: Report selector controls (only when requested by name; `all` does not include it)
+            - all: summary, sources, members and history (default)
+          schema:
+            type: string
+            enum: [summary, sources, members, history, selector, all]
+            default: all
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/IncomeReportResponse.yml#/IncomeReportResponse'
+              example:
+                success: true
+                data:
+                  summary:
+                    totalIncome: "9750000"
+                    activeIncome: "8250000"
+                    passiveIncome: "1500000"
+                    otherIncome: "0"
+                    growthVsPreviousPeriod: "15.50"
+                    previousPeriodLabel: "Feb 2026"
+                  sourceMix:
+                    - id: "category-1"
+                      name: "Salary"
+                      value: "7500000"
+                      sourceType: "active"
+                    - id: "category-2"
+                      name: "Dividends"
+                      value: "1500000"
+                      sourceType: "passive"
+                    - id: "category-3"
+                      name: "Freelance"
+                      value: "750000"
+                      sourceType: "active"
+                  sourceGroupTrend:
+                    - name: "Mar"
+                      active: "8250000"
+                      passive: "1500000"
+                      other: "0"
+                  members:
+                    - userId: "aBcD3fGh1jKlMn0pQrStU"
+                      userName: "Alex"
+                      totalIncome: "9750000"
+                      transactionCount: 3
+                  history:
+                    transactions:
+                      - id: "tXn4bC9dE2fG7hJ1kL3mN"
+                        description: "Monthly Salary"
+                        amount: "7500000"
+                        currency: "IDR"
+                        transaction_date: "2026-03-01T05:00:00.000Z"
+                        category_name: "Salary"
+                        category_icon: "banknote"
+                        category_color: "bg-success"
+                        income_source_type: "active"
+                        created_by_name: "Alex"
+                    total: 1
+                    page: 1
+                    pageSize: 25
+                    appliedFilters: {}
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/reports/members:
+    get:
+      tags: [Reports]
+      summary: Get member spending summary
+      description: |
+        Retrieve per-member income, expenses, net savings and transaction counts
+        for a monthly or yearly period, across the whole workspace. JSON is the default.
+        The app can request an HTML fragment for summary or member detail.
+        HTML requests require `X-Requested-With: XMLHttpRequest` and a period
+        available in the report picker.
+        Amounts are decimal strings in the selected currency; only transactions
+        recorded in that currency are counted.
+
+        **Validation order:** `range`, `period`, `currency`. 400 codes:
+        `INVALID_RANGE` (message "Invalid range. Must be 'monthly' or
+        'yearly'."), `MISSING_PERIOD`, `INVALID_PERIOD` (every malformed or
+        out-of-range period, unlike the other report routes), and
+        `INVALID_CURRENCY`.
+      x-required-permission: reports:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: range
+          in: query
+          required: true
+          description: Report range type
+          schema:
+            type: string
+            enum: [monthly, yearly]
+        - name: period
+          in: query
+          required: true
+          description: |
+            Period to summarize. Year must be 2000 to 2100.
+            - For monthly: YYYY-MM with a two-digit month (e.g., "2026-03")
+            - For yearly: YYYY (e.g., "2026")
+          schema:
+            type: string
+            pattern: '^\d{4}(-\d{2})?$'
+        - name: currency
+          in: query
+          description: |
+            Currency to aggregate. Defaults to the workspace primary currency when
+            omitted. Must be the workspace primary or secondary currency, otherwise
+            400 `INVALID_CURRENCY`.
+          schema:
+            type: string
+            enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+        - name: _render
+          in: query
+          schema:
+            type: string
+            enum: [html, json]
+            default: json
+        - name: user_id
+          in: query
+          description: Workspace member ID for an HTML detail fragment. JSON still returns the workspace summary.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/MemberSummaryResponse.yml#/MemberSummaryResponse'
+            text/html:
+              schema:
+                type: string
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          description: The requested workspace member is unavailable.
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/reports/category-drilldown:
+    get:
+      tags: [Reports]
+      summary: Get category drill-down
+      description: |
+        List one category's transactions for a monthly or yearly period in one
+        currency, newest first, with offset pagination. The web app uses it for
+        the category detail modal, so several fields (`categoryName`,
+        `categoryIcon`, `categoryColor`, `spent`, `budgetLimit`) are display
+        values echoed from the query string rather than read from the database.
+
+        Errors are always JSON, even with `_render=html`.
+
+        **Validation order and 400 codes:** `categoryId` (`MISSING_CATEGORY_ID`,
+        `INVALID_CATEGORY_ID`), `categoryName` (`MISSING_CATEGORY_NAME`),
+        `range` (`INVALID_RANGE`), `period` present (`MISSING_PERIOD`),
+        `currency` (`INVALID_CURRENCY` when missing or unsupported,
+        `UNSUPPORTED_WORKSPACE_CURRENCY` when not a workspace currency), then
+        `period` format (`INVALID_PERIOD_FORMAT`, `INVALID_MONTH`,
+        `INVALID_YEAR`). 404 `CATEGORY_NOT_FOUND` when the category does not
+        exist in the workspace.
+      x-required-permission: reports:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: categoryId
+          in: query
+          required: true
+          description: Category ID, a 21-character nanoid
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]{21}$'
+          example: V1StGXR8_Z5jdHi6B-myT
+        - name: categoryName
+          in: query
+          required: true
+          description: Category name to echo back in `categoryName` and in each transaction's `category.name`. Not checked against the category.
+          schema:
+            type: string
+          example: Groceries
+        - name: range
+          in: query
+          required: true
+          description: Report range type
+          schema:
+            type: string
+            enum: [monthly, yearly]
+          example: monthly
+        - name: period
+          in: query
+          required: true
+          description: |
+            Period to list. Year must be 2000 to 2100.
+            - For monthly: YYYY-MM with a two-digit month (e.g., "2026-03")
+            - For yearly: YYYY (e.g., "2026")
+          schema:
+            type: string
+            pattern: '^\d{4}(-\d{2})?$'
+          example: "2026-03"
+        - name: user_id
+          in: query
+          description: Optionally restrict transactions to this workspace member.
+          schema:
+            type: string
+        - name: currency
+          in: query
+          required: true
+          description: |
+            Currency of the transactions to list. Required here, with no default.
+            Must be the workspace primary or secondary currency.
+          schema:
+            type: string
+            enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+          example: IDR
+        - name: categoryType
+          in: query
+          description: |
+            Transaction type to list. Defaults to the category's own type. Not
+            validated: any other value matches no transactions and is echoed in
+            each transaction's `type`.
+          schema:
+            type: string
+            enum: [expense, income]
+        - name: limit
+          in: query
+          description: Page size. Clamped to 1..500; non-numeric values become 100.
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+        - name: offset
+          in: query
+          description: Number of transactions to skip. Negative values become 0; non-numeric values become 0.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: categoryIcon
+          in: query
+          description: Display only. Echoed in `categoryIcon`.
+          schema:
+            type: string
+            default: tag
+        - name: categoryColor
+          in: query
+          description: Display only. Echoed in `categoryColor`.
+          schema:
+            type: string
+            default: bg-base-300
+        - name: spent
+          in: query
+          description: Display only. A finite decimal. HTML retains its precision; JSON echoes it as a number.
+          schema:
+            type: number
+            default: 0
+        - name: budgetLimit
+          in: query
+          description: Display only. A finite decimal. HTML retains its precision; JSON echoes it as a number or null.
+          schema:
+            type: number
+        - name: recurringTotal
+          in: query
+          description: Display only, HTML only. A finite decimal. When it is above `budgetLimit`, the details say by how much.
+          schema:
+            type: number
+        - name: _render
+          in: query
+          description: |
+            Response format. `html` returns the server-rendered modal body for the
+            web app and requires the header `X-Requested-With: XMLHttpRequest`;
+            without it the request gets 403 with a JSON body
+            `{ success: false, error: { message } }` and no code. API clients
+            should omit this parameter.
+          schema:
+            type: string
+            enum: [json, html]
+            default: json
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/CategoryDrilldownResponse.yml#/CategoryDrilldownResponse'
+            text/html:
+              schema:
+                type: string
+                description: Server-rendered modal content (only for accepted `_render=html` requests)
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/reports/fire:
+    get:
+      tags: [Reports]
+      summary: FIRE summary
+      description: |
+        Savings rate, monthly burn, net worth, runway, FIRE numbers, monthly rows, expense
+        categories, allocation and installment roll-offs, computed on the server. Send both
+        dates or neither. With neither, the range is the 12 full months before the current
+        workspace month. A range may cover at most 120 months. The MCP tool `get_fire_summary`
+        returns the same object.
+
+        Amounts and percentages are decimal strings. Converted amounts are in the workspace
+        primary currency (`currency`), whole units for IDR, JPY and KRW and 2 decimals otherwise.
+        A currency with no usable exchange rate is listed in `missing_fx` and left out of the
+        converted totals.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: start_date
+          in: query
+          description: First day of the range. Requires `end_date`.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/IsoDate'
+        - name: end_date
+          in: query
+          description: Last day of the range. Requires `start_date`.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/IsoDate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/FireSummaryResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+
+  /api/reports/fire/projection:
+    get:
+      tags: [Reports]
+      summary: FIRE projection
+      description: |
+        The FIRE simulator's year-by-year projection, in today's money, for the FIRE summary of
+        the same range. Year 0 is today's investable net worth. Each later year compounds the
+        balance at `real_return_pct` and adds the range's annual surplus. The two targets are
+        that year's burn over the withdrawal rates in the FIRE plan. `comparison` sets three
+        options side by side on the same projection: keep saving, stop saving early and go
+        part-time.
+
+        Send both dates or neither, as for `GET /api/reports/fire`. Amounts are decimal strings
+        in the workspace primary currency, whole units for IDR, JPY and KRW and 2 decimals
+        otherwise.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: start_date
+          in: query
+          description: First day of the range. Requires `end_date`.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/IsoDate'
+        - name: end_date
+          in: query
+          description: Last day of the range. Requires `start_date`.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/IsoDate'
+        - name: real_return_pct
+          in: query
+          required: true
+          description: Yearly return after inflation in percent, above 0 and at most 30, up to 2 decimals.
+          schema:
+            type: string
+            pattern: '^\d{1,3}(\.\d{1,2})?$'
+            example: '4.5'
+        - name: deploy_excess_cash
+          in: query
+          description: Add the cash above the emergency fund to the starting portfolio.
+          schema:
+            type: string
+            enum: ['true', 'false']
+            default: 'false'
+        - name: redirect_rolloffs
+          in: query
+          description: |
+            Invest an installment's payments from the month after its last one, and take them
+            out of the burn the targets are sized on.
+          schema:
+            type: string
+            enum: ['true', 'false']
+            default: 'false'
+        - name: annual_trim
+          in: query
+          description: Yearly spending cut moved from burn to savings. Clamped to the yearly burn.
+          schema:
+            type: string
+            pattern: '^\d{1,15}(\.\d{1,2})?$'
+            default: '0'
+        - name: stop_work_years
+          in: query
+          description: |
+            For `comparison`, the number of years from today until work stops. Kept between 1 and
+            the last projected year. Defaults to the target FIRE age in the plan, or age 50 when none
+            is set. Without a birth year, or from age 60 on, it defaults to 15 years or the last
+            projected year, whichever comes first.
+          schema:
+            type: string
+            pattern: '^\d{1,2}$'
+        - name: part_time_income
+          in: query
+          description: |
+            For `comparison`, the part-time income of one month in the primary currency. Defaults
+            to about half of a month's burn.
+          schema:
+            type: string
+            pattern: '^\d{1,15}(\.\d{1,2})?$'
+        - name: withdrawal
+          in: query
+          description: For `comparison`, which withdrawal rate of the FIRE plan sizes the amounts.
+          schema:
+            type: string
+            enum: [primary, conservative]
+            default: primary
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/FireProjectionResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+  /api/reports/fire/next-deposit:
+    get:
+      tags: [Reports]
+      summary: Next deposit split
+      description: |
+        Splits a deposit across stocks, bonds, mutual funds and gold so the mix moves toward the
+        workspace's target mix without selling. The split counts the deposit itself, so a class at
+        or slightly above target can get a part. Other asset classes and debt stay out of the total
+        and the percentages.
+
+        Parts are rounded to a power of ten near 1% of the deposit, never below the currency's
+        smallest unit, and the largest part takes the remainder. Amounts are decimal strings in
+        the workspace primary currency, whole units for IDR, JPY and KRW and 2 decimals otherwise.
+        Set the targets with `target_mix` in `PUT /api/settings/fire`.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: deposit
+          in: query
+          description: >-
+            Amount to split, in the primary currency. Defaults to the monthly top-up saved on the
+            Forecast page, or 0 when none is saved.
+          schema:
+            type: string
+            pattern: '^\d{1,15}(\.\d{1,2})?$'
+            example: '10000000'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/NextDepositResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+  /api/reports/monthly-summary:
+    get:
+      tags: [Reports]
+      summary: Monthly cash-flow summary
+      description: |
+        Income, gross expense, pass-through, forced savings, net burn and savings rate for
+        each calendar month in the range, oldest first, with totals. Transfers never count as
+        income or expense. A range may cover at most 120 months. The MCP tool
+        `get_monthly_summary` returns the same object.
+
+        Amounts and percentages are decimal strings. Converted amounts are in the workspace
+        primary currency (`currency`), whole units for IDR, JPY and KRW and 2 decimals otherwise.
+        A currency with no usable exchange rate is listed in `missing_fx` and left out of the
+        converted totals.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: start_date
+          in: query
+          required: true
+          description: First day of the range.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/IsoDate'
+        - name: end_date
+          in: query
+          required: true
+          description: Last day of the range.
+          schema:
+            $ref: '../schemas/FireAnalytics.yml#/IsoDate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/MonthlySummaryResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/reports/net-worth-breakdown:
+    get:
+      tags: [Reports]
+      summary: Net worth breakdown
+      description: |
+        Current balances by asset class and by currency at the latest exchange rate, with net
+        worth, liquid cash, investable assets and the active accounts whose balance was last
+        updated more than 30 days ago. The MCP tool `get_net_worth_breakdown` returns the same
+        object.
+
+        Amounts and percentages are decimal strings. Converted amounts are in the workspace
+        primary currency (`currency`), whole units for IDR, JPY and KRW and 2 decimals otherwise.
+        A currency with no usable exchange rate is listed in `missing_fx` and left out of the
+        converted totals.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/NetWorthBreakdownResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/reports/investment-performance:
+    get:
+      tags: [Reports]
+      summary: Investment performance
+      description: |
+        Net invested capital, unrealized gain and XIRR per investment account and per asset
+        class. Flows come from the opening balance, transfers in and out, and the account's
+        cashflow ledger. `xirr_status` says why there is no XIRR when `xirr_pct` is null. An
+        account with no recorded contribution or withdrawal (`flows_recorded: false`) has a null
+        gain and XIRR.
+
+        Amounts and percentages are decimal strings. Converted amounts are in the workspace
+        primary currency (`currency`), whole units for IDR, JPY and KRW and 2 decimals otherwise.
+        A currency with no usable exchange rate is listed in `missing_fx` and left out of the
+        converted totals.
+      x-required-permission: analytics:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/InvestmentPerformanceResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'

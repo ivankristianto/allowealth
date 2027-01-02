@@ -1,0 +1,268 @@
+---
+import Label from '@/components/atoms/Label.astro';
+import Button from '@/components/atoms/Button.astro';
+import { BuildingComplex, Info, Save } from '@lucide/astro';
+import {
+  CURRENCY_META,
+  CURRENCY_OPTIONS,
+  isValidCurrency,
+  type Currency,
+} from '@/lib/constants/currency';
+import TimezonePicker from '@/components/molecules/TimezonePicker.astro';
+import { switchSmClass } from '@/lib/ui/switch';
+import { formatCurrency } from '@/lib/formatting/currency';
+import { withHiddenDecimals } from '@/lib/formatting/hidden-decimals-context';
+
+export interface Props {
+  isAdmin: boolean;
+  workspaceName: string;
+  settings: {
+    currency: string;
+    secondaryCurrency: string;
+    weekStart: string;
+    timezone: string;
+    hideDecimals: readonly Currency[];
+  };
+  canChangeCurrency: boolean;
+}
+
+const { isAdmin, workspaceName, settings, canChangeCurrency } = Astro.props;
+
+const currencyOptions = CURRENCY_OPTIONS.map((opt) => ({
+  value: opt.value,
+  label: `${CURRENCY_META[opt.value].flagEmoji} ${opt.value} — ${CURRENCY_META[opt.value].name}`,
+}));
+
+const fieldClass =
+  'select min-h-11 w-full rounded-lg border border-edge bg-surface py-3 pl-4 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
+const timezoneInputClass =
+  'input min-h-11 w-full rounded-lg border border-edge bg-surface py-3 pl-4 pr-12 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
+const lockedClass = 'cursor-not-allowed bg-surface-raised text-ink';
+const cardClass = 'card rounded-card border border-edge bg-surface shadow-sm';
+
+const SAMPLE_AMOUNT = 1234567.89;
+const decimalCurrencies = [settings.currency, settings.secondaryCurrency]
+  .filter((code): code is Currency => isValidCurrency(code))
+  .filter((code) => CURRENCY_META[code].decimals > 0)
+  .map((code) => ({
+    code,
+    name: CURRENCY_META[code].name,
+    hidden: settings.hideDecimals.includes(code),
+    exact: withHiddenDecimals([], () => formatCurrency(SAMPLE_AMOUNT, code)),
+    whole: withHiddenDecimals([code], () => formatCurrency(SAMPLE_AMOUNT, code)),
+  }));
+
+const weekStartOptions = [
+  { value: 'monday', label: 'Monday' },
+  { value: 'sunday', label: 'Sunday' },
+];
+---
+
+<form method="post" id="workspace-settings-form" class="space-y-3 sm:space-y-4">
+  <section class={cardClass} aria-labelledby="settings-workspace-name">
+    <div class="card-section gap-3 p-3 sm:p-4">
+      <div>
+        <h2 id="settings-workspace-name" class="text-base font-semibold text-primary">
+          Name
+        </h2>
+        <p class="text-sm text-ink-muted">Every member sees this name in the app.</p>
+      </div>
+      {isAdmin ? (
+        <div>
+          <Label htmlFor="workspace-name">Workspace Name</Label>
+          <input
+            type="text"
+            id="workspace-name"
+            name="workspaceName"
+            value={workspaceName}
+            class="input min-h-11 w-full rounded-lg border border-edge bg-surface px-4 text-base font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            placeholder="My Workspace"
+          />
+        </div>
+      ) : (
+        <div>
+          <p class="flex min-h-11 items-center gap-2 rounded-lg border border-edge bg-surface-raised px-3 py-1">
+            <BuildingComplex size={20} class="stroke-current text-ink-muted" aria-hidden="true" />
+            <span class="min-w-0 wrap-anywhere text-base font-semibold">{workspaceName}</span>
+          </p>
+          <p class="mt-2 text-sm text-ink-muted">Only admins can change the workspace name.</p>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <section class={cardClass} aria-labelledby="settings-workspace-money">
+    <div class="card-section gap-3 p-3 sm:p-4">
+      <div>
+        <h2 id="settings-workspace-money" class="text-base font-semibold text-primary">
+          Currencies and calendar
+        </h2>
+        <p class="text-sm text-ink-muted">Used by every account, budget and report here.</p>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="min-w-0">
+          <Label htmlFor="primary-currency">Primary Currency</Label>
+          <select
+            id="primary-currency"
+            name="currency"
+            class:list={[fieldClass, !canChangeCurrency && lockedClass]}
+            disabled={!canChangeCurrency}
+          >
+            {currencyOptions.map((currency) => (
+              <option value={currency.value} selected={settings.currency === currency.value}>
+                {currency.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div class="min-w-0">
+          <Label htmlFor="secondary-currency">Secondary Currency</Label>
+          <select
+            id="secondary-currency"
+            name="secondaryCurrency"
+            class:list={[fieldClass, !canChangeCurrency && lockedClass]}
+            disabled={!canChangeCurrency}
+          >
+            <option value="" selected={!settings.secondaryCurrency}>
+              None
+            </option>
+            {currencyOptions
+              .filter((currency) => currency.value !== settings.currency)
+              .map((currency) => (
+                <option
+                  value={currency.value}
+                  selected={settings.secondaryCurrency === currency.value}
+                >
+                  {currency.label}
+                </option>
+              ))}
+          </select>
+        </div>
+      </div>
+
+      {canChangeCurrency ? (
+        <div class="alert alert-warning text-sm">
+          <Info class="size-5 shrink-0" aria-hidden="true" />
+          <span>
+            Choose carefully. Currency settings cannot be changed after you add accounts or
+            transactions.
+          </span>
+        </div>
+      ) : (
+        <p class="flex items-start gap-2 text-sm text-ink-muted">
+          <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>Currencies are locked once accounts, budgets or transactions exist.</span>
+        </p>
+      )}
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div class="min-w-0">
+          <Label htmlFor="week-starts">Week Starts On</Label>
+          <select id="week-starts" name="weekStart" class={fieldClass}>
+            {weekStartOptions.map((option) => (
+              <option value={option.value} selected={settings.weekStart === option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div class="min-w-0">
+          <Label htmlFor="workspace-timezone">Timezone</Label>
+          <TimezonePicker
+            id="workspace-timezone"
+            name="timezone"
+            value={settings.timezone}
+            describedBy="workspace-timezone-help"
+            selectClass={fieldClass}
+            selectAttrs={{ 'data-saved-timezone': settings.timezone }}
+            inputClass={timezoneInputClass}
+          />
+        </div>
+      </div>
+      <p id="workspace-timezone-help" class="text-sm text-ink-muted">
+        The timezone decides which day counts as today for new transactions, due bills and reports.
+      </p>
+      <p class="hidden text-sm text-ink" data-timezone-suggestion>
+        This browser is on <span class="font-semibold" data-timezone-suggestion-zone></span>.
+        <button
+          type="button"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center font-bold underline underline-offset-2"
+          data-timezone-suggestion-apply
+        >
+          Use it
+        </button>
+      </p>
+    </div>
+  </section>
+
+  {decimalCurrencies.length > 0 && (
+    <section class={cardClass} aria-labelledby="settings-workspace-decimals">
+      <div class="card-section gap-3 p-3 sm:p-4">
+        <div>
+          <h2 id="settings-workspace-decimals" class="text-base font-semibold text-primary">
+            Decimals
+          </h2>
+          <p id="settings-workspace-decimals-help" class="text-sm text-ink-muted">
+            Hide the fraction on screen, rounded to the nearest whole unit. Stored amounts, exports
+            and edit forms keep every digit.
+          </p>
+        </div>
+        <ul class="divide-y divide-edge-subtle" data-hide-decimals-list>
+          {decimalCurrencies.map((currency) => (
+            <li>
+              <label
+                class="flex min-h-11 cursor-pointer items-center justify-between gap-3 py-2"
+                for={`hide-decimals-${currency.code}`}
+              >
+                <span class="min-w-0">
+                  <span
+                    id={`hide-decimals-${currency.code}-name`}
+                    class="block text-sm font-semibold text-ink"
+                  >
+                    Hide {currency.code} decimals
+                  </span>
+                  <span
+                    id={`hide-decimals-${currency.code}-example`}
+                    class="block font-mono text-sm text-ink-muted tabular-nums"
+                    data-hide-decimals-example
+                    data-exact={currency.exact}
+                    data-whole={currency.whole}
+                  >
+                    {currency.hidden ? currency.whole : currency.exact}
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  id={`hide-decimals-${currency.code}`}
+                  name="hideDecimals"
+                  value={currency.code}
+                  class={switchSmClass}
+                  checked={currency.hidden}
+                  aria-labelledby={`hide-decimals-${currency.code}-name`}
+                  aria-describedby={`hide-decimals-${currency.code}-example settings-workspace-decimals-help`}
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <div class="flex justify-end">
+    <Button
+      type="button"
+      variant="accent"
+      size="lg"
+      className="min-h-11 w-full gap-2 rounded-lg sm:w-auto sm:rounded-xl"
+      id="save-settings-btn"
+    >
+      <Save size={18} class="stroke-current" aria-hidden="true" />
+      Save Changes
+    </Button>
+  </div>
+</form>

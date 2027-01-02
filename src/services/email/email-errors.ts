@@ -1,0 +1,17 @@
+export enum EmailErrorCode {
+  NOT_CONFIGURED = 'EMAIL_NOT_CONFIGURED',
+  INVALID_API_KEY = 'EMAIL_INVALID_API_KEY',
+  SEND_FAILED = 'EMAIL_SEND_FAILED',
+  INVALID_PROVIDER = 'EMAIL_INVALID_PROVIDER',
+}
+
+export class EmailServiceError extends Error {
+  constructor(
+    public code: EmailErrorCode,
+    message: string,
+    public statusCode: number = 400
+  ) {
+    super(message);
+    this.name = 'EmailServiceError';
+  }
+}

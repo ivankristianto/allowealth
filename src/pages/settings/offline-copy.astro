@@ -1,0 +1,176 @@
+---
+import FieldError from '@/components/atoms/FieldError.astro';
+import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
+import { OFFLINE_COPY_PASSWORD_MIN_LENGTH } from '@/lib/offline-copy/envelope';
+import { PASSWORD_FIELD, REPEAT_FIELD } from '@/lib/offline-copy/password-errors';
+import { OFFLINE_COPY_MONTHS } from '@/lib/offline-copy/request';
+
+if (!Astro.locals.user?.workspaceId) return Astro.redirect('/admin');
+
+const months = `Last ${OFFLINE_COPY_MONTHS} months`;
+const contents = [
+  ['Home', 'As it is now'],
+  ['Activity', months],
+  ['Accounts', months],
+  ['Budget', months],
+  ['Deletes itself after', '7 days'],
+];
+const pressedBeforeReady = Astro.request.method === 'POST';
+const inputClass = 'input mt-1 min-h-11 w-full rounded-lg border border-edge text-base';
+const labelClass = 'text-sm font-semibold text-ink';
+---
+
+<SettingsSectionPage sectionId="offline-copy">
+  <section
+    class="card rounded-card border border-edge bg-surface shadow-sm"
+    aria-labelledby="offline-copy-title"
+    data-offline-copy-settings
+  >
+    <div class="card-section gap-5 p-4 sm:p-6">
+      {pressedBeforeReady && (
+        <p
+          class="rounded-lg border border-danger p-4 text-sm font-semibold text-danger"
+          role="alert"
+          data-pressed-early
+        >
+          Nothing was saved. The page was still loading when you pressed the button. Enter the
+          password again and save.
+        </p>
+      )}
+      <div>
+        <h2 id="offline-copy-title" class="text-base font-semibold text-primary">
+          What the copy holds
+        </h2>
+        <p class="mt-1 text-sm text-ink-muted">You can look, but not add or change anything.</p>
+        <dl class="mt-3 divide-y divide-edge text-sm">
+          {contents.map(([label, value]) => (
+            <div class="flex justify-between gap-3 py-2.5">
+              <dt class="text-ink">{label}</dt>
+              <dd class="shrink-0 font-semibold text-ink">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <div class="rounded-lg border border-edge p-4" data-saved-copy hidden>
+        <p class="font-semibold text-primary">
+          Saved <span data-saved-time></span>
+        </p>
+        <p class="mt-1 text-sm text-ink-muted" data-saved-usable>
+          It can be opened until <span data-saved-until></span>. Allowealth can only remove it the
+          next time it is opened on this phone.
+        </p>
+        <p class="mt-1 text-sm text-ink" data-saved-other-version hidden>
+          You need a new copy. This one was saved by a different version of Allowealth and can’t be
+          opened.
+        </p>
+        <button
+          type="button"
+          class="button button-outline mt-3 min-h-11 rounded-lg"
+          data-delete-offline-copy
+        >
+          Delete the copy
+        </button>
+      </div>
+      <p
+        class="text-sm font-semibold text-ink empty:hidden"
+        role="status"
+        tabindex="-1"
+        data-delete-status
+      ></p>
+
+      <p class="text-sm text-ink-muted" data-browser-only hidden>
+        Using Allowealth from your home screen? Save the copy there. On an iPhone, the installed app
+        can’t open a copy saved in Safari.
+      </p>
+
+      <form method="post" class="flex max-w-md flex-col gap-4" novalidate data-save-offline-copy>
+        <div>
+          <h3 class="text-base font-semibold text-primary">Password for the copy</h3>
+          <p class="mt-1 text-sm text-ink-muted" id="offline-copy-password-help">
+            At least {OFFLINE_COPY_PASSWORD_MIN_LENGTH} characters, and different from your account
+            password. It stays on this phone and can’t be recovered. If you forget it, save a new
+            copy.
+          </p>
+        </div>
+        <div>
+          <label for="offline-copy-user" class={labelClass}>
+            Name of the copy
+          </label>
+          <input
+            id="offline-copy-user"
+            class={inputClass}
+            autocomplete="username"
+            value="Allowealth offline copy"
+            readonly
+          />
+        </div>
+        <div>
+          <label for={PASSWORD_FIELD} class={labelClass}>
+            Password
+          </label>
+          <input
+            id={PASSWORD_FIELD}
+            type="password"
+            class={inputClass}
+            autocomplete="new-password"
+            autocapitalize="none"
+            spellcheck="false"
+            minlength={OFFLINE_COPY_PASSWORD_MIN_LENGTH}
+            aria-describedby={`offline-copy-password-help ${PASSWORD_FIELD}-error`}
+            required
+            data-copy-password
+          />
+          <FieldError fieldId={PASSWORD_FIELD} name={PASSWORD_FIELD} />
+        </div>
+        <div>
+          <label for={REPEAT_FIELD} class={labelClass}>
+            Password again
+          </label>
+          <input
+            id={REPEAT_FIELD}
+            type="password"
+            class={inputClass}
+            autocomplete="new-password"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-describedby={`${REPEAT_FIELD}-error`}
+            required
+            data-copy-repeat
+          />
+          <FieldError fieldId={REPEAT_FIELD} name={REPEAT_FIELD} />
+        </div>
+        <label class="flex min-h-11 items-center gap-3 text-sm text-ink">
+          <input
+            type="checkbox"
+            class="size-6 shrink-0 cursor-pointer accent-accent"
+            data-copy-show
+          />
+          Show password
+        </label>
+        <div class="flex flex-col gap-3" data-save-area>
+          <progress
+            class="h-2 w-full accent-accent"
+            max="3"
+            value="0"
+            aria-label="Saving"
+            hidden
+          ></progress>
+          <p class="text-sm font-semibold text-ink empty:hidden" role="status" data-copy-status></p>
+          <button
+            type="submit"
+            class="button button-accent min-h-11 rounded-lg"
+            data-save-label="Save a copy to this phone"
+            data-update-label="Update the copy"
+          >
+            Save a copy to this phone
+          </button>
+        </div>
+      </form>
+    </div>
+  </section>
+</SettingsSectionPage>
+
+<script>
+  import '@/lib/offline-copy/settings.client';
+</script>

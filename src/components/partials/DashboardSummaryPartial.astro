@@ -1,0 +1,26 @@
+---
+import SpendingCard from '@/components/organisms/SpendingCard.astro';
+import SpendingChart from '@/components/organisms/SpendingChart.astro';
+import type { DashboardView } from '@/services/dashboard-view.service';
+
+type Props = DashboardView['summary'];
+
+const { spent, budgetedSpent, budget, income, topSpending, currency, periodLabel } = Astro.props;
+---
+
+<div class="dashboard-summary">
+  <SpendingCard
+    spent={spent}
+    budgetedSpent={budgetedSpent}
+    budget={budget}
+    income={income}
+    currency={currency}
+    periodLabel={periodLabel}
+  />
+  <SpendingChart
+    data={topSpending}
+    totalSpent={spent}
+    currency={currency}
+    periodLabel={periodLabel}
+  />
+</div>

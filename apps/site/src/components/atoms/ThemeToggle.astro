@@ -1,0 +1,78 @@
+---
+import { Moon, Sun } from '@lucide/astro';
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  class="inline-flex size-[44px] items-center justify-center rounded-lg hover:bg-surface-raised active:bg-surface-strong"
+  aria-label="Toggle dark mode"
+>
+  <Moon size={20} class="theme-icon-light" aria-hidden="true" />
+  <Sun size={20} class="theme-icon-dark hidden" aria-hidden="true" />
+</button>
+
+<style>
+  /* Show/hide icons based on theme */
+  :global([data-theme='dark']) .theme-icon-light {
+    display: none;
+  }
+
+  :global([data-theme='dark']) .theme-icon-dark {
+    display: block;
+  }
+
+  :global([data-theme='light']) .theme-icon-light {
+    display: block;
+  }
+
+  :global([data-theme='light']) .theme-icon-dark {
+    display: none;
+  }
+</style>
+
+<script>
+  // The initial theme is applied before first paint by public/scripts/theme-init.js.
+  type Theme = 'light' | 'dark';
+
+  const THEME_STORAGE_KEY = 'theme';
+  const root = document.documentElement;
+  const toggles = document.querySelectorAll<HTMLButtonElement>('[data-theme-toggle]');
+
+  function readSavedTheme(): Theme | null {
+    try {
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      return savedTheme === 'light' || savedTheme === 'dark' ? savedTheme : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveTheme(theme: Theme) {
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // localStorage may be unavailable (e.g. private browsing restrictions)
+    }
+  }
+
+  function applyTheme(theme: Theme) {
+    root.setAttribute('data-theme', theme);
+    const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    toggles.forEach((toggle) => toggle.setAttribute('aria-label', label));
+  }
+
+  applyTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+
+  toggles.forEach((toggle) => {
+    toggle.addEventListener('click', () => {
+      const nextTheme: Theme = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      applyTheme(nextTheme);
+      saveTheme(nextTheme);
+    });
+  });
+
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+    if (!readSavedTheme()) applyTheme(event.matches ? 'dark' : 'light');
+  });
+</script>

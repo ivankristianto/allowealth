@@ -1,0 +1,245 @@
+---
+import Button from '@/components/atoms/Button.astro';
+import { MCP_CONNECT_SCOPES, MCP_OAUTH_CLIENTS, type ConnectedApp } from '@/lib/mcp-oauth';
+import { tokenClasses } from '@/lib/tokens';
+import { tokenActivityHref } from '@/lib/token-activity-filter';
+
+interface Props {
+  apps: ConnectedApp[];
+  redirectUri: string;
+}
+
+const { apps, redirectUri } = Astro.props;
+
+function getAuthorizeUrl(clientId: string): string {
+  const params = new URLSearchParams({
+    client_id: clientId,
+    response_type: 'code',
+    redirect_uri: redirectUri,
+    scope: MCP_CONNECT_SCOPES.join(' '),
+    // Always show the consent page, so connecting again is how the user changes permissions.
+    prompt: 'consent',
+    state: clientId,
+  });
+
+  return `/api/auth/oauth2/authorize?${params.toString()}`;
+}
+---
+
+<section
+  class="card rounded-card border border-edge bg-surface shadow-sm"
+  aria-labelledby="connected-apps-heading"
+  data-connected-apps-card
+>
+  <div class="card-section gap-3 p-3 sm:p-4">
+    <div>
+      <h2 id="connected-apps-heading" class="text-base font-semibold text-primary">
+        Connected apps
+      </h2>
+      <p class="text-sm text-ink-muted">
+        AI assistants authorized through OAuth to access your financial data. Signing out of
+        Allowealth disconnects them. App passwords below are separate and stay active until you
+        revoke them.
+      </p>
+      <p class="mt-2 text-sm text-ink-muted">
+        You choose an app's permissions when you connect it. Connect again to change them. An app
+        with no permissions can connect but cannot read or change anything.
+      </p>
+    </div>
+
+    {apps.length === 0 ? (
+      <div class="text-sm text-ink-muted">
+        No apps connected yet. Pick an assistant below to connect one.
+      </div>
+    ) : (
+      <ul class="divide-y divide-edge-subtle">
+        {apps.map((app) => (
+          <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+            <div class="min-w-0 flex-1 basis-36 wrap-anywhere">
+              <p class="font-medium text-sm">{app.clientName}</p>
+              <ul
+                class="my-1 flex flex-wrap gap-1"
+                aria-label={`Permissions of ${app.clientName}`}
+                data-connected-app-permissions
+              >
+                {(app.permissionLabels.length > 0 ? app.permissionLabels : ['No permissions']).map(
+                  (label) => (
+                    <li
+                      class:list={[
+                        'badge badge-sm badge-ghost h-auto max-w-full wrap-anywhere',
+                        tokenClasses.badgePadding,
+                      ]}
+                    >
+                      {label}
+                    </li>
+                  )
+                )}
+              </ul>
+              <p class="text-xs text-ink-muted">
+                Authorized {app.createdAt.toLocaleDateString()} · Expires{' '}
+                {app.accessTokenExpiresAt.toLocaleDateString()}
+              </p>
+            </div>
+            <div class="flex min-w-0 flex-wrap items-center gap-1">
+              <Button
+                href={tokenActivityHref(app.tokenId)}
+                variant="ghost"
+                size="sm"
+                className="min-h-11 rounded-xl"
+                aria-label={`Activity of ${app.clientName}`}
+              >
+                Activity
+              </Button>
+              <form method="POST" action="/api/user/revoke-mcp-token" data-revoke-token-form>
+                <input type="hidden" name="tokenId" value={app.tokenId} />
+                <Button
+                  type="submit"
+                  variant="ghost"
+                  size="sm"
+                  className="min-h-11 rounded-xl text-danger shrink-0"
+                  data-revoke-token-button
+                >
+                  Revoke
+                </Button>
+              </form>
+            </div>
+          </li>
+        ))}
+      </ul>
+    )}
+
+    <div class="pt-2 border-t border-edge-subtle">
+      <p class="text-xs text-ink-muted mb-3">Connect an AI assistant</p>
+      <div class="flex flex-wrap gap-2">
+        {MCP_OAUTH_CLIENTS.map((client) => (
+          <Button
+            href={getAuthorizeUrl(client.clientId)}
+            variant="outline"
+            size="sm"
+            className="min-h-11 rounded-xl"
+            data-mcp-connect-link
+            data-client-id={client.clientId}
+          >
+            {client.name}
+          </Button>
+        ))}
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { addToast } from '@/lib/stores/toastStore';
+  import { getCsrfHeaders } from '@/lib/csrf-client';
+  import { setButtonLoading } from '@/lib/client-utils';
+
+  const initializedCards = new WeakSet<Element>();
+  const PKCE_STORAGE_PREFIX = 'mcp-oauth-pkce:';
+
+  function toBase64Url(bytes: Uint8Array): string {
+    return btoa(String.fromCharCode(...bytes))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/g, '');
+  }
+
+  function createFlowId(): string {
+    return window.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+
+  function createCodeVerifier(): string {
+    const bytes = new Uint8Array(32);
+    crypto.getRandomValues(bytes);
+    return toBase64Url(bytes);
+  }
+
+  async function createCodeChallenge(codeVerifier: string): Promise<string> {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(codeVerifier));
+    return toBase64Url(new Uint8Array(digest));
+  }
+
+  function initConnectedAppsCard() {
+    document.querySelectorAll<HTMLElement>('[data-connected-apps-card]').forEach((card) => {
+      if (initializedCards.has(card)) return;
+      initializedCards.add(card);
+
+      card.querySelectorAll<HTMLFormElement>('[data-revoke-token-form]').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+
+          const button = form.querySelector<HTMLButtonElement>('[data-revoke-token-button]');
+          if (!button) return;
+
+          setButtonLoading(button, true);
+
+          try {
+            const response = await fetch(form.action, {
+              method: 'POST',
+              credentials: 'include',
+              headers: getCsrfHeaders(),
+              body: new FormData(form),
+            });
+
+            if (!response.ok) {
+              const message = await response.text();
+              throw new Error(message || 'Failed to revoke app access');
+            }
+
+            addToast('Connected app access revoked', 'success');
+
+            if (response.redirected && response.url) {
+              window.location.href = response.url;
+              return;
+            }
+
+            window.location.reload();
+          } catch (error) {
+            const message =
+              error instanceof Error ? error.message : 'Failed to revoke connected app access';
+            addToast(message, 'error');
+          } finally {
+            setButtonLoading(button, false);
+          }
+        });
+      });
+
+      card.querySelectorAll<HTMLAnchorElement>('[data-mcp-connect-link]').forEach((link) => {
+        link.addEventListener('click', async (event) => {
+          const clientId = link.dataset.clientId;
+          if (!clientId) return;
+
+          if (!window.crypto?.subtle) {
+            event.preventDefault();
+            addToast('This browser cannot start the secure MCP OAuth flow.', 'error');
+            return;
+          }
+
+          event.preventDefault();
+
+          try {
+            const flowId = createFlowId();
+            const codeVerifier = createCodeVerifier();
+            const codeChallenge = await createCodeChallenge(codeVerifier);
+            const nextUrl = new URL(link.href, window.location.origin);
+
+            sessionStorage.setItem(`${PKCE_STORAGE_PREFIX}${flowId}`, codeVerifier);
+            nextUrl.searchParams.set('state', `${clientId}:${flowId}`);
+            nextUrl.searchParams.set('code_challenge', codeChallenge);
+            nextUrl.searchParams.set('code_challenge_method', 'S256');
+
+            window.location.href = nextUrl.toString();
+          } catch (error) {
+            const message =
+              error instanceof Error
+                ? error.message
+                : 'Failed to start the connected app authorization flow';
+            addToast(message, 'error');
+          }
+        });
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', initConnectedAppsCard);
+  document.addEventListener('astro:page-load', initConnectedAppsCard);
+</script>

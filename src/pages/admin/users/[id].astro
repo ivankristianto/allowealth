@@ -1,0 +1,222 @@
+---
+/**
+ * User Details Page
+ *
+ * Shows detailed user information with workspace association.
+ * Provides deactivate/reactivate and role change actions for super admins.
+ */
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import Card from '@/components/atoms/Card.astro';
+import Button from '@/components/atoms/Button.astro';
+import { superAdminService } from '@/services';
+import type { UserDetailed } from '@/services/super-admin.service';
+import { SuperAdminServiceError } from '@/services/service-errors';
+import {
+  TriangleAlert,
+  Calendar,
+  Shield,
+  BuildingComplex,
+  CircleCheck,
+  CircleX,
+} from '@lucide/astro';
+
+const userId = Astro.params.id;
+if (!userId) return Astro.redirect('/admin/users');
+
+let user: UserDetailed;
+try {
+  user = await superAdminService.getUserDetails(userId);
+} catch (error) {
+  if (error instanceof SuperAdminServiceError && error.statusCode === 404) {
+    return Astro.redirect('/admin/users');
+  }
+  throw error;
+}
+
+const isDeactivated = !!user.deletedAt;
+const isSuperAdmin = user.role === 'super_admin';
+---
+
+<AdminLayout
+  title={user.name}
+  currentPath="/admin/users"
+  subtitle="User Details"
+  backLink={{ href: '/admin/users', label: 'Users' }}
+>
+  <div class="space-y-4" data-testid="admin-user-details">
+    <!-- Header with actions -->
+    <Card rounded="card" padding="sm">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex min-w-0 items-center gap-3">
+          {user.avatarUrl ? (
+            <div class="inline-flex shrink-0 self-center">
+              <div class="aspect-square overflow-hidden w-10 rounded-full">
+                <img
+                  src={user.avatarUrl}
+                  alt={`${user.name} avatar`}
+                  class="size-full object-cover"
+                />
+              </div>
+            </div>
+          ) : (
+            <div class="inline-flex shrink-0 self-center">
+              <div class="aspect-square grid place-items-center overflow-hidden bg-surface-strong text-ink w-10 rounded-full">
+                <span class="text-lg">{user.name.charAt(0).toUpperCase()}</span>
+              </div>
+            </div>
+          )}
+          <div class="min-w-0">
+            <p class="text-sm font-medium wrap-anywhere">{user.email}</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <span
+                class={`badge ${
+                  user.role === 'super_admin'
+                    ? 'badge-danger'
+                    : user.role === 'admin'
+                      ? 'badge-accent'
+                      : 'badge-ghost'
+                }`}
+              >
+                {user.role}
+              </span>
+              {isDeactivated && <span class="badge badge-warning">deactivated</span>}
+            </div>
+          </div>
+        </div>
+        {!isSuperAdmin && (
+          <div class="flex flex-wrap gap-2">
+            {isDeactivated ? (
+              <Button
+                variant="success"
+                className="min-h-11 rounded-lg"
+                data-reactivate-btn
+                disabled
+                data-user-id={user.id}
+              >
+                Reactivate
+              </Button>
+            ) : (
+              <Button
+                variant="warning"
+                className="min-h-11 rounded-lg"
+                data-deactivate-btn
+                disabled
+                data-user-id={user.id}
+                data-user-name={user.name}
+              >
+                Deactivate
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+    </Card>
+
+    <!-- User Info -->
+    <section aria-label="User information">
+      <Card rounded="card" padding="sm">
+        <h2 class="text-base font-semibold mb-3">User Information</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="flex items-center gap-3">
+            <BuildingComplex size={16} class="text-ink-muted" aria-hidden="true" />
+            <div>
+              <p class="text-xs text-ink-muted uppercase font-bold">Workspace</p>
+              {user.workspaceName ? (
+                <a href={`/admin/workspaces/${user.workspaceId}`} class="link link-quiet">
+                  {user.workspaceName}
+                </a>
+              ) : (
+                <p class="text-ink-muted">No workspace</p>
+              )}
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <Calendar size={16} class="text-ink-muted" aria-hidden="true" />
+            <div>
+              <p class="text-xs text-ink-muted uppercase font-bold">Joined</p>
+              <p>{new Date(user.createdAt).toLocaleDateString()}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            {user.emailVerifiedAt ? (
+              <CircleCheck size={16} class="text-success" aria-hidden="true" />
+            ) : (
+              <CircleX size={16} class="text-warning" aria-hidden="true" />
+            )}
+            <div>
+              <p class="text-xs text-ink-muted uppercase font-bold">Email Verified</p>
+              <p>{user.emailVerifiedAt ? 'Yes' : 'No'}</p>
+            </div>
+          </div>
+        </div>
+      </Card>
+    </section>
+
+    <!-- Role Management (only for non-super_admin users) -->
+    {!isSuperAdmin && (
+      <section aria-label="Role management">
+        <Card rounded="card" padding="sm">
+          <h2 class="text-base font-semibold mb-3">Role Management</h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <Shield size={16} class="text-ink-muted" aria-hidden="true" />
+            <select
+              class="select min-h-11 rounded-lg"
+              data-role-select
+              disabled
+              data-user-id={user.id}
+              aria-label="User role"
+            >
+              <option value="admin" selected={user.role === 'admin'}>
+                Admin
+              </option>
+              <option value="member" selected={user.role === 'member'}>
+                Member
+              </option>
+            </select>
+            <Button variant="primary" className="min-h-11 rounded-lg" data-save-role-btn disabled>
+              Save Role
+            </Button>
+          </div>
+        </Card>
+      </section>
+    )}
+  </div>
+
+  <!-- Deactivate Confirmation Modal -->
+  <dialog
+    id="deactivate-user-modal"
+    aria-labelledby="deactivate-user-title"
+    class="modal max-w-md rounded-card"
+    data-deactivate-modal
+    data-backdrop-close
+  >
+    <div class="modal-body">
+      <div class="flex items-start gap-4">
+        <div class="flex-shrink-0 w-10 h-10 rounded-full bg-warning/10 flex items-center justify-center">
+          <TriangleAlert size={20} class="text-warning" aria-hidden="true" />
+        </div>
+        <div class="flex-1">
+          <h2 id="deactivate-user-title" class="text-lg font-semibold">
+            Deactivate User
+          </h2>
+          <p class="py-2 text-ink-muted">
+            This will soft-delete the user. They will no longer be able to log in. You can
+            reactivate them later.
+          </p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <form method="dialog">
+          <button class="button button-ghost min-h-11 rounded-lg">Cancel</button>
+        </form>
+        <Button variant="warning" className="min-h-11 rounded-lg" data-confirm-deactivate>
+          Deactivate
+        </Button>
+      </div>
+    </div>
+  </dialog>
+</AdminLayout>
+
+<script>
+  import '@/components/organisms/AdminUserDetails.client';
+</script>

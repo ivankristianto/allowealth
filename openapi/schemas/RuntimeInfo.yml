@@ -1,0 +1,19 @@
+RuntimeInfo:
+  type: object
+  description: Runtime environment information
+  properties:
+    environment:
+      type: string
+      enum: [development, production, test]
+      description: Current environment mode
+      example: production
+    runtime:
+      type: string
+      enum: [bun]
+      description: JavaScript runtime platform
+      example: bun
+    bunVersion:
+      type: string
+      description: Bun version
+      example: 1.0.29
+  required: [environment, runtime, bunVersion]

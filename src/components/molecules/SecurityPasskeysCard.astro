@@ -1,0 +1,140 @@
+---
+import SecurityPasskeysListPartial from '@/components/partials/SecurityPasskeysListPartial.astro';
+import { ROW_ACTION_CLASS } from '@/components/organisms/settings/row-action';
+import SettingsRow from '@/components/organisms/settings/SettingsRow.astro';
+import Button from '@/components/atoms/Button.astro';
+import FieldError from '@/components/atoms/FieldError.astro';
+import { Fingerprint } from '@lucide/astro';
+import { PASSKEY_NAME_MAX_LENGTH } from '@/lib/passkey-name';
+import type { PasskeySummary } from '@/lib/settings/security-data';
+
+export interface Props {
+  passkeys: PasskeySummary[] | null;
+  demoMode?: boolean;
+}
+
+const { passkeys, demoMode = false } = Astro.props;
+---
+
+<SettingsRow title="Passkeys">
+  <Fingerprint slot="icon" size={20} aria-hidden="true" />
+  <Fragment slot="description">Sign in with your face, fingerprint or device PIN</Fragment>
+
+  {demoMode ? (
+    <span slot="action" class="text-sm text-ink-muted" data-testid="passkey-demo-disabled">
+      Disabled in demo
+    </span>
+  ) : (
+    <button
+      slot="action"
+      type="button"
+      class={ROW_ACTION_CLASS}
+      id="add-passkey-btn"
+      aria-label="Add a passkey"
+      data-action="add-passkey"
+    >
+      Add
+    </button>
+  )}
+
+  <div id="passkeys-list" data-testid="passkeys-list">
+    {passkeys ? (
+      <SecurityPasskeysListPartial passkeys={passkeys} demoMode={demoMode} />
+    ) : (
+      <p class="flex flex-wrap items-center gap-x-3 pl-12 text-sm text-ink">
+        <span role="alert">Your passkeys could not be loaded.</span>
+        <a
+          href="/settings/security"
+          class="link inline-flex min-h-11 items-center font-semibold"
+          data-astro-reload
+        >
+          Try again
+        </a>
+      </p>
+    )}
+  </div>
+
+  <dialog
+    id="rename-passkey-modal"
+    class="modal max-w-sm"
+    aria-labelledby="rename-passkey-title"
+    data-backdrop-close
+  >
+    <div class="modal-body">
+      <h3 id="rename-passkey-title" class="text-lg font-bold">
+        Rename passkey
+      </h3>
+      <form method="post" class="pt-4" data-rename-passkey-form novalidate>
+        <label
+          for="passkey-name"
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60"
+        >
+          <span>Name</span>
+        </label>
+        <input
+          id="passkey-name"
+          name="name"
+          type="text"
+          required
+          maxlength={PASSKEY_NAME_MAX_LENGTH}
+          class="input min-h-11 w-full"
+          autocomplete="off"
+          aria-describedby="passkey-name-error"
+        />
+        <div role="alert">
+          <FieldError fieldId="passkey-name" name="name" />
+        </div>
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="button button-ghost button-sm min-h-11 rounded-2xl"
+            data-cancel-rename-passkey
+          >
+            Cancel
+          </button>
+          <Button
+            type="submit"
+            variant="accent"
+            size="sm"
+            className="min-h-11 rounded-2xl"
+            data-submit-rename-passkey
+          >
+            Save
+          </Button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Delete Confirmation Modal -->
+  <dialog
+    id="delete-passkey-modal"
+    class="modal max-w-sm"
+    data-delete-passkey-modal
+    data-backdrop-close
+  >
+    <div class="modal-body">
+      <h3 class="text-lg font-bold">Remove passkey</h3>
+      <p class="py-4 text-sm text-ink/70">
+        Are you sure you want to remove{' '}
+        <strong class="wrap-anywhere" data-delete-passkey-name></strong>? You will no longer be able
+        to use it to sign in.
+      </p>
+      <div class="modal-footer">
+        <form method="dialog">
+          <button class="button button-ghost button-sm max-lg:min-h-11 rounded-xl">Cancel</button>
+        </form>
+        <Button
+          type="button"
+          variant="danger"
+          size="sm"
+          className="max-lg:min-h-11"
+          data-confirm-delete-passkey
+          data-testid="confirm-remove-passkey"
+        >
+          Remove
+        </Button>
+      </div>
+    </div>
+  </dialog>
+</SettingsRow>

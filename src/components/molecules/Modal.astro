@@ -1,0 +1,96 @@
+---
+/**
+ * Modal Component
+ *
+ * Dialog modal for focused user interactions.
+ * Can be used for forms, confirmations, or detailed views.
+ *
+ * Native <dialog>: open it with showModal(). The browser traps focus and closes it on
+ * Escape; CSS in components.css animates it unless the user prefers reduced motion.
+ *
+ * @param {string} id - Unique ID for the modal (required for dialog functionality)
+ * @param {string} title - Modal title
+ * @param {boolean} open - Whether the modal is open
+ * @param {string} size - Modal size: sm, md, lg, xl
+ * @param {boolean} closable - Show close button
+ * @param {boolean} backdropClose - Close when clicking backdrop
+ * @param {string} className - Additional CSS classes
+ */
+
+import { X } from '@lucide/astro';
+
+interface Props {
+  id: string;
+  title?: string;
+  ariaLabel?: string;
+  size?: 'sm' | 'md' | 'lg' | 'xl';
+  closable?: boolean;
+  backdropClose?: boolean;
+  className?: string;
+}
+
+const {
+  id,
+  title = '',
+  ariaLabel,
+  size = 'md',
+  closable = true,
+  backdropClose = true,
+  className = '',
+} = Astro.props;
+
+const sizeClasses: Record<string, string> = {
+  sm: 'max-w-md',
+  md: 'max-w-lg',
+  lg: 'max-w-2xl',
+  xl: 'max-w-4xl',
+};
+
+const titleId = title ? `${id}-title` : undefined;
+const resolvedAriaLabel = titleId ? undefined : ariaLabel;
+---
+
+<dialog
+  id={id}
+  aria-labelledby={titleId}
+  aria-label={resolvedAriaLabel}
+  class:list={[
+    'modal rounded-card shadow-card',
+    backdropClose && 'modal-blur',
+    sizeClasses[size],
+    className,
+  ]}
+  data-modal
+  data-backdrop-close={backdropClose ? '' : undefined}
+>
+  <div class="modal-body" data-modal-content>
+    {/* Header */}
+    {(title || closable) && (
+      <div class="flex items-center justify-between mb-4">
+        {title && (
+          <h3 id={titleId} class="font-bold text-lg">
+            {title}
+          </h3>
+        )}
+        {closable && (
+          <form method="dialog">
+            <button
+              class="button button-sm button-circle button-ghost hover:bg-accent/10 hover:text-accent"
+              aria-label="Close modal"
+            >
+              <X size={16} class="stroke-current" aria-hidden="true" />
+            </button>
+          </form>
+        )}
+      </div>
+    )}
+
+    {/* Content */}
+    <div class="py-4">
+      <slot />
+    </div>
+
+    {/* Actions (if provided) */}
+    <slot name="actions" />
+  </div>
+</dialog>

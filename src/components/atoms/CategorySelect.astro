@@ -1,0 +1,117 @@
+---
+import Label from './Label.astro';
+
+/**
+ * Category Select Component
+ *
+ * Searchable category dropdown for transaction forms.
+ *
+ * @param {Array} categories - Array of category objects {id, name, type}
+ * @param {string} label - Label text for the select (renders a <label> element)
+ * @param {string} helpText - Optional help text displayed below the label
+ * @param {string} name - Input name
+ * @param {string} value - Selected category ID
+ * @param {string} type - Filter by transaction type (expense/income)
+ * @param {boolean} required - Whether the field is required
+ * @param {boolean} error - Show error state
+ * @param {string} errorMessage - Error message to display
+ * @param {string} className - Additional CSS classes
+ * @param {string} id - Element ID. If not provided, auto-generates as '{name}-select'
+ * @param {boolean} disabled - Whether the select is disabled
+ * @param {string} describedBy - Additional IDs for aria-describedby (combined with inline error message ID)
+ */
+
+export interface Props {
+  categories: Array<{ id: string; name: string; type: string; currency?: string }>;
+  /** Label text for the select (renders a <label> element) */
+  label?: string;
+  /** Optional help text displayed below the label */
+  helpText?: string;
+  name?: string;
+  value?: string;
+  type?: 'expense' | 'income';
+  required?: boolean;
+  error?: boolean;
+  errorMessage?: string;
+  className?: string;
+  id?: string;
+  disabled?: boolean;
+  /**
+   * Additional IDs for aria-describedby (combined with inline error message ID if error exists)
+   * Used to associate select with external description elements like form-level error containers
+   */
+  describedBy?: string;
+  'data-testid'?: string;
+}
+
+const {
+  categories = [],
+  label = '',
+  helpText = '',
+  name = 'category_id',
+  value = '',
+  type = undefined,
+  required = false,
+  error = false,
+  errorMessage = '',
+  className = '',
+  id = '',
+  disabled = false,
+  describedBy = '',
+  'data-testid': dataTestId,
+} = Astro.props;
+
+const inputId = id || `${name}-select`;
+
+const filteredCategories = type ? categories.filter((cat) => cat.type === type) : categories;
+
+const ariaDescribeIds = [error && errorMessage && inputId ? `${inputId}-error` : null, describedBy]
+  .filter(Boolean)
+  .join(' ')
+  .trim();
+---
+
+<div>
+  {label && (
+    <Label htmlFor={inputId} required={required} helpText={helpText}>
+      {label}
+    </Label>
+  )}
+  <select
+    id={inputId}
+    name={name}
+    value={value}
+    required={required}
+    disabled={disabled}
+    class:list={[
+      // Base select classes aligned with premium form styling
+      'select w-full',
+      'h-14', // Height: 3.5rem (56px) - taller for premium feel
+      'py-4 pl-6 pr-10', // Larger padding for premium look
+      'text-base font-bold', // Larger, bolder text
+      'bg-surface-raised', // Theme-aware background
+      'rounded-lg border border-edge',
+      'focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+      error && 'select-invalid border-danger', // Error state with border-danger
+      disabled && 'opacity-50 cursor-not-allowed',
+      className,
+    ]}
+    aria-invalid={error}
+    aria-describedby={ariaDescribeIds || undefined}
+    aria-required={required}
+    data-testid={dataTestId}
+  >
+    <option value="">Select category...</option>
+    {filteredCategories.map((category) => (
+      <option value={category.id} selected={category.id === value}>
+        {category.name}
+      </option>
+    ))}
+  </select>
+
+  {error && errorMessage && (
+    <span id={`${inputId}-error`} class="text-danger text-sm mt-1" role="alert">
+      {errorMessage}
+    </span>
+  )}
+</div>

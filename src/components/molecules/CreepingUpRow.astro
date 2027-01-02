@@ -1,0 +1,41 @@
+---
+import { ArrowRight } from '@lucide/astro';
+import CategoryIcon from '../atoms/CategoryIcon.astro';
+import type { Currency } from '@/lib/constants/currency';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import type { CreepingCategory } from '@/lib/reporting/creeping-up';
+
+export interface Props {
+  category: CreepingCategory;
+  templateId: string;
+  currency: Currency;
+}
+
+const { category, templateId, currency } = Astro.props;
+const money = (value: string) => formatExactCurrency(value, currency);
+---
+
+<li class="border-t border-edge">
+  <button
+    type="button"
+    class="grid min-h-11 w-full cursor-pointer grid-cols-[2rem_minmax(0,1fr)_auto_1rem] items-center gap-3 px-3 py-2 text-left hover:bg-surface-raised focus-visible:-outline-offset-2 sm:px-4"
+    aria-haspopup="dialog"
+    data-creeping-category={category.id}
+    data-category-name={category.name}
+    data-template-id={templateId}
+  >
+    <CategoryIcon icon={category.icon} color={category.color} size="sm" className="shadow-none" />
+    <span class="min-w-0">
+      <span class="block text-sm font-semibold wrap-anywhere">{category.name}</span>
+      <span class="block font-mono text-xs text-ink-muted tabular-nums">
+        <span class="sr-only">from</span> {money(category.earlierAverage)}{' '}
+        <span aria-hidden="true">→</span>
+        <span class="sr-only">to</span> {money(category.recentAverage)}
+      </span>
+    </span>
+    <span class="font-mono text-sm font-semibold text-warning tabular-nums">
+      +{category.risePercent}%
+    </span>
+    <ArrowRight size={16} class="text-accent" aria-hidden="true" />
+  </button>
+</li>

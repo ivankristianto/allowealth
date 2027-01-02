@@ -1,0 +1,68 @@
+---
+import {
+  ShieldCheck,
+  BuildingComplex,
+  Users,
+  ClipboardList,
+  Activity,
+  Settings2,
+} from '@lucide/astro';
+import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
+import { ADMIN_MENU, type AdminMenuHref } from './nav-menu';
+import { navCurrentValue } from './nav-path';
+
+interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = '/' } = Astro.props;
+
+const MENU_ICONS: Record<AdminMenuHref, typeof ShieldCheck> = {
+  '/admin': ShieldCheck,
+  '/admin/workspaces': BuildingComplex,
+  '/admin/users': Users,
+  '/admin/audit-logs': ClipboardList,
+  '/admin/diagnostics': Activity,
+  [SETTINGS_INDEX_PATH]: Settings2,
+};
+---
+
+{ADMIN_MENU.map((item) => {
+  const exact = item.href === '/admin';
+  const current = navCurrentValue(item.href, currentPath, { exact });
+  const active = current !== undefined;
+  const Icon = MENU_ICONS[item.href];
+
+  return (
+    <li class="relative flex shrink-0 flex-col">
+      <a
+        href={item.href}
+        data-nav-href={item.href}
+        data-nav-exact={exact ? '' : undefined}
+        data-testid={`admin-nav-${item.href.slice(1).replaceAll('/', '-')}`}
+        title={item.label}
+        aria-label={item.ariaLabel}
+        class={`relative flex items-center gap-4 py-4 px-5 text-base rounded-xl transition-all duration-200 group border group-data-[sidebar-collapsed=true]:justify-center group-data-[sidebar-collapsed=true]:px-0 group-data-[sidebar-collapsed=true]:gap-0 ${
+          active
+            ? 'bg-accent/5 text-accent font-bold border-accent/20 shadow-[0_2px_3px_-2px_var(--color-ink-muted)]'
+            : 'text-ink/60 hover:text-ink hover:bg-ink/10 active:bg-ink-muted active:text-on-ink-muted font-medium border-transparent'
+        } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2`}
+        aria-current={current}
+      >
+        <Icon
+          size={22}
+          class={`shrink-0 transition-transform duration-200 group-hover:scale-110 ${
+            active ? 'text-accent' : ''
+          }`}
+          aria-hidden="true"
+        />
+        <span class="group-data-[sidebar-collapsed=true]:hidden">{item.label}</span>
+        <span
+          class={`ml-auto w-2 h-2 bg-accent rounded-full animate-pulse group-data-[sidebar-collapsed=true]:hidden ${active ? '' : 'hidden'}`}
+          data-nav-dot
+          aria-hidden="true"
+        />
+      </a>
+    </li>
+  );
+})}

@@ -1,0 +1,244 @@
+---
+import FireAllocation from '@/components/organisms/fire/FireAllocation.astro';
+import FireCashflow from '@/components/organisms/fire/FireCashflow.astro';
+import FireClassificationCheck from '@/components/organisms/fire/FireClassificationCheck.astro';
+import FireCategories from '@/components/organisms/fire/FireCategories.astro';
+import FireCompareOptions from '@/components/organisms/fire/FireCompareOptions.astro';
+import FireInstallments from '@/components/organisms/fire/FireInstallments.astro';
+import FireInvestmentReturns from '@/components/organisms/fire/FireInvestmentReturns.astro';
+import FireKpiStrip from '@/components/organisms/fire/FireKpiStrip.astro';
+import FireNextDeposit from '@/components/organisms/fire/FireNextDeposit.astro';
+import FireNotices from '@/components/organisms/fire/FireNotices.astro';
+import FireRangeControl from '@/components/organisms/fire/FireRangeControl.astro';
+import FireSimulator from '@/components/organisms/fire/FireSimulator.astro';
+import FireSinkingFunds from '@/components/organisms/fire/FireSinkingFunds.astro';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import type { Currency } from '@/lib/constants/currency';
+import { STALE_ACCOUNT_DAYS } from '@/lib/contracts/fire-analytics';
+import { buildClassificationCheck, hasClassificationWork } from '@/lib/fire/classification-check';
+import { formatMoneyString } from '@/lib/fire/format';
+import { FIRE_REPORT_PATH, fireRangeHref, resolveFireRange } from '@/lib/fire/report-range';
+import {
+  buildFireKpis,
+  buildFireProjection,
+  buildFireSimulator,
+  groupFireCategories,
+  hasCashflow,
+} from '@/lib/fire/report-view';
+import { hrefWithQuery, queryFor } from '@/lib/navigation/way-back';
+import { createLogger } from '@/lib/logger';
+import { settingsSection } from '@/lib/settings/sections';
+import { getCurrentMonthISO } from '@/lib/utils/date';
+import {
+  accountCategoryService,
+  accountService,
+  categoryService,
+  analyticsService,
+  sinkingFundService,
+  workspaceMetaService,
+} from '@/services';
+
+const log = createLogger('fire-report');
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) {
+  return Astro.redirect('/login');
+}
+
+const timeZone = await workspaceMetaService.getTimezone(user.workspaceId);
+const currentMonth = getCurrentMonthISO(timeZone);
+const range = resolveFireRange(Astro.url.searchParams, currentMonth);
+const reportsQuery = queryFor('/reports', Astro.url.searchParams);
+
+const nextDepositLoad = analyticsService
+  .getNextDeposit(user.workspaceId)
+  .catch((error: unknown) => {
+    log.error('Next deposit split failed', error);
+    return null;
+  });
+
+// One failed section must not blank the others, so each load reports its own error
+const [summary, safeToSpend, netWorth, otherAccounts, activeCategoryIds] = await Promise.all([
+  analyticsService
+    .getFireSummary(user.workspaceId, { start_date: range.start_date, end_date: range.end_date })
+    .catch((error: unknown) => {
+      log.error('FIRE summary failed', error);
+      return null;
+    }),
+  sinkingFundService.getSafeToSpend(user.workspaceId).catch((error: unknown) => {
+    log.error('Safe-to-spend failed', error);
+    return null;
+  }),
+  analyticsService
+    .getNetWorthBreakdown(user.workspaceId, undefined, { investmentPerformance: false })
+    .catch((error: unknown) => {
+      log.error('Net worth breakdown failed', error);
+      return null;
+    }),
+  Promise.all([
+    accountService.findAll(user.workspaceId, { type: 'other' }),
+    accountCategoryService.findAll(user.workspaceId),
+  ])
+    .then(([accounts, categories]) => {
+      const byId = new Map(categories.map((category) => [category.id, category]));
+      return accounts.map((account) => ({
+        id: account.id,
+        name: account.name,
+        type: account.type,
+        currency: account.currency as Currency,
+        balance: account.balance,
+        category: (account.category_id && byId.get(account.category_id)) || null,
+      }));
+    })
+    .catch((error: unknown) => {
+      log.error('Accounts for the classification check failed', error);
+      return null;
+    }),
+  categoryService
+    .findAll(user.workspaceId, { type: 'expense', is_active: true })
+    .then((categories) => new Set(categories.map((category) => category.id)))
+    .catch((error: unknown) => {
+      log.error('Categories for the classification check failed', error);
+      return null;
+    }),
+]);
+
+const classification =
+  summary &&
+  buildClassificationCheck(summary.categories, otherAccounts ?? [], {
+    reviewed: new Set(summary.settings.classification_reviewed),
+    // Without the list nothing can be shown as editable, so no category is listed
+    activeCategoryIds: activeCategoryIds ?? new Set(),
+  });
+const figure = (amount: string) => (summary ? formatMoneyString(amount, summary.currency) : '');
+
+const simulator = summary && buildFireSimulator(summary);
+const projection =
+  summary && simulator?.available ? buildFireProjection(summary, simulator.options) : null;
+
+const ratesHref = settingsSection('exchange-rates').href;
+const planHref = settingsSection('fire').href;
+const fundsHref = settingsSection('sinking-funds').href;
+---
+
+<ProtectedLayout
+  title="FIRE report"
+  currentPath={FIRE_REPORT_PATH}
+  backLink={{ href: hrefWithQuery('/reports', reportsQuery), label: 'Reports' }}
+>
+  <div
+    class="min-w-0 space-y-3 pb-10 sm:space-y-4"
+    data-fire-report
+    data-range-start={range.startMonth}
+    data-range-end={range.endMonth}
+  >
+    <div class="flex sm:justify-end">
+      <FireRangeControl range={range} currentMonth={currentMonth} reportsQuery={reportsQuery} />
+    </div>
+
+    {summary && (
+      <p class="text-sm text-ink-muted" data-fire-currency-note>
+        All figures are in {summary.currency}, the workspace's primary currency.
+        {summary.secondary_currency &&
+          ` ${summary.secondary_currency} amounts are converted at the stored exchange rates.`}
+      </p>
+    )}
+
+    {!summary ? (
+      <p class="alert alert-warning" role="alert" data-fire-unavailable>
+        The FIRE report could not be loaded. Reload the page to try again.
+      </p>
+    ) : (
+      <>
+        <FireNotices
+          currency={summary.currency}
+          missingFx={summary.missing_fx}
+          staleAccounts={netWorth?.stale_accounts ?? []}
+          staleDays={netWorth?.stale_threshold_days ?? STALE_ACCOUNT_DAYS}
+          ratesHref={ratesHref}
+          rangeRejected={range.rejected}
+        />
+        {(otherAccounts === null || activeCategoryIds === null) && (
+          <p class="alert alert-warning text-sm" role="status" data-fire-reclass-load-failed>
+            The classification check could not load every category and account, so some may be
+            missing from it. Reload the page to try again.
+          </p>
+        )}
+        {classification && hasClassificationWork(classification) && (
+          <FireClassificationCheck
+            check={classification}
+            currency={summary.currency}
+            figures={{
+              annualizedBurn: summary.kpis.annualized_burn,
+              investedPlusGold: summary.kpis.invested_plus_gold,
+              fireNumber: summary.kpis.fire_number_primary,
+              swrPct: summary.settings.primary_swr_pct,
+            }}
+            categoriesHref="/budget/categories"
+            accountsHref="/accounts"
+          />
+        )}
+        <div>
+          <FireKpiStrip kpis={buildFireKpis(summary)} />
+          <p
+            class="mt-2 text-sm empty:mt-0"
+            role="status"
+            tabindex="-1"
+            data-fire-reclass-status
+            data-annualized-burn={figure(summary.kpis.annualized_burn)}
+            data-invested-plus-gold={figure(summary.kpis.invested_plus_gold)}
+            data-fire-number={figure(summary.kpis.fire_number_primary)}
+          />
+        </div>
+        {simulator && (
+          <FireSimulator
+            model={simulator}
+            projection={projection}
+            range={range}
+            settingsHref={planHref}
+          />
+        )}
+        {simulator && projection && (
+          <FireCompareOptions model={simulator} projection={projection} />
+        )}
+        <FireCashflow
+          monthly={summary.monthly}
+          currency={summary.currency}
+          secondaryCurrency={summary.secondary_currency}
+          rangeLabel={range.label}
+          hasActivity={hasCashflow(summary)}
+          longerRangeHref={range.preset === 24 ? null : fireRangeHref(24, reportsQuery)}
+        />
+        <div class="grid gap-3 sm:gap-4 lg:grid-cols-2 lg:items-start">
+          <div class="min-w-0 space-y-3 sm:space-y-4">
+            <FireCategories
+              groups={groupFireCategories(summary)}
+              currency={summary.currency}
+              categoriesHref="/budget/categories"
+            />
+            <FireInstallments
+              rolloffs={summary.installment_rolloffs}
+              totals={summary.installment_totals}
+              currency={summary.currency}
+            />
+          </div>
+          <div class="min-w-0 space-y-3 sm:space-y-4">
+            <FireAllocation allocation={summary.allocation} currency={summary.currency} />
+            <FireSinkingFunds safeToSpend={safeToSpend} manageHref={fundsHref} />
+          </div>
+        </div>
+        <FireNextDeposit data={await nextDepositLoad} />
+        <FireInvestmentReturns
+          rows={summary.investment_performance}
+          currency={summary.currency}
+          accountsHref="/accounts"
+        />
+      </>
+    )}
+  </div>
+</ProtectedLayout>
+
+<script>
+  import '@/components/organisms/fire/FireClassificationCheck.client';
+</script>

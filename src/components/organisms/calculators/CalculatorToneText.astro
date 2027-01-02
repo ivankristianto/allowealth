@@ -1,0 +1,22 @@
+---
+import { TONE_SWATCH } from '@/lib/calculators/tone-classes';
+import type { SeriesTone } from '@/lib/calculators/view';
+
+interface Props {
+  tone?: SeriesTone;
+  text?: string;
+  value?: string;
+}
+
+const { tone, text = '', value } = Astro.props;
+---
+
+<span class="inline-block" data-calc-item>
+  <span class={tone && TONE_SWATCH[tone]} aria-hidden="true" data-calc-swatch hidden={!tone}></span>
+  <span data-calc-text>{text}</span>{' '}
+  {value !== undefined && (
+    <span class="font-mono font-semibold text-ink tabular-nums" data-calc-value>
+      {value}
+    </span>
+  )}
+</span>

@@ -1,0 +1,174 @@
+---
+import { ChevronRight, ShieldAlert } from '@lucide/astro';
+import { activityBars } from '@/lib/security-activity/day-chart';
+import { activityHref } from '@/lib/security-activity/filters';
+import { formatNames, formatShortDay } from '@/lib/security-activity/wording';
+import type { ActivityOverview } from '@/lib/settings/security-data';
+
+export interface Props {
+  overview: ActivityOverview;
+  today: string;
+}
+
+const { overview, today } = Astro.props;
+const { changes, blocked } = overview;
+const bars = activityBars(changes.days);
+const lastIndex = bars.length - 1;
+const totals = {
+  you: changes.days.reduce((sum, day) => sum + day.you, 0),
+  apps: changes.days.reduce((sum, day) => sum + day.apps, 0),
+};
+const hasChanges = totals.you + totals.apps > 0;
+const appsLabel = changes.appNames.length === 1 ? changes.appNames[0] : 'Connected apps';
+const number = (value: number) => value.toLocaleString('en-US');
+const dayName = (date: string) => (date === today ? 'Today' : formatShortDay(date, today));
+const readouts = bars.map(
+  (bar) =>
+    `${dayName(bar.date)}: you ${number(bar.you)}` +
+    (totals.apps > 0 ? `, ${appsLabel} ${number(bar.apps)}` : '')
+);
+const MAX_LISTED_CUT_BARS = 3;
+const cutBars = bars.filter((bar) => bar.isCut);
+---
+
+{blocked.count > 0 && (
+  <a
+    href={activityHref({ filter: 'blocked', tokenId: null })}
+    class="card flex-row items-center gap-3 border border-warning/40 bg-warning/10 p-4 transition-colors hover:bg-warning/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    data-testid="blocked-card"
+  >
+    <ShieldAlert size={24} class="shrink-0 text-warning" aria-hidden="true" />
+    <span class="min-w-0 flex-1">
+      <span class="block font-semibold text-ink">
+        {number(blocked.count)} {blocked.count === 1 ? 'request' : 'requests'} blocked
+      </span>
+      <span class="block text-sm wrap-anywhere text-ink">
+        In the last 7 days, {formatNames(blocked.appNames)} tried something not allowed
+      </span>
+    </span>
+    <ChevronRight size={20} class="shrink-0 text-ink-muted" aria-hidden="true" />
+  </a>
+)}
+
+<section class="card border border-edge bg-surface" data-testid="activity-chart">
+  <div class="card-section gap-0 p-4 sm:p-5">
+    <div class="flex items-baseline justify-between gap-3">
+      <h2 class="text-base font-semibold text-primary">Who made changes</h2>
+      <span class="shrink-0 text-sm text-ink-muted">Last 30 days</span>
+    </div>
+    {hasChanges ? (
+      <>
+        <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink">
+          <li class="flex items-center gap-2">
+            <span class="size-2.5 shrink-0 rounded-sm bg-series-1" aria-hidden="true" />
+            You <strong class="font-semibold tabular-nums">{number(totals.you)}</strong>
+          </li>
+          {totals.apps > 0 && (
+            <li class="flex min-w-0 items-center gap-2">
+              <span class="size-2.5 shrink-0 rounded-sm bg-series-2" aria-hidden="true" />
+              <span class="min-w-0 wrap-anywhere">{appsLabel}</span>
+              <strong class="font-semibold tabular-nums">{number(totals.apps)}</strong>
+            </li>
+          )}
+        </ul>
+        <div
+          class="relative mt-3 touch-pan-y rounded-sm outline-offset-4 has-focus-visible:outline-2 has-focus-visible:outline-accent"
+          data-activity-chart
+        >
+          <div class="flex h-28 cursor-pointer border-b border-edge" aria-hidden="true">
+            {bars.map((bar, index) => (
+              <div
+                class="flex h-full min-w-0 flex-1 flex-col items-center justify-end rounded-t-sm px-px data-selected:bg-surface-strong"
+                data-activity-day
+                data-readout={readouts[index]}
+                data-cut={bar.isCut || undefined}
+                data-selected={index === lastIndex || undefined}
+              >
+                {bar.total > 0 && (
+                  <div
+                    class="relative flex min-h-1 w-full max-w-5 flex-col gap-0.5"
+                    style={`height: ${bar.height.toFixed(1)}%`}
+                  >
+                    {bar.apps > 0 && (
+                      <span
+                        class="min-h-0.5 basis-0 rounded-t-sm bg-series-2"
+                        style={`flex-grow: ${bar.apps}`}
+                      />
+                    )}
+                    {bar.you > 0 && (
+                      <span
+                        class:list={[
+                          'min-h-0.5 basis-0 bg-series-1',
+                          bar.apps === 0 && 'rounded-t-sm',
+                        ]}
+                        style={`flex-grow: ${bar.you}`}
+                      />
+                    )}
+                    {bar.isCut && (
+                      <span class="absolute inset-x-0 top-1/5 h-1.5 -skew-y-12 border-y border-ink bg-surface" />
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          <input
+            type="range"
+            min="0"
+            max={lastIndex}
+            value={lastIndex}
+            class="pointer-events-none absolute inset-0 size-full opacity-0"
+            aria-label="Day"
+            aria-valuetext={readouts[lastIndex]}
+            data-activity-day-input
+          />
+        </div>
+        <p class="mt-1 flex justify-between text-xs text-ink-muted" aria-hidden="true">
+          <span>{formatShortDay(bars[0].date, today)}</span>
+          <span>Today</span>
+        </p>
+        <p
+          class="mt-2 text-sm font-medium wrap-anywhere text-ink tabular-nums"
+          data-activity-readout
+        >
+          {readouts[lastIndex]}
+        </p>
+        {cutBars.length > 0 && (
+          <p class="mt-1 text-sm text-ink-muted" data-testid="cut-bars">
+            {cutBars.length > MAX_LISTED_CUT_BARS
+              ? `${cutBars.length} bars cut short. Tap a day for its number.`
+              : `Cut short: ${cutBars
+                  .map((bar) => `${dayName(bar.date)} had ${number(bar.total)} changes`)
+                  .join(', ')}`}
+          </p>
+        )}
+        <table class="sr-only">
+          <caption>Changes by day, last 30 days</caption>
+          <thead>
+            <tr>
+              <th scope="col">Day</th>
+              <th scope="col">You</th>
+              <th scope="col">{appsLabel}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bars.map((bar) => (
+              <tr>
+                <th scope="row">{dayName(bar.date)}</th>
+                <td>{number(bar.you)}</td>
+                <td>{number(bar.apps)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    ) : (
+      <p class="mt-3 text-sm text-ink-muted">No changes in the last 30 days.</p>
+    )}
+    <p class="mt-1 text-xs text-ink-muted">Sign-ins and blocked requests are not counted.</p>
+  </div>
+</section>
+
+<script>
+  import './security-activity-chart.client';
+</script>

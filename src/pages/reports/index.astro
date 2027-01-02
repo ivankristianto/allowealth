@@ -1,0 +1,185 @@
+---
+/**
+ * Reports Overview Page
+ *
+ * One-stop financial dashboard showing:
+ * - Cash flow row (income, spending, net)
+ * - Income vs. Expenses trend chart
+ * - Wealth section (account totals, debt, net worth, allocation)
+ * - Preview cards linking to detailed expense and income reports
+ *
+ * @see docs/architecture/002-interactive-pages.md
+ */
+
+import { ChevronRight, Flame } from '@lucide/astro';
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import { FIRE_REPORT_PATH } from '@/lib/fire/report-range';
+import { buildReportUrl } from '@/lib/reporting/report-state';
+import { resolveReportView } from '@/lib/reporting/report-view';
+import ReportUpdateStatus from '@/components/partials/ReportUpdateStatus.astro';
+import CategoryDrillDownModal from '@/components/organisms/CategoryDrillDownModal.astro';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import ReportSelectorPartial from '@/components/partials/ReportSelectorPartial.astro';
+import OverviewSummaryCardsPartial from '@/components/partials/OverviewSummaryCardsPartial.astro';
+import CreepingUpPartial from '@/components/partials/CreepingUpPartial.astro';
+import OverviewChartsPartial from '@/components/partials/OverviewChartsPartial.astro';
+import OverviewPreviewCardsPartial from '@/components/partials/OverviewPreviewCardsPartial.astro';
+
+import { reportService } from '@/services';
+import { loadOverviewWealth } from '@/lib/reporting/overview-wealth';
+import { workspaceMetaService } from '@/services';
+
+import OverviewWealthPartial from '@/components/partials/OverviewWealthPartial.astro';
+import { logError } from '@/lib/logger';
+
+const currentPath = '/reports';
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) {
+  return Astro.redirect('/login');
+}
+
+const workspaceCurrencyConfig = await workspaceMetaService.getWorkspaceCurrencies(user.workspaceId);
+const workspaceCurrencies = [
+  workspaceCurrencyConfig.primary,
+  ...(workspaceCurrencyConfig.secondary ? [workspaceCurrencyConfig.secondary] : []),
+];
+const timeZone = await workspaceMetaService.getTimezone(user.workspaceId);
+const {
+  range: defaultRange,
+  period: defaultPeriod,
+  currency,
+  monthlyPeriods,
+  yearlyPeriods,
+  periodUnavailable,
+} = resolveReportView(
+  Astro.url,
+  timeZone,
+  workspaceCurrencies,
+  Astro.cookies.get('activeCurrency')?.value
+);
+const reportState = { range: defaultRange, period: defaultPeriod, currency };
+
+const overviewData = await reportService
+  .getOverviewReport(user.workspaceId, defaultPeriod, defaultRange, currency, undefined, true)
+  .catch((error: unknown) => {
+    logError('Error fetching overview data', error);
+    return null;
+  });
+
+const creepingUp = await reportService
+  .getCreepingUp(user.workspaceId, currency, timeZone)
+  .catch((error: unknown) => {
+    logError('Error fetching rising categories for reports overview', error);
+    return null;
+  });
+
+const wealth = await loadOverviewWealth(user.workspaceId, currency).catch((error: unknown) => {
+  logError('Error fetching wealth data for reports overview', error);
+  return null;
+});
+---
+
+<ProtectedLayout title="Reports" currentPath={currentPath} headerSlotOnMobile={false}>
+  <IslandRegion name="selector" slot="header">
+    <ReportSelectorPartial
+      selectedRange={defaultRange}
+      selectedPeriod={defaultPeriod}
+      monthlyPeriods={monthlyPeriods}
+      yearlyPeriods={yearlyPeriods}
+    />
+  </IslandRegion>
+
+  <div
+    class="space-y-3 sm:space-y-4 pb-10"
+    data-current-currency={currency}
+    data-current-range={defaultRange}
+    data-current-period={defaultPeriod}
+    data-api-endpoint="/api/reports"
+    data-report-page="overview"
+  >
+    <div class="lg:hidden">
+      <ReportSelectorPartial
+        selectedRange={defaultRange}
+        selectedPeriod={defaultPeriod}
+        monthlyPeriods={monthlyPeriods}
+        yearlyPeriods={yearlyPeriods}
+      />
+    </div>
+    <ReportUpdateStatus periodUnavailable={periodUnavailable} />
+
+    {!overviewData && (
+      <p class="alert alert-warning" data-report-unavailable role="alert">
+        The report could not be loaded. Choose a different period or reload the page to try again.
+      </p>
+    )}
+    {/* Summary Metric Cards */}
+    <IslandRegion name="summary" class="inert:opacity-50">
+      {overviewData && (
+        <OverviewSummaryCardsPartial
+          totalIncome={overviewData.totalIncome}
+          totalExpenses={overviewData.totalExpenses}
+          netSavings={overviewData.netSavings}
+          currency={currency}
+        />
+      )}
+    </IslandRegion>
+
+    <IslandRegion name="creeping" class="empty:hidden inert:opacity-50">
+      <CreepingUpPartial creepingUp={creepingUp} currency={currency} />
+    </IslandRegion>
+
+    <nav aria-label="More reports">
+      <a
+        href={buildReportUrl(FIRE_REPORT_PATH, reportState)}
+        class="flex min-h-13 items-center gap-3 rounded-card border border-edge bg-surface px-3 py-2 hover:bg-surface-raised active:bg-surface-strong sm:px-4"
+        data-report-link
+        data-testid="reports-fire-link"
+      >
+        <Flame size={20} class="shrink-0 text-ink-muted" aria-hidden="true" />
+        <span class="min-w-0 flex-1">
+          <span class="block font-semibold text-ink">FIRE report</span>
+          <span class="block text-sm text-ink-muted">
+            True savings rate, burn, runway and a FIRE simulator
+          </span>
+        </span>
+        <ChevronRight size={18} class="shrink-0 text-ink-muted" aria-hidden="true" />
+      </a>
+    </nav>
+
+    {/* Charts */}
+    <IslandRegion name="charts" class="inert:opacity-50">
+      {overviewData && (
+        <OverviewChartsPartial
+          trendData={overviewData.trendData}
+          currency={currency}
+          period={defaultPeriod}
+          timeZone={timeZone}
+        />
+      )}
+    </IslandRegion>
+
+    {/* Preview Cards */}
+    <IslandRegion name="previews" class="inert:opacity-50">
+      {overviewData && (
+        <OverviewPreviewCardsPartial
+          incomePreview={overviewData.incomePreview}
+          expensePreview={overviewData.expensePreview}
+          currency={currency}
+          state={reportState}
+        />
+      )}
+    </IslandRegion>
+
+    {/* Wealth */}
+    <IslandRegion name="wealth" class="inert:opacity-50">
+      <OverviewWealthPartial wealth={wealth} />
+    </IslandRegion>
+  </div>
+  <CategoryDrillDownModal id="overview-category-drilldown-modal" />
+</ProtectedLayout>
+
+<script>
+  import '@/components/organisms/OverviewReportsPage.client.ts';
+</script>

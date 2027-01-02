@@ -1,0 +1,108 @@
+---
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import AmountInput from '@/components/atoms/AmountInput.astro';
+import FieldError from '@/components/atoms/FieldError.astro';
+import ForecastAssumptionsSummaryPartial from '@/components/partials/ForecastAssumptionsSummaryPartial.astro';
+import { formatAmountForDisplay } from '@/lib/formatting/amount-input';
+import { DEFAULT_WORKSPACE_SETTINGS } from '@/lib/constants/workspace-meta-keys';
+import { MAX_FORECAST_ANNUAL_RATE } from '@/lib/forecast/assumptions';
+import type { Currency } from '@/lib/constants/currency';
+
+interface Props {
+  monthlyTopup: number;
+  annualRate: number;
+  currency: Currency;
+}
+
+const { monthlyTopup, annualRate, currency } = Astro.props;
+const defaults = DEFAULT_WORKSPACE_SETTINGS;
+---
+
+<details
+  class="card border border-edge bg-surface px-3 sm:px-4"
+  data-forecast-assumptions
+  data-currency={currency}
+  data-default-topup={defaults.forecastMonthlyTopup}
+  data-default-rate={defaults.forecastAnnualRate}
+>
+  <summary
+    class="min-h-11 cursor-pointer content-center rounded-sm font-bold"
+    data-testid="forecast-assumptions-toggle"
+  >
+    Forecast assumptions
+    <IslandRegion
+      as="span"
+      name="assumptions"
+      class="ml-1 wrap-anywhere text-xs font-medium text-ink-muted"
+    >
+      <ForecastAssumptionsSummaryPartial
+        assumptions={{ monthlyTopup, annualRate }}
+        currency={currency}
+      />
+    </IslandRegion>
+  </summary>
+  <form
+    method="post"
+    class="grid gap-2 pb-3"
+    aria-describedby="forecast-assumption-help"
+    novalidate
+  >
+    <p id="forecast-assumption-help" class="text-xs text-ink-muted">
+      Apply saves both values to this workspace. Reset restores and saves the workspace defaults.
+    </p>
+    <div class="flex flex-wrap items-start gap-2">
+      <div class="grid w-44 max-w-full gap-1">
+        <label for="forecast-topup" class="text-xs font-semibold">
+          Monthly top-up ({currency})
+        </label>
+        <AmountInput
+          id="forecast-topup"
+          name="forecastMonthlyTopup"
+          currency={currency}
+          value={formatAmountForDisplay(String(monthlyTopup), currency)}
+          className="min-h-11 border-ink-muted font-mono"
+          ariaDescribedBy="forecast-topup-error"
+        />
+        <FieldError fieldId="forecast-topup" name="forecastMonthlyTopup" />
+      </div>
+      <div class="grid w-36 max-w-full gap-1">
+        <label for="forecast-apy" class="text-xs font-semibold">
+          Expected APY (%)
+        </label>
+        <input
+          id="forecast-apy"
+          name="forecastAnnualRate"
+          class="input min-h-11 w-full border-ink-muted font-mono"
+          data-testid="forecast-apy"
+          type="number"
+          min="0"
+          max={MAX_FORECAST_ANNUAL_RATE}
+          step="any"
+          required
+          value={annualRate}
+          aria-describedby="forecast-apy-error"
+        />
+        <FieldError fieldId="forecast-apy" name="forecastAnnualRate" />
+      </div>
+      <div class="flex gap-2 min-[33rem]:pt-5">
+        <button
+          type="submit"
+          data-testid="forecast-apply"
+          class="button button-accent min-h-11 rounded-lg"
+        >
+          Apply
+        </button>
+        <button
+          type="button"
+          class="button min-h-11 rounded-lg"
+          data-forecast-reset
+          data-testid="forecast-reset"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+    <p class="text-xs text-ink-muted" role="status" data-forecast-assumption-status></p>
+    <p class="text-sm text-danger" role="alert" data-forecast-assumption-error></p>
+  </form>
+</details>

@@ -1,0 +1,32 @@
+---
+import { signInScope } from '@/lib/calculators/sign-in-scope';
+import { offlineCopyOwner } from '@/lib/offline-copy/owner';
+
+const { user, session, sessionUnchecked } = Astro.locals;
+const scope =
+  user && session
+    ? signInScope({ userId: user.id, workspaceId: user.workspaceId, sessionId: session.id })
+    : '';
+const copyOwner = user && session ? await offlineCopyOwner(user) : '';
+---
+
+<meta name="sign-in-scope" content={scope} />
+{!sessionUnchecked && <meta name="offline-copy-owner" content={copyOwner} />}
+<script>
+  import { currentSignIn, forgetStoredScenarios } from '@/lib/calculators/stored-scenarios.client';
+  import { currentOfflineCopyOwner, keepOfflineCopyFor } from '@/lib/offline-copy/store.client';
+
+  function forgetOtherSignIns() {
+    forgetStoredScenarios({ except: currentSignIn() || undefined });
+  }
+
+  function keepOwnOfflineCopy() {
+    const owner = currentOfflineCopyOwner();
+    if (owner !== undefined) void keepOfflineCopyFor(owner).catch(() => {});
+  }
+
+  forgetOtherSignIns();
+  keepOwnOfflineCopy();
+  document.addEventListener('astro:after-swap', forgetOtherSignIns);
+  document.addEventListener('astro:after-swap', keepOwnOfflineCopy);
+</script>

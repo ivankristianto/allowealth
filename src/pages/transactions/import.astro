@@ -1,0 +1,33 @@
+---
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import CSVImportForm from '../../components/molecules/CSVImportForm.astro';
+import { Download } from '@lucide/astro';
+
+const currentPath = '/transactions/import';
+---
+
+<ProtectedLayout
+  title="Import transactions"
+  currentPath={currentPath}
+  backLink={{ href: '/transactions', label: 'Transactions' }}
+>
+  <section
+    class="card w-full max-w-3xl min-w-0 rounded-card border border-edge bg-surface shadow-sm"
+    aria-label="CSV import"
+  >
+    <div class="card-section gap-4 p-3 sm:p-4">
+      <CSVImportForm action="/api/transactions/import" />
+
+      <div class="border-t border-edge pt-3">
+        <a
+          href="/api/transactions/template"
+          data-app-lock-download
+          class="button button-outline min-h-11 rounded-xl"
+        >
+          <Download size={16} class="stroke-current" aria-hidden="true" />
+          Download CSV template
+        </a>
+      </div>
+    </div>
+  </section>
+</ProtectedLayout>

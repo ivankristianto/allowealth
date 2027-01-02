@@ -1,0 +1,994 @@
+# Accounts endpoint paths
+paths:
+  /api/accounts:
+    get:
+      tags: [Accounts]
+      summary: List all accounts
+      description: >-
+        Active (not closed, not deleted) accounts in the caller's workspace, sorted by name. The
+        list is a bare array in `data`, with no pagination. Unknown `type` or `currency` values
+        are ignored rather than rejected. Closed accounts are at GET /api/accounts/closed.
+        With `_render=html` (and the `X-Requested-With: XMLHttpRequest` header) it returns the
+        /accounts page regions instead (`notice`, `summary`, `list`, `actions`, `reconciliation`)
+        for the page query: `year`, `month`, `user_id`, `type`, `categoryId`, and the currency
+        filter as `account_currency`. There `categoryId` and `account_currency` may repeat, and an
+        account matching any repeated value is shown. An app password gets 403 for `_render=html`: the regions
+        include transaction totals and member names.
+      x-required-permission: accounts:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: type
+          in: query
+          description: Filter by account type. An unknown value is ignored (no filter, no error).
+          schema:
+            type: string
+            enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, time_deposit, other, credit_card, loan]
+        - name: categoryId
+          in: query
+          description: Filter by account category ID. An unknown ID returns an empty list.
+          schema:
+            type: string
+        - name: currency
+          in: query
+          description: Filter by currency. An unknown value is ignored (no filter, no error).
+          schema:
+            type: string
+            enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+        - name: _render
+          in: query
+          description: '`html` returns the /accounts page regions as partials; see the description.'
+          schema:
+            type: string
+            enum: [html, json]
+        - name: year
+          in: query
+          description: With `_render=html`, the month to show; without year and month, the live current month.
+          schema:
+            type: integer
+        - name: month
+          in: query
+          description: With `_render=html`, 1 to 12.
+          schema:
+            type: integer
+        - name: user_id
+          in: query
+          description: With `_render=html`, one workspace member's accounts; an unknown ID shows everyone's.
+          schema:
+            type: string
+        - name: account_currency
+          in: query
+          description: With `_render=html`, the page's currency filter (the island request uses `currency` for itself). Repeat it to show several currencies.
+          schema:
+            type: string
+        - name: owner
+          in: query
+          description: >-
+            Filter by owner user ID (matches `created_by_user_id`). A non-admin passing any ID
+            other than their own gets 403 with code `INSUFFICIENT_PERMISSIONS`.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/AccountsListResponse.yml#/AccountsListResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    post:
+      tags: [Accounts]
+      summary: Create a new account
+      description: Create a new account
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/CreateAccountRequest.yml#/CreateAccountRequest'
+      responses:
+        '201':
+          description: Account created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/AccountResponse.yml#/AccountResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}:
+    get:
+      tags: [Accounts]
+      summary: Get an account by ID
+      description: >-
+        Retrieve a single active account in the caller's workspace. A closed or deleted account,
+        or an ID from another workspace, returns 404 with message `Account not found`.
+      x-required-permission: accounts:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/AccountResponse.yml#/AccountResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    put:
+      tags: [Accounts]
+      summary: Update an account
+      description: Update an existing account (name, category, type, or currency)
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/UpdateAccountRequest.yml#/UpdateAccountRequest'
+      responses:
+        '200':
+          description: Account updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/AccountResponse.yml#/AccountResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    delete:
+      tags: [Accounts]
+      summary: Deactivate an account (deprecated, use /close)
+      description: |
+        Deactivates an accounts (backwards-compatible alias for POST /api/accounts/{id}/close).
+        Requires zero balance. Prefer using the dedicated close endpoint.
+      deprecated: true
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      responses:
+        '200':
+          description: Account deactivated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: Account deactivated successfully
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}/balance:
+    post:
+      tags: [Accounts]
+      summary: Update account balance
+      description: >-
+        Update an account's balance (creates history entry). The balance counts in the month of
+        `recorded_at`, or of the save when it is omitted, in the workspace's time zone.
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/UpdateAccountBalanceRequest.yml#/UpdateAccountBalanceRequest'
+      responses:
+        '200':
+          description: Account balance updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/AccountResponse.yml#/AccountResponse'
+        '400':
+          description: Invalid body (code VALIDATION_ERROR), or the account is closed (code ACCOUNT_CLOSED)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          description: No account with this ID in the workspace (code ACCOUNT_NOT_FOUND)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/transfer:
+    post:
+      tags: [Accounts]
+      summary: Transfer balance between accounts
+      description: >-
+        Move money from one account to another. Both balances, both history rows and the
+        transfer transaction are written in one database transaction. Between accounts in
+        different currencies the transfer is an exchange: `toAmount`, in the destination
+        currency, is required and is what the destination receives. Between accounts in the
+        same currency `toAmount` is rejected. Send an `Idempotency-Key` to retry safely after a
+        lost response: a retry with the same key and the same content returns the transfer that was
+        saved, even when an account was deactivated since.
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdempotencyKeyHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromAccountId, toAccountId, amount]
+              properties:
+                fromAccountId:
+                  type: string
+                  description: Source account ID
+                toAccountId:
+                  type: string
+                  description: Destination account ID (must differ from source)
+                amount:
+                  type: string
+                  pattern: '^\d{1,15}(\.\d{1,2})?$'
+                  description: Transfer amount in the source currency (must be positive)
+                toAmount:
+                  type: string
+                  pattern: '^\d{1,15}(\.\d{1,2})?$'
+                  description: >-
+                    Amount received in the destination currency. Required when the two
+                    accounts use different currencies, rejected otherwise.
+                notes:
+                  type: string
+                  maxLength: 500
+                  description: Optional transfer notes
+                cardStatementDate:
+                  type: string
+                  format: date
+                  description: >-
+                    Records the transfer as a payment of this credit card bill, named by its
+                    statement date (YYYY-MM-DD). The destination must be a credit card with a
+                    statement day and due day, and the statement must have closed before today;
+                    otherwise 400 `VALIDATION_ERROR`. A payment to a card without it settles the
+                    oldest unpaid bill that had closed by the payment date, then older debt, then
+                    lowers the next bill.
+                alreadyIncludedIn:
+                  type: array
+                  items:
+                    type: string
+                    enum: [from, to]
+                  description: >-
+                    The sides whose balance was entered today and already includes this transfer.
+                    Those balances stay as they are; every other side moves. Naming a side whose
+                    balance was not entered today returns 400 `VALIDATION_ERROR`, and so does leaving
+                    this out when one of the two balances was entered today.
+      responses:
+        '201':
+          description: Transfer completed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      fromAccountId:
+                        type: string
+                      toAccountId:
+                        type: string
+                      amount:
+                        type: string
+                      toAmount:
+                        type: string
+                        description: Present for an exchange between currencies
+                      transactionId:
+                        type: string
+                        description: ID of the transfer transaction
+        '400':
+          description: >-
+            Invalid body, same source and destination, a missing `toAmount` between different
+            currencies, a `toAmount` between the same currency, invalid amount, or a
+            deactivated account (code ACCOUNT_CLOSED)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '409':
+          description: >-
+            The `Idempotency-Key` already saved a transaction (`DUPLICATE_TRANSACTION`), and that
+            transaction now differs from this request or was deleted. Nothing is written. When it
+            still exists, `error.details.transaction_id` names it.
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/transfer/{id}:
+    get:
+      tags: [Accounts]
+      summary: Read which card balances already include a transfer
+      description: >-
+        The sides of the transfer that are credit cards whose entered balance already includes it.
+        The edit form shows this answer.
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The sides that do not change with this transfer
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      fromAccountId:
+                        type: string
+                      toAccountId:
+                        type: string
+                      transactionDate:
+                        type: string
+                        format: date
+                      alreadyIncludedIn:
+                        type: array
+                        items:
+                          type: string
+                          enum: [from, to]
+        '400':
+          description: Invalid transaction ID (`VALIDATION_ERROR`)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '404':
+          description: No such transfer (`TRANSACTION_NOT_FOUND`)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    put:
+      tags: [Accounts]
+      summary: Edit a transfer or an exchange
+      description: >-
+        Change the accounts, amounts, date and note of a transfer. The balance movement the
+        transfer recorded is reversed and the new one applied in one database transaction.
+        Between accounts in different currencies the result is an exchange and `toAmount` is
+        required; between accounts in the same currency `toAmount` is rejected. A transfer that
+        never moved balances (a CSV import, or one sent to `POST /api/transactions` before that
+        call moved balances) moves none here either and cannot become an exchange. An account
+        whose recorded balance already included the transfer when it was created stays as it is. A card payment keeps the bill it names while the card is the
+        same and the date is after the statement date.
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fromAccountId, toAccountId, amount]
+              properties:
+                fromAccountId:
+                  type: string
+                toAccountId:
+                  type: string
+                amount:
+                  type: string
+                  pattern: '^\d{1,15}(\.\d{1,2})?$'
+                  description: Amount sent, in the source currency
+                toAmount:
+                  type: string
+                  pattern: '^\d{1,15}(\.\d{1,2})?$'
+                  description: >-
+                    Amount received in the destination currency. Required when the two accounts
+                    use different currencies, rejected otherwise.
+                notes:
+                  type: string
+                  maxLength: 500
+                transactionDate:
+                  type: string
+                  format: date
+                  description: >-
+                    Date in YYYY-MM-DD, not later than today in the workspace timezone. Keeps the
+                    current date when omitted.
+                alreadyIncludedIn:
+                  type: array
+                  items:
+                    type: string
+                    enum: [from, to]
+                  description: >-
+                    Credit cards only: the sides whose balance was entered on the transfer's date
+                    and already includes it. An empty list makes the transfer change the card. When
+                    omitted, an answer given earlier stays. 400 `VALIDATION_ERROR` when the edit
+                    would start to count the transfer as included in a card and this is missing.
+      responses:
+        '200':
+          description: Transfer updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      fromAccountId:
+                        type: string
+                      toAccountId:
+                        type: string
+                      amount:
+                        type: string
+                      toAmount:
+                        type: string
+                        description: Present for an exchange between currencies
+                      transactionId:
+                        type: string
+        '400':
+          description: >-
+            Invalid body, the transaction is not a transfer, same source and destination, a
+            missing `toAmount` between different currencies, a `toAmount` between the same
+            currency, a future date, or a deactivated account on either side before or after the
+            change (code ACCOUNT_CLOSED)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}/history:
+    get:
+      tags: [Accounts]
+      summary: Get account balance history
+      description: Retrieve balance history for an account
+      x-required-permission: accounts:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+        - name: limit
+          in: query
+          description: Maximum number of history entries to return (1-100)
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/AccountHistoryListResponse.yml#/AccountHistoryListResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          description: Account not found
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/closed:
+    get:
+      tags: [Accounts]
+      summary: List closed accounts
+      description: Retrieve all closed accountss for the authenticated workspace
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: type
+          in: query
+          description: Filter by account type
+          schema:
+            type: string
+            enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, time_deposit, other, credit_card, loan]
+        - name: currency
+          in: query
+          description: Filter by currency
+          schema:
+            type: string
+            enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+      responses:
+        '200':
+          description: List of closed accounts
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/AccountsListResponse.yml#/AccountsListResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}/time-deposit/rollover:
+    post:
+      tags: [Accounts]
+      summary: Start the next term of a matured time deposit
+      description: |
+        Records the finished term's interest as linked income when `interest` is sent, then moves
+        the schedule to the next term: it starts on the old maturity date with the new rate, and the
+        account balance as principal. Receipts, hand edits and rate changes of earlier terms are kept.
+        One database transaction.
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/TimeDeposit.yml#/RolloverDepositRequest'
+      responses:
+        '200':
+          description: Next term started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '../schemas/TimeDeposit.yml#/RolloverDepositResult'
+        '400':
+          description: Not a time deposit, not matured, closed, or invalid terms
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '409':
+          description: >-
+            An earlier month of the term is still open on Schedule, or the maturity month's
+            interest is already recorded or cannot be recorded
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+  /api/accounts/{id}/time-deposit/close:
+    post:
+      tags: [Accounts]
+      summary: Close a matured time deposit
+      description: |
+        Records the interest as linked income when `interest` is sent, transfers the balance to
+        `landing_account_id` dated on the maturity date, and closes the deposit. One database
+        transaction.
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/TimeDeposit.yml#/CloseDepositRequest'
+      responses:
+        '200':
+          description: Deposit closed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '../schemas/TimeDeposit.yml#/CloseDepositResult'
+        '400':
+          description: Not a time deposit, not matured, already closed, or the receiving account is not a liquid account in its currency
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '409':
+          description: >-
+            An earlier month of the term is still open on Schedule, or the maturity month's
+            interest is already recorded or cannot be recorded
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+  /api/accounts/{id}/close:
+    post:
+      tags: [Accounts]
+      summary: Deactivate an accounts
+      description: |
+        Deactivates an accounts. Requires zero balance.
+        Once deactivated, the account is hidden from active views but transaction history is preserved.
+        Can be reopened later by an admin.
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      responses:
+        '200':
+          description: Account deactivated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      account:
+                        $ref: '../schemas/Account.yml#/Account'
+                      message:
+                        type: string
+                        example: Account deactivated successfully
+        '400':
+          description: Balance not zero or account already deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}/reopen:
+    post:
+      tags: [Accounts]
+      summary: Reopen a closed accounts
+      description: |
+        Reopens a previously closed account. Admin only.
+        The account will be restored to the active accounts list.
+      security:
+        - sessionAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      responses:
+        '200':
+          description: Account reopened successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      account:
+                        $ref: '../schemas/Account.yml#/Account'
+                      message:
+                        type: string
+                        example: Account reopened successfully
+        '400':
+          description: Account is not closed
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          description: Insufficient permissions (admin only)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}/transfer-owner:
+    patch:
+      tags: [Accounts]
+      summary: Transfer account ownership
+      description: Transfer account ownership to another workspace member (admin only)
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [owner_user_id]
+              properties:
+                owner_user_id:
+                  type: string
+                  minLength: 1
+                  description: Target owner user ID
+      responses:
+        '200':
+          description: Ownership transferred successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        example: Ownership transferred successfully
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          description: Insufficient permissions (admin only)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}/cashflows:
+    get:
+      tags: [Accounts]
+      summary: List an account's cashflow ledger
+      description: |
+        Contributions, withdrawals and valuations recorded for the account, oldest first.
+        These are the flows no transfer transaction covers. An account of another workspace
+        returns 404.
+      x-required-permission: accounts:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/AccountCashflowsListResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+    post:
+      tags: [Accounts]
+      summary: Record an account cashflow
+      description: |
+        Adds a contribution, withdrawal or valuation to the account in the path. The row is
+        stored in the account currency. A contribution or withdrawal that repeats a transfer of
+        the same amount, day and direction on the account is refused with 409 (`CONFLICT`),
+        because the transfer already counts in the cost basis. A transfer recorded on another
+        day or for another amount is not detected and would count twice.
+
+        A workspace admin or member may call it with a session.
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '../schemas/FireAnalytics.yml#/CreateAccountCashflowRequest'
+      responses:
+        '201':
+          description: The row was recorded
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/AccountCashflowResponse'
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '409':
+          description: A transfer already records this flow on the account (`CONFLICT`)
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/accounts/{id}/cashflows/{cashflowId}:
+    delete:
+      tags: [Accounts]
+      summary: Delete an account cashflow
+      description: |
+        Removes one ledger row. The row must belong to the account in the path, otherwise 404.
+
+        A workspace admin or member may call it with a session.
+      x-required-permission: accounts:write
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - $ref: '../parameters/common.yml#/IdParameter'
+        - name: cashflowId
+          in: path
+          required: true
+          description: Cashflow row ID
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_-]+$'
+      responses:
+        '200':
+          description: The row was deleted
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/FireAnalytics.yml#/DeletedIdResponse'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          $ref: '../responses/common.yml#/NotFound'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/entry-accounts:
+    get:
+      tags: [Accounts]
+      summary: Account options for the transaction drawer
+      description: >-
+        The workspace's live accounts as the `<option>` elements the transaction drawer's
+        expense, income and transfer forms choose from. Each option carries `data-entry-types`,
+        `data-currency` and `data-liquid`. Used by the web UI after an account changes on
+        /accounts; app passwords cannot call it.
+      security:
+        - sessionAuth: []
+      parameters:
+        - name: _render
+          in: query
+          required: true
+          description: >-
+            Must be `html`, with the header `X-Requested-With: XMLHttpRequest`; otherwise the
+            request fails with 403.
+          schema:
+            type: string
+            enum: [html]
+        - name: currency
+          in: query
+          description: Lists accounts in this currency first, as the drawer does for the header currency.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The account options
+          content:
+            text/html:
+              schema:
+                type: string
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'

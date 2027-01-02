@@ -1,0 +1,42 @@
+---
+import { getImage } from 'astro:assets';
+import type { Screen } from '@/lib/landing-content';
+
+interface Props {
+  screen: Screen;
+  sizes: string;
+  priority?: boolean;
+  class?: string;
+}
+
+const { screen, sizes, priority = false, class: className } = Astro.props;
+const encoding = { format: 'avif', quality: 56 } as const;
+const phone = await getImage({ src: screen.phone, widths: [400, 700], width: 700, ...encoding });
+const desktop =
+  screen.desktop &&
+  (await getImage({ src: screen.desktop, widths: [1200, 1600], width: 1600, ...encoding }));
+---
+
+<picture>
+  {desktop && (
+    <source
+      media="(width >= 64rem)"
+      srcset={desktop.srcSet.attribute}
+      sizes="min(75rem, 100vw - 6rem)"
+      width={desktop.attributes.width}
+      height={desktop.attributes.height}
+    />
+  )}
+  <img
+    src={phone.src}
+    srcset={phone.srcSet.attribute}
+    sizes={sizes}
+    width={phone.attributes.width}
+    height={phone.attributes.height}
+    alt={screen.alt}
+    loading={priority ? 'eager' : 'lazy'}
+    fetchpriority={priority ? 'high' : undefined}
+    decoding="async"
+    class:list={['block h-auto w-full', className]}
+  />
+</picture>

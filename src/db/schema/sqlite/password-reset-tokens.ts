@@ -1,0 +1,34 @@
+import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
+import { relations } from 'drizzle-orm';
+import { users } from './users';
+
+/**
+ * Password Reset Tokens Table
+ *
+ * App-owned password reset tokens retained until all callers are migrated.
+ */
+export const passwordResetTokens = sqliteTable(
+  'password_reset_tokens',
+  {
+    id: text('id').primaryKey(),
+    token: text('token').notNull().unique(),
+    user_id: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    expires_at: integer('expires_at', { mode: 'timestamp' }).notNull(),
+    created_at: integer('created_at', { mode: 'timestamp' })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  },
+  (table) => [
+    index('password_reset_tokens_user_id_idx').on(table.user_id),
+    index('password_reset_tokens_expires_at_idx').on(table.expires_at),
+  ]
+);
+
+export const passwordResetTokensRelations = relations(passwordResetTokens, ({ one }) => ({
+  user: one(users, {
+    fields: [passwordResetTokens.user_id],
+    references: [users.id],
+  }),
+}));

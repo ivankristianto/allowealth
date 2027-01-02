@@ -1,0 +1,56 @@
+---
+import FieldError from '@/components/atoms/FieldError.astro';
+
+interface Props {
+  calculator: string;
+  name: string;
+  label: string;
+  hidden?: boolean;
+  slider?: boolean;
+}
+
+const { calculator, name, label, hidden } = Astro.props;
+const id = `${calculator}-${name}`;
+const UNITS = ['years', 'months'] as const;
+---
+
+<fieldset data-calc-field={name} hidden={hidden}>
+  <legend class="mb-1 text-xs font-semibold">{label}</legend>
+  <div class="grid grid-cols-2 gap-3">
+    {UNITS.map((unit) => (
+      <div class="relative">
+        <input
+          id={`${id}-${unit}`}
+          type="text"
+          inputmode="numeric"
+          maxlength="3"
+          autocomplete="off"
+          class="input min-h-11 w-full pe-16 font-mono tabular-nums"
+          aria-label={unit === 'years' ? 'Years' : 'Months'}
+          aria-describedby={`${id}-error`}
+          aria-invalid="false"
+          data-calc-part={unit}
+        />
+        <span
+          class="pointer-events-none absolute end-3 top-0 flex h-11 items-center text-xs text-ink-muted"
+          aria-hidden="true"
+        >
+          {unit}
+        </span>
+      </div>
+    ))}
+  </div>
+  <FieldError fieldId={id} name={name} />
+  {Astro.props.slider !== false && (
+    <input
+      type="range"
+      min="1"
+      max="50"
+      step="1"
+      value="1"
+      class="h-11 w-full cursor-pointer accent-accent lg:h-8 focus-visible:-outline-offset-4"
+      aria-label="Years, slider"
+      data-calc-slider
+    />
+  )}
+</fieldset>

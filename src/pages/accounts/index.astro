@@ -1,0 +1,311 @@
+---
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import AccountPageActions from '@/components/molecules/AccountPageActions.astro';
+import AccountNoticePartial from '@/components/partials/AccountNoticePartial.astro';
+import AccountSummaryPartial from '@/components/partials/AccountSummaryPartial.astro';
+import AccountChecksPartial from '@/components/partials/AccountChecksPartial.astro';
+import AccountReconciliationPartial from '@/components/partials/AccountReconciliationPartial.astro';
+import ActionFilterBar from '@/components/organisms/ActionFilterBar.astro';
+import AccountListPartial from '@/components/partials/AccountListPartial.astro';
+import AccountRowPanel from '@/components/molecules/AccountRowPanel.astro';
+import AccountRowSheet from '@/components/molecules/AccountRowSheet.astro';
+import AccountFormModal from '@components/organisms/AccountFormModal.astro';
+import AccountDeleteConfirmModal from '@components/organisms/AccountDeleteConfirmModal.astro';
+import AccountUpdateValueModal from '@components/organisms/AccountUpdateValueModal.astro';
+import AccountCategoryModal from '@components/organisms/AccountCategoryModal.astro';
+import CardBillPayModal from '@components/organisms/CardBillPayModal.astro';
+import TimeDepositDialogs from '@components/organisms/TimeDepositDialogs.astro';
+import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
+import Button from '@/components/atoms/Button.astro';
+import { ListPlus, Plus, X } from '@lucide/astro';
+import { formatAccountType, ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
+import { loadAccountsView, loadPayingAccounts } from '@/services/accounts-view.service';
+import { scheduleService } from '@/services';
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) return Astro.redirect('/login');
+const isAdmin = user.role === 'admin';
+const url = new URL(Astro.url);
+const [view, payingAccounts, paymentChoices] = await Promise.all([
+  loadAccountsView({
+    workspaceId: user.workspaceId,
+    userId: user.id,
+    query: url.searchParams,
+    perf: Astro.locals.perf,
+  }),
+  loadPayingAccounts(user.workspaceId, Astro.locals.perf),
+  scheduleService.paymentFormChoices(user.workspaceId),
+]);
+const VALID_ACCOUNT_TYPES = Object.keys(ACCOUNT_TYPE_LABELS) as AccountType[];
+const workspaceMembers = view.members.map((member) => ({ id: member.id, name: member.name }));
+---
+
+<ProtectedLayout title="Accounts" currentPath="/accounts" headerSlotOnMobile={false}>
+  <IslandRegion slot="header-actions" name="actions">
+    <AccountPageActions
+      defaultCategoryId={view.defaultCategoryId}
+      closedCount={view.closedCount}
+      readOnly={!view.isCurrentMonth}
+      accountsQuery={view.accountsQuery}
+    />
+  </IslandRegion>
+  <PeriodNavigator
+    slot="header"
+    options={view.monthOptions}
+    selected={view.selectedPeriod}
+    ariaLabel="Select month"
+    inputName="account-period"
+    newestFirst
+  />
+
+  <div id="accounts-page" class="space-y-3 sm:space-y-4" data-testid="accounts-page">
+    <IslandRegion name="notice" class="space-y-2 empty:hidden">
+      <AccountNoticePartial
+        isCurrentMonth={view.isCurrentMonth}
+        periodLabel={view.periodLabel}
+        currentMonthHref={view.currentMonthHref}
+        isPersonalView={view.isPersonalView}
+        allAccountsHref={view.allAccountsHref}
+      />
+    </IslandRegion>
+
+    <IslandRegion name="summary" class="empty:hidden inert:opacity-60">
+      <AccountSummaryPartial
+        accountTotals={view.accountTotalsByCurrency}
+        debtTotals={view.debtTotalsByCurrency}
+      />
+    </IslandRegion>
+
+    <IslandRegion name="checks" class="empty:hidden">
+      <AccountChecksPartial checks={view.checks} accountsQuery={view.accountsQuery} />
+    </IslandRegion>
+
+    <ActionFilterBar
+      searchValue={url.searchParams.get('search') || ''}
+      members={workspaceMembers}
+      userId={view.ownerUserId || ''}
+      currentUserId={user.id}
+      currentSearchParams={url.search}
+      baseUrl="/accounts"
+      className="w-full"
+      currencyOptions={view.filterOptions.currencies}
+      categoryOptions={view.filterOptions.categories}
+      selectedCurrencies={view.selectedFilters.currencies}
+      selectedCategoryIds={view.selectedFilters.categoryIds}
+      activeFilterCount={view.activeFilterCount}
+      clearFiltersHref={view.clearFiltersHref}
+    >
+      <PeriodNavigator
+        slot="period"
+        options={view.monthOptions}
+        selected={view.selectedPeriod}
+        ariaLabel="Select month"
+        inputName="account-period-mobile"
+        newestFirst
+        dense
+      />
+    </ActionFilterBar>
+
+    {/* From lg an account opens its details docked beside the list, as on Transactions */}
+    <div
+      class="lg:grid lg:grid-cols-[minmax(0,1fr)] lg:items-start lg:gap-4 lg:has-[>[data-account-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_20rem] xl:has-[>[data-account-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_24rem]"
+      data-account-panel-host
+    >
+      {/* A card from sm; full bleed on phones so the group headers can stick. Old rows dim while a month loads */}
+      <div
+        class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none"
+        data-testid="account-list"
+      >
+        <IslandRegion name="list" class="inert:opacity-50 transition-opacity">
+          <AccountListPartial
+            groups={view.sortedGroups}
+            currencies={view.currencies}
+            ownerNames={view.ownerNames}
+            todayIso={view.todayIso}
+            timeZone={view.timeZone}
+            readOnly={!view.isCurrentMonth}
+            hasActiveFilters={view.hasActiveFilters}
+            clearFiltersHref={view.clearFiltersHref}
+            defaultCategoryId={view.defaultCategoryId}
+            checks={view.checks}
+            payBills={view.payBills}
+            depositTerms={view.depositTerms}
+            monthEnds={view.monthEnds}
+            bondTerms={view.bondTerms}
+            accountsQuery={view.accountsQuery}
+          />
+        </IslandRegion>
+      </div>
+      <AccountRowPanel />
+    </div>
+
+    <p
+      data-account-search-no-results
+      class="hidden py-8 text-center text-sm font-medium text-ink/50"
+    >
+      No accounts match your search.
+    </p>
+  </div>
+
+  <AccountRowSheet />
+
+  {/* Account Modals */}
+  <dialog
+    id="account-reconciliation-modal"
+    class="modal max-w-4xl rounded-card border border-edge"
+    aria-label="Monthly reconciliation"
+    data-backdrop-close
+  >
+    <div class="modal-body relative p-5 sm:p-6">
+      <form method="dialog" class="absolute top-3 right-3">
+        <button
+          class="button button-ghost button-square size-11 rounded-lg"
+          aria-label="Close reconciliation"
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+      </form>
+      <IslandRegion name="reconciliation">
+        <AccountReconciliationPartial
+          reconciliation={view.reconciliation}
+          periodLabel={view.periodLabel}
+          periodStart={view.periodStart}
+          periodEnd={view.periodEnd}
+        />
+      </IslandRegion>
+    </div>
+  </dialog>
+  <CardBillPayModal accounts={payingAccounts} />
+  <TimeDepositDialogs accounts={payingAccounts} categories={paymentChoices.categories} />
+  <AccountFormModal
+    id="account-form-modal"
+    mode="add"
+    availableCurrencies={view.currencies}
+    categories={view.categories}
+    members={isAdmin ? workspaceMembers : []}
+    isAdmin={isAdmin}
+    payoutAccounts={payingAccounts}
+  />
+  <AccountCategoryModal id="account-category-modal" />
+  <AccountDeleteConfirmModal id="account-delete-modal" />
+  <AccountUpdateValueModal id="account-update-value-modal" />
+
+  {/* Bulk Add Accounts Modal */}
+  <dialog
+    id="bulk-add-accounts-modal"
+    class="modal max-w-4xl rounded-card border border-edge shadow-xl"
+    data-testid="bulk-add-accounts-modal"
+    data-backdrop-close
+  >
+    <div class="modal-body p-0">
+      <div class="p-6 flex flex-col gap-5">
+        {/* Header */}
+        <div class="flex items-center gap-4">
+          <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-accent/10">
+            <ListPlus size={24} class="stroke-current text-accent" aria-hidden="true" />
+          </div>
+          <div class="flex-1">
+            <h2 class="text-2xl font-bold tracking-tight text-primary leading-none">
+              Bulk Add Accounts
+            </h2>
+            <p class="text-ink-muted text-sm mt-2 font-medium">
+              Add accounts row by row. Balance defaults to 0.
+            </p>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div class="overflow-hidden rounded-2xl border border-edge bg-surface">
+          <div class="overflow-x-auto max-h-[50vh] overflow-y-auto">
+            <table class="table table-sm table-fixed w-full">
+              <thead>
+                <tr class="text-xs uppercase tracking-widest text-ink/50">
+                  <th class="w-[34%]">Name</th>
+                  <th class="w-[26%]">Type</th>
+                  <th class="w-[18%]">Currency</th>
+                  <th class="w-[18%] text-right">Balance</th>
+                  <th class="w-12"></th>
+                </tr>
+              </thead>
+              <tbody
+                data-bulk-rows
+                data-valid-currencies={view.currencies.join(',')}
+                data-account-types={JSON.stringify(
+                  VALID_ACCOUNT_TYPES.map((t) => ({
+                    value: t,
+                    label: formatAccountType(t),
+                  }))
+                )}
+              >
+                {/* Rows added dynamically by client script */}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Add Row button */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="self-start rounded-lg border-0 gap-2 min-h-[44px] sm:rounded-xl"
+          data-bulk-add-row
+        >
+          <Plus size={16} class="stroke-current" aria-hidden="true" />
+          Add Row
+        </Button>
+
+        {/* Error */}
+        <div
+          id="bulk-accounts-error"
+          class="hidden alert alert-danger text-sm rounded-xl"
+          role="alert"
+        ></div>
+
+        {/* Actions */}
+        <div class="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="ghost"
+            className="w-full min-h-[44px] border-0 font-bold sm:min-w-28 sm:w-auto"
+            data-bulk-accounts-cancel
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            className="w-full min-h-[44px] font-bold sm:min-w-48 sm:w-auto"
+            data-bulk-accounts-submit
+            data-testid="bulk-accounts-submit-btn"
+          >
+            <span data-bulk-accounts-submit-text>Create 1 Account</span>
+          </Button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</ProtectedLayout>
+
+<script>
+  import { initAccountPageActions } from '@/components/molecules/AccountPageActions.client';
+  import { initAccountRowActions } from '@/components/molecules/AccountRowActions.client';
+  import { initAccountSearch } from '@/components/organisms/AccountSearch.client';
+  import { initAccountsPage } from '@/components/organisms/AccountsPage.client';
+  import { initAccountRowPanel } from '@/components/molecules/AccountRowPanel.client';
+  import { initBulkAddAccounts } from '@/components/organisms/BulkAddAccounts.client';
+  import { initTimeDepositDialogs } from '@/components/organisms/TimeDepositDialogs.client';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+
+  initAccountRowActions();
+  initAccountPageActions();
+  initAccountsPage();
+  initAccountRowPanel();
+  initTimeDepositDialogs();
+  onPageReady(() => {
+    initAccountSearch();
+    initBulkAddAccounts();
+  });
+</script>

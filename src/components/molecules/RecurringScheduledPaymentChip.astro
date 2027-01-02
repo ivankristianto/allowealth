@@ -1,0 +1,71 @@
+---
+/** A scheduled holding payment on Recurring's calendar, on its expected day. */
+import { CalendarClock, CircleAlert } from '@lucide/astro';
+import type { OpenPayment } from '@/lib/contracts/schedule';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import { longMonth } from '@/lib/schedule/view';
+
+export interface Props {
+  payment: OpenPayment;
+  /** Workspace today (YYYY-MM-DD), so a passed expected day reads as the queue does. */
+  todayIso: string;
+  /** The desktop grid's small chip; the phone list gets the roomier one. */
+  compact?: boolean;
+}
+
+const { payment, todayIso, compact = false } = Astro.props;
+const overdue = payment.state === 'overdue';
+const amount = formatExactCurrency(payment.amount, payment.currency);
+const status = overdue
+  ? 'Not received'
+  : payment.state === 'upcoming'
+    ? 'Upcoming'
+    : payment.estimated_date !== null && payment.estimated_date < todayIso
+      ? 'Not in yet'
+      : 'Expected';
+const iconSize = compact ? 11 : 14;
+---
+
+<div
+  class:list={[
+    'w-full border',
+    compact ? 'space-y-1 rounded-lg px-2 py-1.5 text-xs' : 'space-y-2 rounded-xl px-3 py-2.5',
+    overdue ? 'border-danger/30 bg-danger/5' : 'border-info/30 bg-info/5',
+  ]}
+  data-testid="recurring-calendar-scheduled-payment"
+  data-month={payment.month}
+>
+  <div class:list={[!compact && 'flex items-center justify-between gap-2']}>
+    <div class="flex min-w-0 items-center gap-1">
+      {overdue ? (
+        <CircleAlert size={iconSize} class="shrink-0 text-danger" aria-hidden="true" />
+      ) : (
+        <CalendarClock size={iconSize} class="shrink-0 text-info" aria-hidden="true" />
+      )}
+      <span class:list={['font-medium wrap-anywhere', !compact && 'text-sm']}>{payment.name}</span>
+    </div>
+    <span
+      class:list={[
+        'font-medium wrap-anywhere tabular-nums',
+        compact ? 'block text-xs text-ink-muted' : 'text-xs font-bold whitespace-nowrap',
+      ]}
+    >
+      {amount}
+    </span>
+  </div>
+  <p class="text-xs text-ink-muted">From the schedule · {status}</p>
+  {payment.recordable && (
+    <button
+      type="button"
+      class:list={[
+        'button button-accent shadow-accent-glow w-full font-semibold',
+        compact ? 'button-xs min-h-6 rounded-lg' : 'button-sm min-h-10 rounded-xl',
+      ]}
+      data-record-payment={JSON.stringify(payment)}
+      data-payment-title={`${payment.name}, ${longMonth(payment.month)}`}
+      aria-label={`Record ${payment.name} payment for ${longMonth(payment.month)}`}
+    >
+      Record
+    </button>
+  )}
+</div>

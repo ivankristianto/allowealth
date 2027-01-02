@@ -1,0 +1,65 @@
+---
+/**
+ * Skeleton Component
+ *
+ * Loading placeholder component that displays a pulsing animation
+ * while content is being loaded.
+ * Follows Allowealth v1.0.0 design system specifications.
+ *
+ * @param {string} variant - Skeleton shape: text, heading, button, card, circular, rectangular
+ * @param {string} size - Size for text/button variants: sm, md, lg
+ * @param {number} width - Custom width (e.g., '100%', '200px', '20rem')
+ * @param {number} height - Custom height (e.g., '100%', '200px', '20rem')
+ * @param {boolean} animate - Show pulse animation
+ * @param {string} className - Additional CSS classes
+ */
+
+export interface Props {
+  variant?: 'text' | 'heading' | 'button' | 'card' | 'circular' | 'rectangular';
+  size?: 'sm' | 'md' | 'lg';
+  width?: string;
+  height?: string;
+  animate?: boolean;
+  className?: string;
+}
+
+const {
+  variant = 'rectangular',
+  size = 'md',
+  width = '',
+  height = '',
+  animate = true,
+  className = '',
+} = Astro.props;
+
+const sizeClasses: Record<string, string> = {
+  sm: 'h-4 w-16', // Small text/button
+  md: 'h-6 w-24', // Medium text/button
+  lg: 'h-8 w-32',
+};
+
+const variantClasses: Record<string, string> = {
+  text: 'rounded h-4 w-full', // Single line of text
+  heading: 'rounded-lg h-8 w-3/4',
+  button: 'rounded-lg h-10 w-24',
+  card: 'rounded-xl w-full h-32',
+  circular: 'rounded-full aspect-square', // Circular avatar/image
+  rectangular: 'rounded-lg',
+};
+
+const baseClasses = [
+  'bg-surface-strong',
+  animate && 'animate-pulse',
+  variantClasses[variant],
+  !width && !height && sizeClasses[size],
+  className,
+]
+  .filter(Boolean)
+  .join(' ');
+
+const customStyles: Record<string, string> = {};
+if (width) customStyles.width = width;
+if (height) customStyles.height = height;
+---
+
+<div class={baseClasses} style={customStyles} aria-hidden="true" role="presentation"></div>

@@ -1,0 +1,25 @@
+---
+import { getRecurringExcess } from '@/lib/budget/ledger';
+import type { Currency } from '@/lib/constants/currency';
+
+export interface Props {
+  recurringTotal: string;
+  allocated: string;
+  currency: Currency;
+}
+
+const { recurringTotal, allocated, currency } = Astro.props;
+const excess = getRecurringExcess(recurringTotal, allocated, currency);
+const roundsToZero = excess !== null && !/[1-9]/.test(excess);
+---
+
+{excess !== null &&
+  (roundsToZero ? (
+    'Recurring is slightly over the budget'
+  ) : (
+    <>
+      Recurring <span class="@max-[34rem]/ledger:hidden">is </span>
+      <span class="font-mono tabular-nums">{excess}</span> over
+      <span class="@max-[34rem]/ledger:hidden"> the budget</span>
+    </>
+  ))}

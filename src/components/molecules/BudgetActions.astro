@@ -1,0 +1,115 @@
+---
+import { Plus } from '@lucide/astro';
+import { accentGhostBtn } from '@/lib/ui/action-button-classes';
+---
+
+<button
+  type="button"
+  class={`${accentGhostBtn} shrink-0 bg-surface !px-2`}
+  id="set-new-budget-btn"
+  data-testid="set-new-budget-btn"
+  data-target-modal="set-new-budget-modal"
+  aria-label="Set new budget"
+>
+  <Plus size={16} class="hidden sm:block" aria-hidden="true" />
+  <span class="hidden sm:inline">New Budget</span>
+  <span class="sm:hidden">New</span>
+</button>
+
+<script>
+  const handlerMap = new WeakMap<HTMLElement, (e: Event) => void>();
+
+  function initModalTriggerButton(buttonId: string) {
+    const btn = document.getElementById(buttonId);
+    if (!btn) return;
+
+    if (handlerMap.has(btn)) return;
+
+    const handler = (e: Event) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const targetId = btn.getAttribute('data-target-modal');
+      if (!targetId) return;
+      const modal = document.getElementById(targetId) as HTMLDialogElement;
+      if (modal) {
+        modal.showModal();
+      }
+    };
+
+    handlerMap.set(btn, handler);
+    btn.addEventListener('click', handler);
+  }
+
+  // Every match: below lg the header menu repeats Initialize All
+  function initOverflowAction(actionId: string, modalId: string) {
+    document.querySelectorAll<HTMLElement>(`[data-action-id="${actionId}"]`).forEach((btn) => {
+      if (handlerMap.has(btn)) return;
+
+      const handler = (e: Event) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const modal = document.getElementById(modalId) as HTMLDialogElement;
+        if (modal) {
+          btn.closest<HTMLElement>('[popover]')?.hidePopover();
+          modal.showModal();
+        }
+      };
+
+      handlerMap.set(btn, handler);
+      btn.addEventListener('click', handler);
+    });
+  }
+
+  function cleanupBudgetActionButtons() {
+    ['set-new-budget-btn'].forEach((buttonId) => {
+      const btn = document.getElementById(buttonId);
+      if (btn) {
+        const handler = handlerMap.get(btn);
+        if (handler) {
+          btn.removeEventListener('click', handler);
+          handlerMap.delete(btn);
+        }
+      }
+    });
+    ['copy-budget', 'initialize-budgets'].forEach((actionId) => {
+      document.querySelectorAll<HTMLElement>(`[data-action-id="${actionId}"]`).forEach((btn) => {
+        const handler = handlerMap.get(btn);
+        if (handler) {
+          btn.removeEventListener('click', handler);
+          handlerMap.delete(btn);
+        }
+      });
+    });
+  }
+
+  function initBudgetActionButtons() {
+    initModalTriggerButton('set-new-budget-btn');
+    initOverflowAction('copy-budget', 'copy-budget-modal');
+    initOverflowAction('initialize-budgets', 'initialize-budgets-modal');
+    document.removeEventListener('budget-content-updated', handleBudgetContentUpdated);
+    document.addEventListener('budget-content-updated', handleBudgetContentUpdated);
+  }
+
+  function handleBudgetContentUpdated() {
+    initBudgetActionButtons();
+  }
+
+  function registerCleanup() {
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        cleanupBudgetActionButtons();
+        document.removeEventListener('budget-content-updated', handleBudgetContentUpdated);
+      },
+      { once: true }
+    );
+  }
+
+  initBudgetActionButtons();
+  registerCleanup();
+
+  document.addEventListener('astro:page-load', () => {
+    initBudgetActionButtons();
+    registerCleanup();
+  });
+</script>

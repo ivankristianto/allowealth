@@ -1,0 +1,32 @@
+---
+import type { NextDepositResponse } from '@/lib/contracts/fire-analytics';
+import { formatMoneyString } from '@/lib/fire/format';
+import { ASSET_CLASS_LABELS } from '@/lib/fire/report-view';
+
+export interface Props {
+  data: NextDepositResponse;
+}
+
+const { data } = Astro.props;
+const parts = data.classes.filter((row) => /[1-9]/.test(row.deposit_share ?? ''));
+---
+
+{parts.length === 0 ? (
+  <p class="rounded-lg border border-edge bg-surface-raised px-3 py-3 text-sm text-ink-muted">
+    Enter a deposit to see the split.
+  </p>
+) : (
+  <dl class="divide-y divide-accent/20 rounded-lg border border-accent/20 bg-accent/5 px-3">
+    {parts.map((row) => (
+      <div
+        class="flex flex-wrap items-baseline justify-between gap-x-3 py-2.5"
+        data-deposit-share={row.asset_class}
+      >
+        <dt class="font-semibold">{ASSET_CLASS_LABELS[row.asset_class]}</dt>
+        <dd class="font-mono font-bold tabular-nums">
+          {formatMoneyString(row.deposit_share!, data.currency)}
+        </dd>
+      </div>
+    ))}
+  </dl>
+)}

@@ -1,0 +1,218 @@
+---
+/**
+ * Expense Report Page
+ *
+ * Detailed expense analysis with:
+ * - Summary metrics (income, expenses, savings, budget health)
+ * - Expense breakdown donut chart + income vs expenses bar chart
+ * - Category spending table with drill-down
+ * - Member spending table
+ *
+ * @see docs/architecture/002-interactive-pages.md
+ */
+
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import { resolveReportView } from '@/lib/reporting/report-view';
+import { buildReportUrl } from '@/lib/reporting/report-state';
+import ReportUpdateStatus from '@/components/partials/ReportUpdateStatus.astro';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import ReportSelectorPartial from '@/components/partials/ReportSelectorPartial.astro';
+import CategoryDrillDownModal from '@/components/organisms/CategoryDrillDownModal.astro';
+
+import BudgetSummaryPartial from '@/components/partials/BudgetSummaryPartial.astro';
+import ReportChartsPartial from '@/components/partials/ReportChartsPartial.astro';
+import CategoryTablePartial from '@/components/partials/CategoryTablePartial.astro';
+import MemberSpendingTablePartial from '@/components/partials/MemberSpendingTablePartial.astro';
+
+import { reportService, workspaceMetaService, budgetService } from '@/services';
+import type { ExpenseReportData } from '@/services/report.service';
+import { safeParseDecimal } from '@/lib/utils/decimal';
+import { calculateAllocationDistribution } from '@/lib/utils/budget';
+import { logError } from '@/lib/logger';
+
+const currentPath = '/reports/expenses';
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) {
+  return Astro.redirect('/login');
+}
+
+const workspaceCurrencyConfig = await workspaceMetaService.getWorkspaceCurrencies(user.workspaceId);
+const workspaceCurrencies = [
+  workspaceCurrencyConfig.primary,
+  ...(workspaceCurrencyConfig.secondary ? [workspaceCurrencyConfig.secondary] : []),
+];
+const {
+  range: defaultRange,
+  period: defaultPeriod,
+  label: periodLabel,
+  currency,
+  monthlyPeriods,
+  yearlyPeriods,
+  periodUnavailable,
+  currentMonth,
+} = resolveReportView(
+  Astro.url,
+  await workspaceMetaService.getTimezone(user.workspaceId),
+  workspaceCurrencies,
+  Astro.cookies.get('activeCurrency')?.value
+);
+const reportState = { range: defaultRange, period: defaultPeriod, currency };
+
+let expenseData: ExpenseReportData;
+try {
+  expenseData = await reportService.getExpenseReport(
+    user.workspaceId,
+    defaultPeriod,
+    defaultRange,
+    currency
+  );
+} catch (error) {
+  logError('Error fetching expense report', error);
+  return Astro.redirect('/reports?error=failed-to-load');
+}
+
+// Fetch budget data for summary
+let budgetMonth: Date | undefined;
+let totalAllocated = 0;
+let totalSpent = 0;
+let budgetDistribution: ReturnType<typeof calculateAllocationDistribution> = [];
+let totalCategories = 0;
+let overBudgetCount = 0;
+let criticalCount = 0;
+
+try {
+  const period = defaultPeriod.split('-');
+  const year = parseInt(period[0], 10);
+  const month = defaultRange === 'monthly' ? parseInt(period[1], 10) : currentMonth;
+  const budgetData = await budgetService.getMonthlyOverview(
+    user.workspaceId,
+    year,
+    month,
+    currency
+  );
+  budgetMonth = new Date(year, month - 1, 1);
+  totalAllocated = parseFloat(budgetData.total_budget || '0');
+  totalSpent = parseFloat(budgetData.total_spent || '0');
+  totalCategories = budgetData.categories.length;
+  overBudgetCount = budgetData.categories.filter((cat) => cat.status === 'exceeded').length;
+  criticalCount = budgetData.categories.filter((cat) => cat.percentage_used >= 150).length;
+  budgetDistribution = calculateAllocationDistribution(
+    budgetData.categories.map((cat) => ({
+      name: cat.category_name,
+      budget_amount: cat.budget_amount,
+      spent_amount: cat.spent_amount,
+    }))
+  );
+} catch {
+  // Non-critical — summary will show zeroes
+}
+
+const memberTotals = expenseData.memberSummary.reduce(
+  (acc, row) => ({
+    income: acc.income + (safeParseDecimal(row.totalIncome) || 0),
+    expenses: acc.expenses + (safeParseDecimal(row.totalExpenses) || 0),
+    count: acc.count + row.transactionCount,
+  }),
+  { income: 0, expenses: 0, count: 0 }
+);
+
+const reportDataForPartials = {
+  currency,
+  expenseByCategory: expenseData.expenseByCategory.map((cat) => ({
+    name: cat.name,
+    value: safeParseDecimal(cat.value),
+  })),
+  trendData: expenseData.trendData.map((trend) => ({
+    name: trend.name,
+    income: safeParseDecimal(trend.income),
+    expenses: safeParseDecimal(trend.expenses),
+  })),
+  recurringBreakdown: expenseData.recurringBreakdown
+    ? {
+        recurringTotal: safeParseDecimal(expenseData.recurringBreakdown.recurringTotal),
+        oneTimeTotal: safeParseDecimal(expenseData.recurringBreakdown.oneTimeTotal),
+      }
+    : null,
+};
+---
+
+<ProtectedLayout
+  title="Expense report"
+  currentPath={currentPath}
+  backLink={{ href: buildReportUrl('/reports', reportState), label: 'Reports' }}
+>
+  <div
+    class="min-w-0 space-y-3 sm:space-y-4"
+    data-current-currency={currency}
+    data-current-range={defaultRange}
+    data-current-period={defaultPeriod}
+    data-api-endpoint="/api/reports/expenses"
+    data-report-page="expenses"
+  >
+    <div class="flex sm:justify-end">
+      <IslandRegion name="selector">
+        <ReportSelectorPartial
+          compact
+          selectedRange={defaultRange}
+          selectedPeriod={defaultPeriod}
+          monthlyPeriods={monthlyPeriods}
+          yearlyPeriods={yearlyPeriods}
+        />
+      </IslandRegion>
+    </div>
+
+    <ReportUpdateStatus periodUnavailable={periodUnavailable} />
+    <IslandRegion name="summary" class="inert:opacity-50">
+      <BudgetSummaryPartial
+        totalAllocated={totalAllocated}
+        totalSpent={totalSpent}
+        distribution={budgetDistribution}
+        currency={currency}
+        totalCategories={totalCategories}
+        overBudgetCount={overBudgetCount}
+        criticalCount={criticalCount}
+        budgetMonth={budgetMonth}
+        totalExpenses={expenseData.totalExpenses}
+        range={defaultRange}
+      />
+    </IslandRegion>
+
+    <IslandRegion name="charts" class="inert:opacity-50">
+      <ReportChartsPartial
+        expenseByCategory={reportDataForPartials.expenseByCategory}
+        trendData={reportDataForPartials.trendData}
+        recurringBreakdown={reportDataForPartials.recurringBreakdown ?? undefined}
+        currency={currency}
+        hideFinancialVelocity
+        compact
+        resourceAllocationSubtitle={periodLabel}
+      />
+    </IslandRegion>
+
+    <IslandRegion name="table" class="inert:opacity-50">
+      <CategoryTablePartial
+        categories={expenseData.categoryIntelligence}
+        range={defaultRange}
+        currency={currency}
+      />
+    </IslandRegion>
+
+    <IslandRegion name="members" class="inert:opacity-50">
+      <MemberSpendingTablePartial
+        members={expenseData.memberSummary}
+        totals={memberTotals}
+        currency={currency}
+        range={defaultRange}
+        period={defaultPeriod}
+      />
+    </IslandRegion>
+
+    <CategoryDrillDownModal id="category-drilldown-modal" />
+  </div>
+</ProtectedLayout>
+
+<script>
+  import '@/components/organisms/ReportsPage.client.ts';
+</script>

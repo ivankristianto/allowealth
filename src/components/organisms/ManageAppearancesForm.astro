@@ -1,0 +1,79 @@
+---
+import { Palette, Check } from '@lucide/astro';
+import IconBadge from '@/components/atoms/IconBadge.astro';
+
+export interface Props {
+  currentTheme?: string;
+}
+
+const { currentTheme = 'system' } = Astro.props;
+
+const themes = [
+  {
+    value: 'system',
+    label: 'System',
+    description: 'Follow OS preference',
+  },
+  {
+    value: 'light',
+    label: 'Light',
+    description: 'Always light',
+  },
+  {
+    value: 'dark',
+    label: 'Dark',
+    description: 'Always dark',
+  },
+  {
+    value: 'monochrome',
+    label: 'Monochrome',
+    description: 'Grayscale, no colors',
+  },
+] as const;
+---
+
+<section
+  class="card rounded-card border border-edge bg-surface shadow-sm"
+  data-testid="profile-appearances-card"
+>
+  <div class="card-section gap-3 p-3 sm:p-4">
+    <div class="flex items-center gap-4">
+      <IconBadge variant="accent" size="sm">
+        <Palette size={20} class="stroke-current" aria-hidden="true" />
+      </IconBadge>
+      <div>
+        <h2 class="text-base font-semibold text-primary">Theme</h2>
+        <p class="text-sm text-ink-muted">Display preference</p>
+      </div>
+    </div>
+
+    <fieldset id="appearances-form" class="space-y-3" data-current-theme={currentTheme}>
+      <legend class="sr-only">Theme</legend>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {themes.map((theme) => (
+          <label class="relative cursor-pointer">
+            <input
+              type="radio"
+              name="theme"
+              value={theme.value}
+              class="peer sr-only"
+              checked={currentTheme === theme.value}
+            />
+            <span
+              class="absolute -top-1.5 -right-1.5 z-10 hidden h-5 w-5 items-center justify-center rounded-full bg-accent peer-checked:flex"
+              aria-hidden="true"
+            >
+              <Check size={10} class="stroke-[3] text-on-accent" />
+            </span>
+            <span class="flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border border-edge px-2 py-2 text-center transition-colors duration-150 hover:border-accent/50 peer-checked:border-accent peer-checked:bg-accent/10 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
+              <span class="text-sm font-semibold text-ink">{theme.label}</span>
+              <span class="text-xs leading-relaxed text-ink-muted">{theme.description}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  </div>
+</section>
+
+<script src="./ManageAppearancesForm.client.ts"></script>

@@ -1,0 +1,34 @@
+---
+import DockedPanel from './DockedPanel.astro';
+import TransactionRowDetails from './TransactionRowDetails.astro';
+import { ROW_PANEL_ID } from './TransactionRowPanel.client';
+
+export interface Props {
+  class?: string;
+  liftIntoView?: boolean;
+}
+
+const { class: className, liftIntoView = false } = Astro.props;
+---
+
+<DockedPanel
+  id={ROW_PANEL_ID}
+  class:list={[
+    'gap-3 overflow-y-auto overscroll-contain p-4',
+    liftIntoView && 'z-10 scroll-mb-4',
+    className,
+  ]}
+  aria-labelledby={`${ROW_PANEL_ID}-title`}
+  data-row-panel
+  data-row-panel-lift={liftIntoView ? '' : undefined}
+  data-row-details
+>
+  <TransactionRowDetails idPrefix={ROW_PANEL_ID} closeWith="panel" />
+  <p class="sr-only" aria-live="polite" data-row-panel-status></p>
+</DockedPanel>
+
+<script>
+  import { initRowPanel } from './TransactionRowPanel.client';
+
+  initRowPanel();
+</script>

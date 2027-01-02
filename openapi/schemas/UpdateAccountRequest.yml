@@ -1,0 +1,45 @@
+# Update Account Request Schema
+UpdateAccountRequest:
+  type: object
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 255
+    type:
+      type: string
+      enum:
+        [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, time_deposit, other, credit_card, loan]
+      description: >-
+        Sent alone, sets the type; for `gold`, `insurance_cash_value` and `retirement` the
+        account stays in its category. Sent with `categoryId`, one of those three is stored and
+        the category is kept, when the category is an asset category with no type of its own (a
+        custom one, Other, or Commodities & Precious Metals); on any other category that returns
+        400 `ACCOUNT_TYPE_CATEGORY_MISMATCH`. `other` clears one of those three types, with
+        `categoryId` or alone, and the account stays in its category. Any other value sent with
+        `categoryId` is ignored and the type comes from the category.
+    categoryId:
+      type: string
+      description: >-
+        Sent without `type`, an account already typed `gold`, `insurance_cash_value` or
+        `retirement` keeps that type while the new category has no type of its own.
+    currency:
+      type: string
+      enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+    statementDay:
+      type: integer
+      minimum: 1
+      maximum: 31
+      nullable: true
+      description: >-
+        Credit cards only: the day the statement closes. Purchases up to and including this
+        day go on that month's bill; 31 closes shorter months on their last day. Send with
+        `dueDay`, or leave both out. Ignored for other types.
+    dueDay:
+      type: integer
+      minimum: 1
+      maximum: 31
+      nullable: true
+      description: >-
+        Credit cards only: the day the bill is due. On or before `statementDay` it falls in
+        the month after the statement. Send with `statementDay`, or leave both out.

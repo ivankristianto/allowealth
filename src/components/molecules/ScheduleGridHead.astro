@@ -1,0 +1,96 @@
+---
+/**
+ * Header rows of a schedule grid. Rendered twice: in the table for screen readers, and in a
+ * copy pinned to the page scroll, so the grid needs no vertical scroll of its own.
+ */
+import { MONTH_PHASE_LABELS, shortMonth } from '@/lib/schedule/view';
+
+type Phase = keyof typeof MONTH_PHASE_LABELS;
+
+export interface Props {
+  months: ReadonlyArray<{ month: string }>;
+  currentMonth: string;
+  year: number;
+  nameLabel: string;
+  exact: boolean;
+  /** Runs of months in one phase; the income grid shows them as a band above the months. */
+  bands?: ReadonlyArray<{ phase: Phase; span: number }>;
+}
+
+const { months, currentMonth, year, nameLabel, exact, bands } = Astro.props;
+const nameCol = 'sticky left-0 z-10 border-r border-edge px-3';
+const totalCol = `sticky right-0 z-10 border-l border-edge ${exact ? 'px-3' : 'px-2'}`;
+const cellPad = exact ? 'px-2' : 'px-1';
+const headCell = 'border-b border-edge bg-surface';
+
+const bandStarts = new Set<number>();
+bands?.reduce((index, band) => {
+  if (index > 0) bandStarts.add(index);
+  return index + band.span;
+}, 0);
+const edge = (index: number) => (bandStarts.has(index) ? 'border-l border-edge' : '');
+const bandCells = (bands ?? []).map((band, position, all) => ({
+  ...band,
+  start: all.slice(0, position).reduce((sum, entry) => sum + entry.span, 0),
+}));
+const rowHeight = bands ? 'h-9' : 'h-10';
+const monthPad = bands ? 'px-2' : cellPad;
+---
+
+<thead>
+  {bands && (
+    <tr class="text-xs text-ink-muted">
+      <td class:list={[nameCol, headCell, 'z-30 h-8 border-b-0']}></td>
+      {bandCells.map((band) => (
+        <th
+          scope="colgroup"
+          colspan={band.span}
+          class:list={[
+            headCell,
+            'h-8 max-w-0 overflow-visible border-b-0 text-left font-semibold whitespace-nowrap',
+            cellPad,
+            edge(band.start),
+          ]}
+        >
+          {/* One 52px month cannot hold the whole word */}
+          {!exact && band.span === 1 ? (
+            <abbr title={MONTH_PHASE_LABELS[band.phase].full} class="no-underline">
+              {MONTH_PHASE_LABELS[band.phase].short}
+            </abbr>
+          ) : (
+            // Sticks beside the name column while its band scrolls under it
+            <span class="sticky left-[calc(var(--name-col)+0.5rem)]" data-band-label>
+              {MONTH_PHASE_LABELS[band.phase].full}
+            </span>
+          )}
+        </th>
+      ))}
+      <td class:list={[totalCol, headCell, 'z-30 h-8 border-b-0']}></td>
+    </tr>
+  )}
+  <tr class="text-xs text-ink-muted">
+    <th scope="col" class:list={[nameCol, headCell, 'z-30 text-left font-semibold', rowHeight]}>
+      {nameLabel}
+    </th>
+    {months.map((entry, index) => (
+      <th
+        scope="col"
+        class:list={[headCell, 'z-20 text-right font-semibold', rowHeight, monthPad, edge(index)]}
+        aria-current={entry.month === currentMonth ? 'date' : undefined}
+        data-month-col={entry.month}
+      >
+        <span
+          class:list={[
+            entry.month === currentMonth &&
+              '-mr-1.5 rounded bg-surface-strong px-1.5 py-0.5 text-ink',
+          ]}
+        >
+          {shortMonth(entry.month)}
+        </span>
+      </th>
+    ))}
+    <th scope="col" class:list={[totalCol, headCell, 'z-30 text-right font-semibold', rowHeight]}>
+      {year}
+    </th>
+  </tr>
+</thead>

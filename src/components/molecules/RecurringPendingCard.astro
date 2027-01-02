@@ -1,0 +1,77 @@
+---
+import RecurringPendingActions from './RecurringPendingActions.astro';
+import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
+
+export interface Props {
+  occurrence: RecurringOccurrenceOutput;
+  typeLabel: string;
+  amountLabel: string;
+  amountClass: string;
+  timing: string;
+  timingClass: string;
+  canAct: boolean;
+  dueLabel: string;
+  schedule: string;
+  hidden: boolean;
+  tableRow?: boolean;
+}
+
+const {
+  occurrence,
+  typeLabel,
+  amountLabel,
+  amountClass,
+  timing,
+  timingClass,
+  canAct,
+  dueLabel,
+  schedule,
+  hidden,
+  tableRow = false,
+} = Astro.props;
+
+const rowAttributes = {
+  'data-testid': 'recurring-pending-card',
+  'data-occurrence-id': occurrence.id,
+  'data-occurrence-type': occurrence.templateType,
+  hidden,
+  'aria-hidden': hidden,
+};
+
+const details = `${typeLabel} · ${occurrence.category.name} · ${occurrence.account.name}`;
+---
+
+{tableRow ? (
+  <tr {...rowAttributes}>
+    <td class="wrap-anywhere">
+      <p class="font-semibold text-ink">{occurrence.templateName}</p>
+      <p class="text-xs text-ink-muted">{details}</p>
+      <p class="text-xs text-ink-muted">{schedule}</p>
+    </td>
+    <td class="whitespace-nowrap">
+      <time datetime={occurrence.due_date}>{dueLabel}</time>
+      <p class:list={['text-xs font-semibold', timingClass]}>{timing}</p>
+    </td>
+    <td class:list={['text-right font-semibold whitespace-nowrap tabular-nums', amountClass]}>
+      {amountLabel}
+    </td>
+    <td>{canAct && <RecurringPendingActions occurrence={occurrence} />}</td>
+  </tr>
+) : (
+  <article {...rowAttributes} class="px-3 py-2.5">
+    <div class="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 text-sm">
+      <h3 class="font-semibold wrap-anywhere text-ink">{occurrence.templateName}</h3>
+      <p class:list={['text-right font-semibold whitespace-nowrap tabular-nums', amountClass]}>
+        {amountLabel}
+      </p>
+      <p class="col-span-2 text-xs wrap-anywhere text-ink-muted">
+        {details} · {schedule}
+      </p>
+      <p class="col-span-2 mt-1 flex flex-wrap gap-x-2 text-xs text-ink-muted">
+        <time datetime={occurrence.due_date}>{dueLabel}</time>
+        <span class:list={['font-semibold', timingClass]}>{timing}</span>
+      </p>
+    </div>
+    {canAct && <RecurringPendingActions occurrence={occurrence} />}
+  </article>
+)}

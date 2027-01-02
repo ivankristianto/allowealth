@@ -1,0 +1,8 @@
+---
+import RecurringCalendar from '@/components/organisms/RecurringCalendar.astro';
+import type { Props as CalendarProps } from '@/components/organisms/RecurringCalendar.astro';
+
+export type Props = CalendarProps;
+---
+
+<RecurringCalendar {...Astro.props} />

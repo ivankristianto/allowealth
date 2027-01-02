@@ -1,0 +1,56 @@
+import { CURRENCY_META, type Currency } from '@/lib/constants/currency';
+import type { ForecastTimelinePoint } from './types';
+
+export function forecastChartRanges(
+  timeline: ForecastTimelinePoint[],
+  latestActualKey: string | null
+) {
+  return {
+    full: timeline,
+    history: timeline.filter((point) => latestActualKey !== null && point.key <= latestActualKey),
+    projection: timeline.filter(
+      (point) => latestActualKey !== null && point.key >= latestActualKey
+    ),
+  };
+}
+
+export function forecastPlot(values: (number | null)[][]) {
+  const amounts = values.flatMap((series) => series.filter((value) => value !== null));
+  const min = Math.min(0, ...amounts);
+  const max = Math.max(0, ...amounts);
+  const roughInterval = Math.max(1, (max - min) / 3);
+  const order = 10 ** Math.floor(Math.log10(roughInterval));
+  const interval = Math.ceil(roughInterval / order) * order;
+  const lower = Math.floor(min / interval) * interval;
+  const upper = Math.max(lower + interval, Math.ceil(max / interval) * interval);
+  const y = (value: number) => (100 * (upper - value)) / (upper - lower);
+  const x = (index: number) =>
+    values[0].length <= 1 ? 50 : (100 * index) / (values[0].length - 1);
+  const ticks = Array.from(
+    { length: Math.round((upper - lower) / interval) + 1 },
+    (_, index) => upper - index * interval
+  );
+  const paths = values.map((series) => {
+    let connected = false;
+    return series
+      .map((value, index) => {
+        if (value === null) {
+          connected = false;
+          return '';
+        }
+        const position = `${x(index)} ${y(value)}`;
+        const command = connected ? `L${position}` : `M${position}h0`;
+        connected = true;
+        return command;
+      })
+      .join('');
+  });
+  return { x, y, ticks, paths };
+}
+
+export function forecastAmountGroups(amount: string, currency: Currency): string[] {
+  const separator = CURRENCY_META[currency].thousandsSeparator;
+  if (!separator) return [amount];
+  const parts = amount.split(separator);
+  return parts.map((part, index) => (index < parts.length - 1 ? part + separator : part));
+}

@@ -1,0 +1,51 @@
+---
+import AdminLayout from '@/layouts/AdminLayout.astro';
+import { superAdminService } from '@/services';
+import { ArrowUpRight, BuildingComplex, Users, Activity, ClipboardList } from '@lucide/astro';
+
+const overview = await superAdminService.getPlatformOverview();
+const stats = [
+  { label: 'Workspaces', value: overview.totalWorkspaces },
+  { label: 'Active workspaces', value: overview.activeWorkspaces },
+  { label: 'Users', value: overview.totalUsers },
+];
+const destinations = [
+  { label: 'Workspaces', href: '/admin/workspaces', Icon: BuildingComplex },
+  { label: 'Users', href: '/admin/users', Icon: Users },
+  { label: 'Audit Logs', href: '/admin/audit-logs', Icon: ClipboardList },
+  { label: 'Diagnostics', href: '/admin/diagnostics', Icon: Activity },
+];
+---
+
+<AdminLayout title="Admin Dashboard" currentPath="/admin">
+  <div class="space-y-4" data-testid="admin-dashboard">
+    <dl
+      aria-label="Platform statistics"
+      class="grid grid-cols-3 divide-x divide-edge rounded-card border border-edge bg-surface"
+    >
+      {stats.map(({ label, value }) => (
+        <div class="min-w-0 px-2 py-3 sm:px-4">
+          <dt class="text-xs text-ink-muted sm:text-sm">{label}</dt>
+          <dd class="text-xl font-semibold tabular-nums text-ink sm:text-2xl">{value}</dd>
+        </div>
+      ))}
+    </dl>
+
+    <nav aria-label="Administration">
+      <ul class="divide-y divide-edge rounded-card border border-edge bg-surface">
+        {destinations.map(({ label, href, Icon }) => (
+          <li>
+            <a
+              href={href}
+              class="link link-quiet flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-ink hover:bg-surface-raised"
+            >
+              <Icon size={17} class="text-ink-muted" aria-hidden="true" />
+              <span class="flex-1">{label}</span>
+              <ArrowUpRight size={16} class="text-ink-muted" aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  </div>
+</AdminLayout>

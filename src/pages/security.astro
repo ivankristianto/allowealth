@@ -1,0 +1,6 @@
+---
+/** Retired route: sign-in and security now live in the settings area. */
+import { legacySecurityTarget } from '@/lib/settings/sections';
+
+return Astro.redirect(legacySecurityTarget(Astro.url), 301);
+---

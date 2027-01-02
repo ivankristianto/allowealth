@@ -1,0 +1,118 @@
+---
+import AdminLedger from '@/components/organisms/AdminLedger.astro';
+import type { UserWithWorkspace } from '@/services/super-admin.service';
+import { Users } from '@lucide/astro';
+
+interface Props {
+  users: UserWithWorkspace[];
+}
+
+const { users } = Astro.props;
+---
+
+<AdminLedger label="Users">
+  <thead
+    role="rowgroup"
+    class="bg-surface-raised/70 text-xs uppercase tracking-wide text-ink-muted"
+  >
+    <tr role="row">
+      <th scope="col" role="columnheader">
+        Name
+      </th>
+      <th scope="col" role="columnheader">
+        Email
+      </th>
+      <th scope="col" role="columnheader">
+        Role
+      </th>
+      <th scope="col" role="columnheader">
+        Workspace
+      </th>
+      <th scope="col" role="columnheader">
+        Status
+      </th>
+      <th scope="col" role="columnheader">
+        Created
+      </th>
+    </tr>
+  </thead>
+  <tbody role="rowgroup">
+    {users.length === 0 ? (
+      <tr role="row">
+        <td role="cell" colspan="6" class="text-center py-10 text-ink-muted">
+          <Users size={32} class="stroke-current mx-auto mb-2 opacity-50" aria-hidden="true" />
+          No users matched your filters
+        </td>
+      </tr>
+    ) : (
+      users.map((user) => (
+        <tr role="row" class="border-b border-edge-subtle last:border-b-0">
+          <td role="cell" class="font-semibold text-ink">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Name
+            </span>
+            <a
+              href={`/admin/users/${user.id}`}
+              class="link link-primary inline-flex min-h-11 items-center text-sm"
+            >
+              {user.name}
+            </a>
+          </td>
+          <td role="cell" class="text-ink-muted">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Email
+            </span>
+            {user.email}
+          </td>
+          <td role="cell">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Role
+            </span>
+            <span
+              class={`badge badge-sm ${
+                user.role === 'super_admin'
+                  ? 'badge-danger'
+                  : user.role === 'admin'
+                    ? 'badge-accent'
+                    : 'badge-ghost'
+              }`}
+            >
+              {user.role}
+            </span>
+          </td>
+          <td role="cell">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Workspace
+            </span>
+            {user.workspaceName ? (
+              <a
+                href={`/admin/workspaces/${user.workspaceId}`}
+                class="link link-accent inline-flex min-h-11 items-center text-sm font-medium"
+              >
+                {user.workspaceName}
+              </a>
+            ) : (
+              <span class="text-ink/40">&mdash;</span>
+            )}
+          </td>
+          <td role="cell">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Status
+            </span>
+            {user.deletedAt ? (
+              <span class="badge badge-sm badge-warning">deactivated</span>
+            ) : (
+              <span class="badge badge-sm badge-success">active</span>
+            )}
+          </td>
+          <td role="cell" class="text-sm text-ink-muted">
+            <span class="block text-xs font-medium text-ink-muted lg:hidden" aria-hidden="true">
+              Created
+            </span>
+            {new Date(user.createdAt).toLocaleDateString()}
+          </td>
+        </tr>
+      ))
+    )}
+  </tbody>
+</AdminLedger>

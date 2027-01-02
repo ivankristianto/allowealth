@@ -1,0 +1,144 @@
+---
+title: Credit cards and transfers
+description: What a card balance means, how to pay a bill, and how to move money without counting it as spending.
+sidebar:
+  label: Cards and transfers
+audience:
+  - user
+---
+
+import Screen from '../../../components/Screen.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+For anyone with a credit card, or money in more than one account. One rule explains most of it: **you spend when you buy, not when you pay the card.**
+
+## What the card balance means
+
+<Screen
+  name="card-details"
+  alt="Details of a credit card on a phone. The balance is minus Rp6.200.000. Below it are Pay, Edit, Balance history and Set opening balance."
+  caption="Tap a card in Accounts to see what you owe and what you can do."
+/>
+
+The balance is everything you still owe on the card, including purchases that are not on a bill yet. It changes by itself:
+
+- **A purchase** makes it bigger. So does a transfer out of the card, such as a cash advance.
+- **A payment or a refund** makes it smaller.
+
+Cash, bank and e-wallet accounts work differently. Transfers move their balance, but expenses and income do not. For those, press **Update** on the account and enter the real balance now and then.
+
+## Record a purchase
+
+Add an expense and choose the card as the account. It counts as spending on that day, and in that category's budget.
+
+## Record a refund
+
+Add **Income** and choose the card as the account. Cards are last in the list. What you owe goes down, and so does the bill of that cycle.
+
+A refund counts as income. The category of the purchase keeps its full spending. To lower the category too, edit the purchase and reduce its amount instead of adding a refund.
+
+## Statement day and due day
+
+Your bank closes a bill once a month, then gives you some time to pay. Tell Allowealth both days and it makes the bills for you: in [Accounts](/end-users/accounts/), tap the card, press **Edit** and fill in **Statement day** and **Due day**.
+
+With statement day 17 and due day 5:
+
+- **Bought on 10 December:** on the bill of 17 December, to pay by 5 January.
+- **Bought on 18 December:** on the bill of 17 January, to pay by 5 February.
+
+A purchase on the statement day itself is on that day's bill. Day 31 means the last day of a shorter month. Bills start from the day you fill this in, so older ones do not appear.
+
+A bill shows in the [Recurring](/end-users/recurring/) queue and on Home under **Upcoming Bills**. To see what is on the next bill so far, open **Recurring → Templates → Expenses** and look under **Credit cards**.
+
+## Pay a bill
+
+<Screen
+  name="card-pay"
+  alt="The Pay card bill form on a phone. It names the card, the statement of 17 December and the due date, then asks which account pays and how much."
+  caption="The amount still due is filled in."
+/>
+
+<Steps>
+
+1. Pay the bank as you always do. Allowealth does not send money.
+2. Press **Pay** next to the bill in Recurring, or in the card's details in Accounts. From Accounts, it opens the oldest unpaid bill.
+3. Choose the account you paid from, in the same currency as the card.
+4. Check the amount. Enter less if you paid a part. The rest stays open.
+5. Press **Record payment**. It is dated today.
+
+</Steps>
+
+Your bank balance and what you owe both go down. Your spending does not change, because the purchases were already counted.
+
+If there is no open bill, or the card has no statement day, **Pay** opens a normal transfer to the card.
+
+### Which bill a payment pays
+
+**A payment pays the oldest unpaid bill first, then anything older you still owe, and what is left lowers the next bill.** The one exception is **Pay**: it starts with the bill you pressed it on.
+
+With statement day 17, and 500.000 spent before 17 December:
+
+- **You pay 200.000 on 10 December or on 17 December:** the bill of 17 December asks for 300.000.
+- **You pay 200.000 on 20 December:** the bill is out, and 300.000 of it stays open.
+- **You pay 600.000 on 20 December:** the bill is paid, and the bill of 17 January starts 100.000 lower.
+
+A refund larger than the spending of its cycle is used in the same order. A bill never asks for more than you owe on the card, so a full refund closes it at once. New purchases can open it again until its money is really paid.
+
+## Move money between accounts
+
+A transfer is money that stays yours: to savings, to an e-wallet, cash from a machine. It is not income or spending.
+
+<Steps>
+
+1. Press the plus button (**New Transaction** on a computer) and choose **Transfer**.
+2. Enter the amount, then choose **From** and **To**.
+3. If you entered one of the two balances today, the form asks whether it already includes this money. See [Balance entered the same day](#balance-entered-the-same-day).
+4. Press **Transfer**. It is dated today. To change the date, save it first, then edit it.
+
+</Steps>
+
+Transfers are not in the Transactions list. Find them on the page of either account, or under Recent Transactions on Home.
+
+## Exchange currencies
+
+<Screen
+  name="exchange"
+  alt="The Transfer form on a phone with a dollar account and a rupiah account. Amount sent is 100 dollars, amount received is 1.630.000 rupiah, and the rate is below."
+  caption="Enter both amounts from your bank. The rate is worked out for you."
+/>
+
+Choose two accounts in different currencies and the same form asks for **Amount sent** and **Amount received**. Enter what really left and what really arrived. The rate below is worked out from those two amounts. Allowealth does not look it up.
+
+## Edit or delete a transfer
+
+Open the transfer and choose **Edit** or **Delete**. Both accounts are corrected, including earlier month-end balances.
+
+- **A bank, cash or e-wallet balance you typed after the transfer** stays in the history, but the current balance still moves by the difference. Check it afterwards.
+- **A card whose balance you entered for the transfer's day or later** does not move, unless you left it unticked. The form says so or asks.
+- **A transfer marked "already in this balance"** did not move that account, so editing or deleting it does not either.
+- **A card payment** also changes its bill.
+- **A transfer from a CSV file** never changed your bank balances, so deleting it does not change them either.
+- **A closed account** must be reopened first, under **Closed accounts** in the **⋯** menu of Accounts.
+
+## "Already in this balance"
+
+You may see this note in an account's **Balance history**. An app or AI agent added a transfer with a date on or before the day you last entered that account's balance. Your number already included that money, so the balance was left alone.
+
+You also see it when you ticked that account in the Transfer form or in **Pay**.
+
+## Balance entered the same day
+
+A day is not enough to tell whether a balance you typed today was from before or after today's payment. So **Transfer**, **Pay** and a refund on a card ask, and name the account.
+
+- **Leave it unticked** if the money moved after you typed the balance. The balance changes.
+- **Tick it** if the balance you typed already includes the money. It stays as it is.
+
+Each account has its own box, so you can tick the bank and leave the card. For a card you can change the answer later: edit the transfer. Your answer stays with the payment when you change its date or add others. Entering the card's balance again starts over.
+
+## Mistakes people make
+
+- **Adding the card payment as an expense.** Everything on the card then counts twice. Delete the expense and use **Pay**.
+- **Typing the new bank balance, then recording today's transfer without ticking the account.** The money moves twice. Tick the account when the form asks.
+- **Buying on the day you enter a card's balance.** When you add a card with a balance, or use **Set opening balance**, that number covers that day's purchases. Enter what you owe after them.
+- **Adding older purchases to that card.** They count as spending, but the card balance does not move, because the number you entered includes them.
+- **Correcting a card with a made-up expense.** Use **Set opening balance** in the card's details. Enter what you owed and the day. Purchases from the next day on change it. Payments of that day ask first.

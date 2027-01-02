@@ -1,0 +1,122 @@
+import { formatMoneyString } from '@/lib/fire/format';
+import { CURRENCY_META, type Currency } from '@/lib/constants/currency';
+import { compound } from './compound';
+import { growthRows, growthSeries } from './growth-view';
+import { isZeroAmount } from './plain-amount';
+import type { CalculatorDefinition, Evaluation, ScenarioValues } from './scenario';
+import type { CompoundInput } from './types';
+import type { CalculatorView } from './view';
+import { amountProblem, rateProblem, rateText, shareText, termProblem, termText } from './wording';
+
+const FREQUENCIES = ['monthly', 'yearly'] as const;
+const TIMINGS = ['end', 'start'] as const;
+const COMPOUNDINGS = ['monthly', 'quarterly', 'yearly'] as const;
+
+function compoundView(input: CompoundInput, currency: Currency): CalculatorView {
+  const { finalBalance, totalInterest, yearly } = compound(input);
+  const money = (amount: string) => formatMoneyString(amount, currency);
+  const { elapsedMonths, series, closing } = growthSeries(input.principal, yearly, 'Interest');
+  const totalPutIn = series[0].amounts.at(-1) ?? input.principal;
+  const { contribution } = input;
+  const share = isZeroAmount(totalInterest) ? '' : ` (${shareText(totalInterest, finalBalance)})`;
+
+  return {
+    lead: `After ${termText(input.months)} you have`,
+    figure: money(finalBalance),
+    split: [
+      { text: `You put in ${money(totalPutIn)}.`, tone: 'own' },
+      { text: `Interest adds ${money(totalInterest)}${share}.`, tone: 'growth' },
+    ],
+    note: { text: 'Assumes the rate stays the same, with no taxes or fees.' },
+    scenario: [
+      `${money(input.principal)} to start`,
+      contribution && `${money(contribution.amount)} ${contribution.frequency}`,
+      `${rateText(input.annualRate, currency)} a year for ${termText(input.months)}`,
+    ]
+      .filter(Boolean)
+      .join(', '),
+    comparison: {
+      headline: 'finalBalance',
+      facts: [
+        { key: 'finalBalance', label: 'Final balance', unit: 'money', amount: finalBalance },
+        { key: 'putIn', label: 'You put in', unit: 'money', amount: totalPutIn },
+        { key: 'interest', label: 'Interest', unit: 'money', amount: totalInterest },
+      ],
+    },
+    charts: {
+      balance: {
+        elapsedMonths,
+        series,
+        total: { label: 'Balance', amounts: closing },
+        lineWhenKept: closing,
+      },
+    },
+    tables: {
+      yearly: growthRows(input.principal, yearly, money),
+    },
+  };
+}
+
+function evaluate(values: ScenarioValues, currency: Currency): Evaluation {
+  const { principal = '', contribution = '', rate = '', months = '' } = values;
+  const problems = {
+    principal: amountProblem(principal, currency),
+    contribution: amountProblem(contribution, currency),
+    rate: rateProblem(rate, currency),
+    months: termProblem(months),
+  };
+  const errors = Object.fromEntries(
+    Object.entries(problems).filter((entry): entry is [string, string] => entry[1] !== null)
+  );
+  if (Object.keys(errors).length > 0) {
+    return { state: 'invalid', prompt: 'Correct the marked field to see the answer.', errors };
+  }
+  if (isZeroAmount(principal) && isZeroAmount(contribution)) {
+    return { state: 'incomplete', prompt: 'Enter a starting amount or a regular contribution.' };
+  }
+  if (rate === '') return { state: 'incomplete', prompt: 'Enter a yearly rate.' };
+  if (months === '') return { state: 'incomplete', prompt: 'Enter how long the money grows.' };
+
+  const input: CompoundInput = {
+    principal: principal || '0',
+    annualRate: rate,
+    months: Number(months),
+    digits: CURRENCY_META[currency].decimals,
+    compounding: values.compounding as CompoundInput['compounding'],
+    contribution: isZeroAmount(contribution)
+      ? undefined
+      : {
+          amount: contribution,
+          frequency: values.every as (typeof FREQUENCIES)[number],
+          timing: values.at as (typeof TIMINGS)[number],
+        },
+  };
+  return { state: 'ready', view: compoundView(input, currency) };
+}
+
+export const compoundCalculator: CalculatorDefinition = {
+  id: 'compound',
+  fields: {
+    principal: { kind: 'amount' },
+    contribution: { kind: 'amount' },
+    every: { kind: 'choice', options: FREQUENCIES },
+    at: { kind: 'choice', options: TIMINGS },
+    rate: { kind: 'rate' },
+    months: { kind: 'term' },
+    compounding: { kind: 'choice', options: COMPOUNDINGS },
+  },
+  charts: [{ id: 'balance', title: 'Balance by year', startAt: 'last' }],
+  example: (currency) => {
+    const large = ['IDR', 'KRW'].includes(currency);
+    return {
+      principal: large ? '10000000' : '10000',
+      contribution: large ? '500000' : '200',
+      every: 'monthly',
+      at: 'end',
+      rate: '5',
+      months: '120',
+      compounding: 'monthly',
+    };
+  },
+  evaluate,
+};

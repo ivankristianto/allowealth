@@ -1,0 +1,221 @@
+---
+/**
+ * Period Navigator Component
+ *
+ * Reusable period filter with navigation buttons and dropdown selector.
+ * Used in TransactionFiltersBar and ReportSelector for consistent period navigation.
+ *
+ * @param {Array} options - Array of period options with value and label
+ * @param {string} selected - Currently selected period value (e.g., "2024-02" or "2024")
+ * @param {string} inputName - Name for hidden input (default: "period")
+ * @param {string} ariaLabel - Start of the trigger's accessible name, followed by the full label
+ * @param {string} className - Additional CSS classes
+ */
+
+import { Check, ChevronLeft, ChevronRight, Calendar, ChevronDown } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
+import { isoMonthOf } from '@/lib/offline-copy/request';
+import { shortPeriodLabel } from '@/lib/utils/date';
+
+export interface PeriodOption {
+  value: string;
+  label: string;
+}
+
+export interface Props {
+  options?: PeriodOption[];
+  selected?: string;
+  prevHref?: string;
+  nextHref?: string;
+  prevDisabled?: boolean;
+  nextDisabled?: boolean;
+  ariaLabel?: string;
+  inputName?: string;
+  className?: string;
+  compactMobile?: boolean;
+  newestFirst?: boolean;
+  /** One bordered pill with no icons, for the phone control bar */
+  dense?: boolean;
+  deferSelection?: boolean;
+}
+
+const { offlineCopy } = Astro.locals;
+const options = (Astro.props.options ?? []).filter(
+  ({ value }) => !offlineCopy || offlineCopy.months.includes(isoMonthOf(value))
+);
+const {
+  selected = '',
+  prevHref,
+  nextHref,
+  prevDisabled,
+  nextDisabled,
+  ariaLabel = 'Select period',
+  inputName = 'period',
+  className = '',
+  compactMobile = false,
+  newestFirst = false,
+  dense = false,
+  deferSelection = false,
+} = Astro.props;
+
+const selectedOption =
+  options.find((option) => option.value === selected) ||
+  (newestFirst ? options.at(0) : options.at(-1));
+const currentIndex = selectedOption
+  ? options.findIndex((option) => option.value === selectedOption.value)
+  : -1;
+const hasPrevOption = newestFirst ? currentIndex < options.length - 1 : currentIndex > 0;
+const hasNextOption = newestFirst ? currentIndex > 0 : currentIndex < options.length - 1;
+
+const isPrevDisabled = prevDisabled ?? !hasPrevOption;
+const isNextDisabled = nextDisabled ?? !hasNextOption;
+
+const currentLabel =
+  selectedOption?.label ||
+  new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+// Below sm every navigator shows the short label; the full one stays in the accessible name.
+const currentShortLabel = shortPeriodLabel(currentLabel);
+const clientOptions = options.map((option) => ({
+  ...option,
+  shortLabel: shortPeriodLabel(option.label),
+}));
+
+const rootGapClass = dense
+  ? 'rounded-xl border border-edge bg-surface shadow-sm'
+  : compactMobile
+    ? 'gap-0.5 sm:gap-1'
+    : 'gap-1';
+const triggerClass = dense
+  ? 'flex min-h-11 items-center justify-center rounded-lg border-0! px-2 text-sm font-bold text-ink tabular-nums hover:bg-surface-raised'
+  : compactMobile
+    ? 'flex items-center gap-1.5 min-h-11 px-2 py-2 text-xs font-bold border border-edge bg-surface text-ink rounded-xl shadow-sm hover:border-ink/30 transition-colors sm:gap-2 sm:px-4 sm:py-3 sm:text-xs sm:min-w-[120px] sm:rounded-2xl'
+    : 'flex items-center gap-2 min-h-11 px-4 py-3 text-xs font-bold border border-edge bg-surface text-ink rounded-2xl shadow-sm hover:border-ink/30 transition-colors min-w-[120px]';
+const navIconSize = compactMobile ? 16 : 18;
+const calendarIconSize = compactMobile ? 14 : 16;
+const chevronDownSize = compactMobile ? 12 : 14;
+const dropdownWidthClass = compactMobile ? 'w-56 sm:w-60' : 'w-56';
+const optionsListId = `period-options-${Math.random().toString(36).slice(2, 9)}`;
+// The ghost Button atom draws its own border; the dense pill has one outer border instead.
+const navButtonSurface = dense ? '' : 'border border-edge bg-surface shadow-sm';
+const navButtonClass = dense
+  ? 'min-h-11 min-w-11 rounded-xl border-0!'
+  : compactMobile
+    ? 'min-h-11 min-w-11 rounded-xl sm:rounded-2xl sm:button-md'
+    : 'min-h-11 min-w-11 rounded-2xl';
+---
+
+{options.length > 0 && (
+  <div
+    class={`flex items-center ${rootGapClass} ${className}`}
+    data-period-navigator
+    data-defer-period={deferSelection ? true : undefined}
+    data-period-options={JSON.stringify(clientOptions)}
+    data-prev-href={prevHref}
+    data-next-href={nextHref}
+    data-newest-first={newestFirst ? 'true' : 'false'}
+  >
+    <Button
+      type="button"
+      variant="ghost"
+      size={compactMobile ? 'sm' : 'md'}
+      shape="square"
+      className={`${navButtonSurface} ${navButtonClass} ${
+        isPrevDisabled
+          ? 'opacity-30 cursor-not-allowed pointer-events-none'
+          : 'text-ink-muted hover:text-primary hover:border-accent/30'
+      }`}
+      aria-label="Previous period"
+      aria-disabled={isPrevDisabled}
+      disabled={isPrevDisabled}
+      data-period-nav="prev"
+      data-has-prev={isPrevDisabled ? 'false' : 'true'}
+    >
+      <ChevronLeft size={navIconSize} class="stroke-current" aria-hidden="true" />
+    </Button>
+
+    <div data-period-dropdown>
+      <input type="hidden" name={inputName} data-period-input value={selected} />
+      <Button
+        type="button"
+        variant="ghost"
+        className={`${triggerClass} hover:bg-surface`}
+        popovertarget={optionsListId}
+        data-period-trigger
+      >
+        {!dense && (
+          <Calendar
+            size={calendarIconSize}
+            class:list={['stroke-current text-ink/40', compactMobile && 'max-sm:hidden']}
+            aria-hidden="true"
+          />
+        )}
+        <span class="sr-only">{ariaLabel}, </span>
+        <span class:list={['whitespace-nowrap', !dense && 'flex-1 text-left']}>
+          <span
+            class="sm:hidden"
+            aria-hidden={!deferSelection ? true : undefined}
+            data-period-short-label
+          >
+            {currentShortLabel}
+          </span>
+          <span
+            class={deferSelection ? 'hidden sm:inline' : 'max-sm:sr-only'}
+            data-period-current-label
+          >
+            {currentLabel}
+          </span>
+        </span>
+        {!dense && (
+          <ChevronDown
+            size={chevronDownSize}
+            class:list={['stroke-current text-ink/40', compactMobile && 'max-sm:hidden']}
+            aria-hidden="true"
+          />
+        )}
+      </Button>
+      <ul
+        id={optionsListId}
+        popover
+        data-period-options-list
+        class={`popover-panel menu flex-nowrap p-2 shadow-lg bg-surface rounded-2xl border border-edge mt-2 max-h-64 overflow-x-hidden overflow-y-auto overscroll-contain [touch-action:pan-y] [-webkit-overflow-scrolling:touch] ${dropdownWidthClass}`}
+      >
+        {options.map((option) => (
+          <li class="w-full">
+            <button
+              type="button"
+              class="whitespace-nowrap text-xs max-lg:min-h-11"
+              aria-current={option.value === selected ? 'true' : undefined}
+              data-period-option={option.value}
+            >
+              {option.label}
+              <Check size={14} class="menu-check" aria-hidden="true" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <Button
+      type="button"
+      variant="ghost"
+      size={compactMobile ? 'sm' : 'md'}
+      shape="square"
+      className={`${navButtonSurface} ${navButtonClass} ${
+        isNextDisabled
+          ? 'opacity-30 cursor-not-allowed pointer-events-none'
+          : 'text-ink-muted hover:text-primary hover:border-accent/30'
+      }`}
+      aria-label="Next period"
+      aria-disabled={isNextDisabled}
+      disabled={isNextDisabled}
+      data-period-nav="next"
+      data-has-next={isNextDisabled ? 'false' : 'true'}
+    >
+      <ChevronRight size={navIconSize} class="stroke-current" aria-hidden="true" />
+    </Button>
+  </div>
+)}
+
+<script>
+  import '@/components/molecules/PeriodNavigator.client';
+</script>

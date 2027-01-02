@@ -1,0 +1,6 @@
+---
+/** Retired route: the profile now lives in the settings area. */
+import { legacyProfileTarget } from '@/lib/settings/sections';
+
+return Astro.redirect(legacyProfileTarget(Astro.url), 301);
+---

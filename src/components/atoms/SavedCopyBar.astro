@@ -1,0 +1,15 @@
+---
+import { CloudOff } from '@lucide/astro';
+---
+
+<div data-saved-copy-bar>
+  <CloudOff size={16} aria-hidden="true" />
+  <span>
+    Offline copy, <span data-saved-copy-time></span>
+  </span>
+  <button type="button" class="link" data-open-live hidden>
+    Open the live app
+  </button>
+</div>
+<div popover="manual" class="alert alert-info" aria-hidden="true" data-offline-answer></div>
+<p class="sr-only" role="status" data-offline-answer-spoken></p>

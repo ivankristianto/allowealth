@@ -1,0 +1,119 @@
+---
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import { accountBalanceHistoryService, accountService, workspaceMetaService } from '@/services';
+import { getDatePartsInTimeZone } from '@/lib/utils/date';
+import { hrefWithQuery, hrefWithWayBack, wayBackQuery } from '@/lib/navigation/way-back';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import { formatAccountType } from '@/lib/tokens';
+import AccountBalanceHistory from '@/components/organisms/AccountBalanceHistory.astro';
+import EmptyState from '@/components/atoms/EmptyState.astro';
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) return Astro.redirect('/login');
+
+const { id } = Astro.params;
+
+if (!id) {
+  return Astro.redirect('/404');
+}
+
+const account = await accountService.findByIdIncludingClosed(id, user.workspaceId);
+
+if (!account) {
+  // Account not found or doesn't belong to user
+  return Astro.redirect('/404');
+}
+
+const accountsQuery = wayBackQuery('/accounts', Astro.url.searchParams);
+const backLink =
+  account.status === 'closed'
+    ? { href: hrefWithWayBack('/accounts/closed', accountsQuery), label: 'Closed accounts' }
+    : { href: hrefWithQuery('/accounts', accountsQuery), label: 'Accounts' };
+
+const timeZone = await workspaceMetaService.getTimezone(user.workspaceId);
+const current = getDatePartsInTimeZone(timeZone);
+const lastMonth = account.closed_at ? getDatePartsInTimeZone(timeZone, account.closed_at) : current;
+const [history, balanceHistory] = await Promise.all([
+  accountService.getHistory(id, user.workspaceId),
+  accountBalanceHistoryService.getMonths(id, user.workspaceId, {
+    selected: lastMonth,
+    current: lastMonth,
+    timeZone,
+  }),
+]);
+
+const dateTime = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone,
+});
+---
+
+<ProtectedLayout
+  title={`${account.name} History`}
+  currentPath="/accounts"
+  backLink={backLink}
+  subtitle={`${formatAccountType(account.type)} · ${account.currency}${account.status === 'closed' ? ' · Closed' : ''}`}
+>
+  <div class="space-y-3 pb-10">
+    <dl class="grid min-w-0 gap-1 rounded-card border border-edge bg-surface px-4 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center">
+      <dt class="text-sm font-semibold text-ink-muted">Current balance</dt>
+      <dd
+        class="wrap-anywhere text-xl font-bold tabular-nums text-ink sm:row-span-2 sm:text-right"
+        data-testid="history-current-balance"
+      >
+        {formatExactCurrency(account.balance, account.currency)}
+      </dd>
+      <dd class="text-xs text-ink-muted">
+        Last updated{' '}
+        <time datetime={new Date(account.last_updated).toISOString()}>
+          {dateTime.format(new Date(account.last_updated))}
+        </time>
+      </dd>
+    </dl>
+
+    <div class="rounded-card border border-edge bg-surface">
+      <AccountBalanceHistory
+        accountId={account.id}
+        history={balanceHistory}
+        selected={lastMonth}
+        {accountsQuery}
+      />
+    </div>
+
+    <section
+      aria-labelledby="balance-history-heading"
+      class="rounded-card border border-edge bg-surface"
+    >
+      <h2
+        id="balance-history-heading"
+        class="border-b border-edge-subtle px-4 py-2 text-sm font-semibold"
+      >
+        Balance history
+      </h2>
+      {history.length ? (
+        <ol class="divide-y divide-edge-subtle">
+          {history.map((entry) => (
+            <li class="grid min-w-0 gap-x-4 gap-y-0.5 px-4 py-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-baseline">
+              <time
+                class="text-xs text-ink-muted"
+                datetime={new Date(entry.recorded_at).toISOString()}
+              >
+                {dateTime.format(new Date(entry.recorded_at))}
+              </time>
+              <span class="wrap-anywhere text-sm font-semibold tabular-nums text-ink sm:text-right">
+                {formatExactCurrency(entry.balance, account.currency)}
+              </span>
+              {entry.notes && (
+                <p class="wrap-anywhere text-sm text-ink-muted sm:col-span-2">{entry.notes}</p>
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <EmptyState title="No history available" message="Balance updates will appear here." />
+      )}
+    </section>
+  </div>
+</ProtectedLayout>

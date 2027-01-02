@@ -1,0 +1,436 @@
+---
+/**
+ * Transactions List Page
+ *
+ * Redesigned transactions page with summary cards, filter bar, and transaction list.
+ * Matches POC design with premium styling.
+ */
+
+import { accountsForEntry, entryTypesFor } from '@/lib/accounts/entry-accounts';
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
+import TransactionSummaryCards from '@/components/organisms/TransactionSummaryCards.astro';
+import TransactionListPartial from '@/components/partials/TransactionListPartial.astro';
+import TransactionFilterChipsPartial from '@/components/partials/TransactionFilterChipsPartial.astro';
+import PaginationPartial from '@/components/partials/PaginationPartial.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import TransactionRowPanel from '@/components/molecules/TransactionRowPanel.astro';
+import TransactionPageActions from '@/components/molecules/TransactionPageActions.astro';
+import TransactionFiltersBar from '@/components/organisms/TransactionFiltersBar.astro';
+import BulkActionBar from '@/components/organisms/BulkActionBar.astro';
+import ConfirmationModal from '@/components/molecules/ConfirmationModal.astro';
+import TransactionDeleteDialog from '@/components/molecules/TransactionDeleteDialog.astro';
+import TransactionCard from '@/components/molecules/TransactionCard.astro';
+import type { TransactionOutput } from '@/lib/types/transaction';
+import { ACCOUNT_TYPE_LABELS, type AccountType } from '@/lib/types/account';
+import { tokenClasses } from '@/lib/tokens';
+import { dailyTotalsByKey } from '@/lib/utils/transaction-grouping';
+import {
+  buildFilterChips,
+  filtersOneAccount,
+  matchingSummary,
+  narrowingFiltersFrom,
+} from '@/lib/utils/transaction-filter-chips';
+import {
+  transactionService,
+  categoryService,
+  workspaceMetaService,
+  accountService,
+} from '@/services';
+import { transactionListFilters } from '@/lib/transactions/list-filters';
+import { formatMonthKey, transformTransaction } from '@/lib/utils';
+import {
+  compareMonthKeysNewestFirst,
+  getCurrentDateISO,
+  getCurrentMonthKey,
+} from '@/lib/utils/date';
+import { trackPhase, trackPhaseSync } from '@/lib/perf';
+import { pageFromUrl } from '@/lib/ui/pagination';
+import { PAGINATION } from '@/lib/constants/pagination';
+import { activeCurrencyOf } from '@/lib/offline-copy/request';
+import { isValidCurrency } from '@/lib/constants/currency';
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) return Astro.redirect('/login');
+const perf = Astro.locals.perf;
+// Milestone: elapsed time from PerfCollector creation to page entry = middleware overhead
+perf?.recordMilestone('middleware.elapsed');
+const currentPath = '/transactions';
+
+const workspaceCurrencyConfig = await workspaceMetaService.getWorkspaceCurrencies(user.workspaceId);
+const workspaceCurrencies = [
+  workspaceCurrencyConfig.primary,
+  ...(workspaceCurrencyConfig.secondary ? [workspaceCurrencyConfig.secondary] : []),
+];
+
+const url = new URL(Astro.url);
+const searchParams = Object.fromEntries(url.searchParams.entries());
+
+const page = pageFromUrl(url);
+const pageSize = PAGINATION.DEFAULT_PAGE_SIZE;
+const offset = (page - 1) * pageSize;
+
+const typeFilter = (searchParams.type === 'income' ? 'income' : 'expense') as 'income' | 'expense';
+const activeFilters = narrowingFiltersFrom(url.searchParams);
+const {
+  category_id: categoryId,
+  category_ids: categoryIds,
+  search: searchValue,
+  user_id: userId,
+  account_id: accountId,
+  account_ids: accountIds,
+} = activeFilters;
+const selectedMonth = searchParams.month || '';
+const activeCurrencyCookie = activeCurrencyOf(Astro);
+const selectedCurrency =
+  activeCurrencyCookie &&
+  isValidCurrency(activeCurrencyCookie) &&
+  workspaceCurrencies.includes(activeCurrencyCookie)
+    ? activeCurrencyCookie
+    : workspaceCurrencyConfig.primary;
+
+// Calculate current month key from today's date (used as default)
+const workspaceTimezone = await workspaceMetaService.getTimezone(user.workspaceId);
+const todayIso = getCurrentDateISO(workspaceTimezone);
+const todayMonthKey = getCurrentMonthKey(workspaceTimezone);
+
+// Determine effective month (from URL or default to today's month)
+const effectiveMonth = selectedMonth || todayMonthKey;
+
+const listParams = new URLSearchParams(url.searchParams);
+listParams.set('type', typeFilter);
+listParams.set('month', effectiveMonth);
+listParams.set('currency', selectedCurrency);
+listParams.delete('start_date');
+listParams.delete('end_date');
+const filters = {
+  ...transactionListFilters(listParams, user.workspaceId, workspaceCurrencies),
+  include_history_flag: true,
+  limit: pageSize,
+  offset,
+};
+
+const rawTransactions = await transactionService.findAll(filters, perf);
+
+// Transform Drizzle result to TransactionOutput format (shared with API endpoint)
+const transactions: TransactionOutput[] = trackPhaseSync('transform', perf, () =>
+  rawTransactions.map(transformTransaction)
+);
+
+const { limit, offset: _, ...countFilters } = filters;
+const total = await transactionService.count(countFilters, perf);
+// Whole-day totals for the date headers; the page can end mid-day
+const dailyTotals =
+  transactions.length > 0
+    ? dailyTotalsByKey(await transactionService.getDailyTotals(countFilters, perf))
+    : undefined;
+const matching = matchingSummary(activeFilters, total, dailyTotals);
+
+// Fetch categories for filter dropdowns
+const categories = await trackPhase('categoryService.findAll', perf, () =>
+  categoryService.findAll(user.workspaceId, { is_active: true }, perf)
+);
+const accounts = await trackPhase('accountService.findAll', perf, () =>
+  accountService.findAll(user.workspaceId, undefined, perf)
+);
+
+const ACCOUNT_TYPE_GROUP_LABELS: Record<AccountType, string> = {
+  cash: 'Cash',
+  bank_account: 'Bank Accounts',
+  e_wallet: 'E-Wallets',
+  mutual_fund: 'Mutual Funds',
+  bond: 'Bonds',
+  crypto: 'Crypto',
+  stock: 'Stocks',
+  gold: 'Gold',
+  insurance_cash_value: 'Insurance Cash Value',
+  retirement: 'Retirement',
+  time_deposit: 'Time Deposits',
+  other: 'Other',
+  credit_card: 'Credit Cards',
+  loan: 'Loans',
+};
+
+// IDatabase types query results as any, so name the fields this page reads.
+const accountOptions = accounts.map((account: { id: string; name: string; type: AccountType }) => ({
+  id: account.id,
+  name: account.name,
+  type: ACCOUNT_TYPE_GROUP_LABELS[account.type] || ACCOUNT_TYPE_LABELS[account.type],
+}));
+
+// Use SQL aggregation instead of fetching 10K rows (CPU time: ~5ms vs ~30-80ms)
+// Three lightweight queries replace the single 10K-row fetch:
+const [availableMonthsFromDb, monthlySummary, memberRows] = await Promise.all([
+  // 1. Every member's months: a member change only reloads the islands, not the navigator
+  transactionService.getAvailableMonths(user.workspaceId, { currency: selectedCurrency }, perf),
+  // 2. Whole-month summary; the list's matching line carries the filtered total
+  filters.start_date && filters.end_date
+    ? transactionService.getMonthSummary(
+        {
+          workspace_id: user.workspaceId,
+          currency: selectedCurrency,
+          start_date: filters.start_date,
+          end_date: filters.end_date,
+        },
+        perf
+      )
+    : Promise.resolve({ income: 0, expenses: 0, transactionCount: 0 }),
+  // 3. Distinct members via JOIN + DISTINCT (replaces iterating 10K rows)
+  transactionService.getTransactionMembers(user.workspaceId, { currency: selectedCurrency }, perf),
+]);
+
+const memberNameMap = new Map<string, string>();
+for (const member of memberRows) {
+  memberNameMap.set(member.id, member.name);
+}
+
+// Keep the currently selected filter visible even if it has no transactions in this data window.
+if (userId && !memberNameMap.has(userId)) {
+  const fallbackName = userId === user.id ? user.name || user.email || 'Unknown' : 'Unknown';
+  memberNameMap.set(userId, fallbackName);
+}
+
+const memberOptions = Array.from(memberNameMap, ([id, name]) => ({ id, name })).sort((a, b) =>
+  a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
+);
+const showMemberFilter = memberOptions.length > 1 || Boolean(userId);
+
+const filterChips = buildFilterChips(activeFilters, {
+  categories,
+  accounts: accountOptions,
+  members: memberOptions,
+});
+
+// Build available months from SQL result (already sorted desc)
+const availableMonthsWithLabels = [...availableMonthsFromDb];
+const availableMonths = availableMonthsWithLabels.map((m) => m.key);
+
+const currentMonthKey = todayMonthKey;
+
+if (!availableMonthsWithLabels.some((m) => m.key === todayMonthKey)) {
+  const todayLabel = formatMonthKey(todayMonthKey);
+  availableMonthsWithLabels.push({ key: todayMonthKey, label: todayLabel });
+  availableMonths.push(todayMonthKey);
+}
+
+if (!availableMonthsWithLabels.some((m) => m.key === effectiveMonth)) {
+  availableMonthsWithLabels.push({
+    key: effectiveMonth,
+    label: formatMonthKey(effectiveMonth),
+  });
+  availableMonths.push(effectiveMonth);
+}
+
+availableMonthsWithLabels.sort((a, b) => compareMonthKeysNewestFirst(a.key, b.key));
+availableMonths.sort(compareMonthKeysNewestFirst);
+
+// Monthly summary from SQL aggregation (no JS iteration needed)
+const monthlyIncome = monthlySummary.income;
+const monthlyExpenses = monthlySummary.expenses;
+const expenseCount = monthlySummary.transactionCount;
+
+const buildBaseUrl = () => {
+  const params = new URLSearchParams();
+  params.set('type', typeFilter);
+  if (searchValue) params.set('search', searchValue);
+  if (categoryIds.length > 0) params.set('category_ids', categoryIds.join(','));
+  if (accountIds.length > 0) params.set('account_ids', accountIds.join(','));
+  if (userId) params.set('user_id', userId);
+  const queryString = params.toString();
+  return queryString ? `/transactions?${queryString}` : '/transactions';
+};
+
+const baseUrl = buildBaseUrl();
+
+const periodOptions = availableMonthsWithLabels.map((month) => ({
+  value: month.key,
+  label: month.label,
+}));
+
+// Serialize SSR data for client-side hydration
+const ssrData = trackPhaseSync('buildSsrData', perf, () => ({
+  transactions,
+  pagination: {
+    total,
+    limit: pageSize,
+    offset,
+    page,
+    totalPages: Math.ceil(total / pageSize),
+  },
+  summary: {
+    income: monthlyIncome,
+    expenses: monthlyExpenses,
+    transactionCount: expenseCount,
+    periodLabel: formatMonthKey(effectiveMonth),
+  },
+  filters: {
+    type: typeFilter,
+    search: searchValue,
+    user_id: userId,
+    category_id: categoryId,
+    category_ids: categoryIds,
+    account_id: accountId,
+    account_ids: accountIds,
+    month: effectiveMonth,
+    page,
+  },
+  currentMonth: currentMonthKey,
+  categories: categories.map((c) => ({ id: c.id, name: c.name, type: c.type })),
+  availableMonths: availableMonthsWithLabels,
+  currency: selectedCurrency,
+}));
+
+// Milestone: end of frontmatter = middleware + data work done
+// Remainder (total - this) = SSR template rendering + layout frontmatter + CSP post-processing
+perf?.recordMilestone('preRender.elapsed');
+---
+
+<ProtectedLayout title="Transactions" currentPath={currentPath} headerSlotOnMobile={false}>
+  <TransactionPageActions slot="header-actions" />
+  <PeriodNavigator
+    slot="header"
+    options={periodOptions}
+    selected={effectiveMonth}
+    ariaLabel="Select month"
+    inputName="month"
+    className="mx-auto lg:mx-0"
+    newestFirst
+  />
+  <div
+    id="transactions-page"
+    class="space-y-3 sm:space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500"
+    data-ssr-data={JSON.stringify(ssrData)}
+    data-bulk-scope
+    data-select-mode="false"
+  >
+    <!-- Month summary; refreshed with the list on every filter change -->
+    <TransactionSummaryCards
+      monthlyIncome={monthlyIncome}
+      monthlyExpenses={monthlyExpenses}
+      transactionCount={expenseCount}
+      periodLabel={formatMonthKey(effectiveMonth)}
+      currency={selectedCurrency}
+    />
+
+    <!-- Filters & Transaction List -->
+    <div class="space-y-3 sm:space-y-4">
+      <!-- Filter Bar -->
+      <TransactionFiltersBar
+        typeFilter={typeFilter}
+        searchValue={searchValue}
+        categoryIds={categoryIds}
+        categories={categories}
+        showCategoryFilter={true}
+        accountIds={accountIds}
+        accounts={accountOptions}
+        showAccountFilter={accountOptions.length > 0}
+        userId={userId}
+        members={memberOptions}
+        showMemberFilter={showMemberFilter}
+        selectedMonth={effectiveMonth}
+        baseUrl={baseUrl}
+      >
+        <PeriodNavigator
+          slot="period"
+          options={periodOptions}
+          selected={effectiveMonth}
+          ariaLabel="Select month"
+          inputName="month"
+          newestFirst
+          dense
+        />
+      </TransactionFiltersBar>
+
+      <IslandRegion name="chips" class="empty:hidden">
+        <TransactionFilterChipsPartial chips={filterChips} />
+      </IslandRegion>
+
+      <div
+        class="lg:grid lg:grid-cols-[minmax(0,1fr)] lg:items-start lg:gap-4 lg:has-[>[data-row-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_20rem] xl:has-[>[data-row-panel]:not([hidden])]:grid-cols-[minmax(0,1fr)_26rem]"
+        data-row-panel-host
+      >
+        <!-- Transaction list: a card from sm; full bleed on phones so the day headers can stick -->
+        <div
+          id="transaction-list-card"
+          class="card bg-surface border border-edge rounded-card shadow-sm max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:shadow-none sm:max-lg:overflow-hidden lg:overflow-visible"
+        >
+          <!-- Same partials the API returns on a reload; old rows stay dimmed, the skeleton only replaces an empty list -->
+          <IslandRegion
+            name="list"
+            id="transaction-list"
+            class="inert:opacity-50"
+            skeletonClass="divide-y divide-edge-subtle"
+          >
+            <TransactionListPartial
+              transactions={transactions}
+              currentMonth={currentMonthKey}
+              todayIso={todayIso}
+              dailyTotals={dailyTotals}
+              currency={selectedCurrency}
+              type={typeFilter}
+              matching={matching}
+              showAccount={!filtersOneAccount(activeFilters)}
+            />
+            <Fragment slot="skeleton">
+              {Array.from({ length: 5 }).map(() => (
+                <TransactionCard loading showAccount={!filtersOneAccount(activeFilters)} />
+              ))}
+            </Fragment>
+          </IslandRegion>
+
+          <IslandRegion name="pagination">
+            <PaginationPartial
+              total={total}
+              limit={pageSize}
+              offset={offset}
+              page={page}
+              totalPages={Math.ceil(total / pageSize)}
+            />
+          </IslandRegion>
+        </div>
+        <TransactionRowPanel />
+      </div>
+    </div>
+  </div>
+
+  <TransactionDeleteDialog />
+
+  <BulkActionBar
+    categories={categories.map((category) => ({
+      id: category.id,
+      name: category.name,
+      type: category.type,
+    }))}
+    accounts={accountsForEntry(accounts, 'expense').map(
+      (account: { id: string; name: string; type: string; account_class: string }) => ({
+        id: account.id,
+        name: account.name,
+        entryTypes: entryTypesFor(account),
+      })
+    )}
+    entryType={typeFilter}
+  />
+
+  <ConfirmationModal
+    id="bulk-delete-dialog"
+    title="Delete Transactions"
+    confirmLabel="Delete All"
+    confirmVariant="error"
+    confirmLoadingLabel="Deleting..."
+    cancelLabel="Cancel"
+    iconVariant="error"
+  >
+    <p
+      slot="details"
+      id="bulk-delete-dialog-details"
+      class:list={['text-ink/70 font-medium', tokenClasses.textSm]}
+      data-confirm-details
+    ></p>
+  </ConfirmationModal>
+</ProtectedLayout>
+
+<script>
+  import { initTransactionsPage } from '@/components/organisms/TransactionsPage.client';
+  initTransactionsPage();
+</script>

@@ -1,0 +1,83 @@
+---
+import ForecastAmounts from '@/components/molecules/ForecastAmounts.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { ForecastYearBreakdownRow } from '@/lib/forecast';
+
+interface Props {
+  data?: ForecastYearBreakdownRow[];
+  currency?: Currency;
+  error?: string;
+}
+
+const { data = [], currency = 'IDR', error } = Astro.props;
+---
+
+<section
+  class="card divide-y divide-edge-subtle border border-edge bg-surface"
+  aria-labelledby="forecast-ledger-title"
+>
+  <header class="px-3 py-3 sm:px-4">
+    <h2 id="forecast-ledger-title" class="text-lg font-bold">
+      Ledger projections
+    </h2>
+    <p class="text-xs text-ink-muted">Yearly breakdown · {currency} · — means unavailable</p>
+  </header>
+  {error ? (
+    <p class="p-4 text-danger" role="alert">
+      {error}
+    </p>
+  ) : data.length === 0 ? (
+    <p class="p-4 text-ink-muted">Add account balance history to see your plan versus reality.</p>
+  ) : (
+    data.map((year) => (
+      <article class="px-3 py-2 sm:px-4" data-ledger-year-summary={year.year}>
+        <h3 class="mb-1 font-bold">{year.yearLabel}</h3>
+        <ForecastAmounts
+          currency={currency}
+          class="sm:grid-cols-4"
+          amounts={[
+            { label: 'Planned ending', value: year.plannedEndingBalance },
+            { label: 'Actual ending', value: year.actualEndingBalance },
+            { label: 'Forecast interest', value: year.forecastInterestTotal, signed: true },
+            { label: 'Actual net savings', value: year.actualNetSavingsTotal, signed: true },
+          ]}
+        />
+        <details
+          data-ledger-year={year.year}
+          data-testid={`forecast-ledger-year-${year.year}`}
+          class="mt-1"
+        >
+          <summary
+            class="min-h-11 cursor-pointer content-center rounded-sm text-sm font-semibold"
+            data-testid={`forecast-ledger-year-toggle-${year.year}`}
+          >
+            {year.months.length} months in {year.yearLabel}
+          </summary>
+          <ul
+            class="divide-y divide-edge-subtle rounded-card border border-edge bg-surface"
+            role="list"
+          >
+            {year.months.map((month) => (
+              <li
+                class="grid gap-2 p-2 lg:grid-cols-[6rem_minmax(0,1fr)]"
+                data-ledger-month-row={month.key}
+              >
+                <h4 class="font-semibold">{month.dateLabel}</h4>
+                <ForecastAmounts
+                  currency={currency}
+                  class="sm:grid-cols-4"
+                  amounts={[
+                    { label: 'Planned', value: month.plannedBalance },
+                    { label: 'Actual', value: month.actualBalance },
+                    { label: 'Forecast interest', value: month.forecastInterest, signed: true },
+                    { label: 'Actual net savings', value: month.actualNetSavings, signed: true },
+                  ]}
+                />
+              </li>
+            ))}
+          </ul>
+        </details>
+      </article>
+    ))
+  )}
+</section>

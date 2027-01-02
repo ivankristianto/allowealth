@@ -1,0 +1,111 @@
+# dependencies (bun install)
+node_modules
+package-lock.json
+
+# output
+out
+dist
+*.tgz
+
+# code coverage
+coverage
+*.lcov
+
+# logs
+logs
+_.log
+report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
+*.log
+
+# dotenv environment variable files
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.production
+.env.local
+
+# caches
+.eslintcache
+.cache
+*.tsbuildinfo
+docs/prompt.md
+
+# IntelliJ based IDEs
+.idea
+
+# Editor directories
+.vscode/
+.codex/
+.cursor/
+.gemini/
+.idea/
+*.swp
+*.swo
+
+# Finder (MacOS) folder config
+.DS_Store
+
+# SQLite databases and backups (the repo is public; never commit real data)
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+backups/
+.backup/
+
+# Astro auto-generated types
+.astro/types.d.ts
+
+# bv (beads viewer) local config and caches
+.bv/
+.beads/.bv.lock
+
+# POC
+specs/familyfinance
+
+# E2E Testing
+**/.auth/
+playwright-report/
+test-results/
+.env.e2e
+.env.backup
+.env*
+!docker/.env.example
+
+# Platform-specific local files
+.wrangler/
+.astro/
+/wrangler*.toml
+!/apps/docs/wrangler.toml
+!/apps/site/wrangler.toml
+
+# Git worktrees
+expenses.worktrees/
+
+# Claude Code personal files
+CLAUDE.local.md
+
+# Local audit artifacts
+.audit/
+
+# CI report artifacts
+perf-results.json
+perf-report.md
+bundle-report.md
+
+# superpowers plugin
+.superpowers
+
+# CSV backfill: state, private config, and the design/plan docs.
+# These describe real household financial records; this repo is public.
+.aw-backfill/
+docs/superpowers/specs/*backfill*
+docs/superpowers/plans/*backfill*
+
+# HTML snapshots for the compressHTML whitespace audit
+.snapshots/
+
+# Throwaway databases created by tests
+tmp-test/

@@ -1,0 +1,30 @@
+---
+import { DEFAULT_CURRENCY, isValidCurrency } from '@/lib/constants/currency';
+import CardBillPayModal from './CardBillPayModal.astro';
+import RecurringConfirmModal from './RecurringConfirmModal.astro';
+import RecurringSkipModal from './RecurringSkipModal.astro';
+
+const categories = [...(Astro.locals.layoutCategories ?? [])];
+const accounts = (Astro.locals.layoutAccounts ?? []).map((account) => ({
+  ...account,
+  currency: account.currency ?? '',
+  account_class: account.account_class ?? '',
+}));
+const firstCurrency = accounts[0]?.currency;
+const defaultCurrency =
+  firstCurrency && isValidCurrency(firstCurrency) ? firstCurrency : DEFAULT_CURRENCY;
+---
+
+<div class="contents" data-recurring-bills-dialogs>
+  <RecurringConfirmModal
+    categories={categories}
+    accounts={accounts}
+    defaultCurrency={defaultCurrency}
+  />
+  <RecurringSkipModal />
+  <CardBillPayModal accounts={accounts} />
+</div>
+
+<script>
+  import '@/components/organisms/RecurringBillsWidget.client';
+</script>

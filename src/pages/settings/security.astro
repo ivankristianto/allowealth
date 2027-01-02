@@ -1,0 +1,128 @@
+---
+/** Sign-in and security: two-step, passkeys, password, Google sign-in and signed-in devices. */
+
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { createRenderHelper } from '@/lib/api/renderResponse';
+import SecurityPasskeysListPartial from '@/components/partials/SecurityPasskeysListPartial.astro';
+import ErrorMessage from '@/components/atoms/ErrorMessage.astro';
+import SettingsGroup from '@/components/organisms/settings/SettingsGroup.astro';
+import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
+import SecurityConnectedAccountsCard from '@/components/molecules/SecurityConnectedAccountsCard.astro';
+import SecurityMfaCard from '@/components/molecules/SecurityMfaCard.astro';
+import SecurityPasskeysCard from '@/components/molecules/SecurityPasskeysCard.astro';
+import SecurityAppLockCard from '@/components/molecules/SecurityAppLockCard.astro';
+import SecuritySessionsCard from '@/components/molecules/SecuritySessionsCard.astro';
+import PasswordChangeForm from '@/components/molecules/PasswordChangeForm.astro';
+import MfaSetupModal from '@/components/organisms/MfaSetupModal.astro';
+import MfaConfirmModal from '@/components/organisms/MfaConfirmModal.astro';
+import MfaBackupCodesModal from '@/components/organisms/MfaBackupCodesModal.astro';
+import { getMfaGeneration } from '@/lib/auth/mfa-policy';
+import { googleErrorMessage } from '@/lib/auth/google-errors';
+import { isDemoMode } from '@/lib/demo-mode';
+import {
+  loadPasskeys,
+  loadSessions,
+  loadSignInMethods,
+  type ConnectedAccount,
+  type MfaStatus,
+  type PasskeySummary,
+} from '@/lib/settings/security-data';
+import type { NormalizedSession } from '@/lib/auth/types';
+
+const user = Astro.locals.user;
+const demoMode = isDemoMode();
+
+const render = createRenderHelper(Astro.url, Astro.request);
+if (render.wantsHtml()) {
+  if (!user?.id) return render.error('Unauthorized', 401);
+  const passkeys = await loadPasskeys(user.id);
+  if (!passkeys) {
+    const response = render.error('Failed to load passkeys.', 500);
+    response.headers.set('Cache-Control', 'private, no-store');
+    return response;
+  }
+  const container = await AstroContainer.create();
+  const response = render.html(
+    await container.renderToString(SecurityPasskeysListPartial, { props: { passkeys, demoMode } })
+  );
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
+}
+
+let connectedAccounts: ConnectedAccount[] = [];
+let mfaStatus: MfaStatus = { enabled: false, hasBackupCodes: false, backupCodesRemaining: 0 };
+let activeSessions: NormalizedSession[] | null = null;
+let passkeys: PasskeySummary[] | null = [];
+
+if (user?.id) {
+  const headers = Astro.request.headers;
+  [{ connectedAccounts, mfaStatus }, activeSessions, passkeys] = await Promise.all([
+    loadSignInMethods(user, headers),
+    loadSessions(user.id, Astro.locals.session?.token ?? ''),
+    loadPasskeys(user.id),
+  ]);
+}
+
+const error = Astro.url.searchParams.get('error');
+const connectError = error
+  ? (googleErrorMessage(error) ?? 'Google was not connected. Wait a minute, then try again.')
+  : undefined;
+
+const demoNotice = (what: string) => `${what} are disabled in demo mode.`;
+---
+
+<SettingsSectionPage sectionId="security" columns>
+  {connectError && (
+    <div class="lg:col-span-full">
+      <ErrorMessage id="connect-google-error" message={connectError} />
+    </div>
+  )}
+  <SettingsGroup id="sign-in" title="How you sign in">
+    {demoMode ? (
+      <li class="p-3 text-sm text-ink-muted" data-demo-notice>
+        {demoNotice('Two-step verification and signing out devices')}
+      </li>
+    ) : (
+      <SecurityMfaCard
+        required={Boolean(getMfaGeneration())}
+        enabled={mfaStatus.enabled}
+        backupCodesRemaining={mfaStatus.backupCodesRemaining}
+      />
+    )}
+    <SecurityPasskeysCard passkeys={passkeys} demoMode={demoMode} />
+    {demoMode ? (
+      <li class="p-3 text-sm text-ink-muted" data-demo-notice>
+        {demoNotice('Password changes')}
+      </li>
+    ) : (
+      <PasswordChangeForm formId="password-change-form" />
+    )}
+    <SecurityConnectedAccountsCard accounts={connectedAccounts} />
+  </SettingsGroup>
+  {!demoMode && (
+    <SettingsGroup id="devices" title="Your devices">
+      <SecurityAppLockCard />
+      <SecuritySessionsCard sessions={activeSessions} />
+    </SettingsGroup>
+  )}
+
+  <Fragment slot="after">
+    <MfaSetupModal />
+    <MfaConfirmModal />
+    <MfaBackupCodesModal />
+  </Fragment>
+</SettingsSectionPage>
+
+<script>
+  import '@/components/molecules/security-mfa.client';
+  import '@/components/molecules/security-passkeys.client';
+  import { legacySecurityAnchorTarget } from '@/lib/settings/sections';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+
+  // Old /security#recent-activity links arrive here through the redirect, hash intact.
+  onPageReady(() => {
+    if (window.location.pathname !== '/settings/security') return;
+    const target = legacySecurityAnchorTarget(window.location.hash, window.location.search);
+    if (target) window.location.replace(target);
+  });
+</script>

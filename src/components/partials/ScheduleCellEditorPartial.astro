@@ -1,0 +1,279 @@
+---
+import {
+  CircleCheck,
+  Clock,
+  Flag,
+  Info,
+  Landmark,
+  Link,
+  Pencil,
+  TriangleAlert,
+} from '@lucide/astro';
+import AmountInput from '@/components/atoms/AmountInput.astro';
+import ScheduleAction from '@/components/molecules/ScheduleAction.astro';
+import ScheduleHoldingHeading from '@/components/molecules/ScheduleHoldingHeading.astro';
+import ScheduleHoldingSummary from '@/components/molecules/ScheduleHoldingSummary.astro';
+import SchedulePaymentForm from '@/components/molecules/SchedulePaymentForm.astro';
+import SchedulePaymentList from '@/components/molecules/SchedulePaymentList.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type {
+  OpenPayment,
+  PaymentFormChoices,
+  ReceiptCandidate,
+  ScheduleHolding,
+} from '@/lib/contracts/schedule';
+import { addMonths } from '@/lib/finance/months';
+import { formatStoredAmount } from '@/lib/formatting/amount-input';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import { longMonth, monthLines, monthState, shortMonth, type MonthLine } from '@/lib/schedule/view';
+
+export interface Props {
+  holding: ScheduleHolding;
+  month: string;
+  closed: boolean;
+  candidates: ReceiptCandidate[];
+  landedIn: string[];
+  primary: Currency;
+  today: string;
+  /** Set when the schedule still expects this month and the money can have arrived. */
+  payment?: OpenPayment | null;
+  choices?: PaymentFormChoices | null;
+}
+
+const {
+  holding,
+  month,
+  closed,
+  candidates,
+  landedIn,
+  primary,
+  today,
+  payment = null,
+  choices = null,
+} = Astro.props;
+const cell = holding.cells.find((entry) => entry.month === month)!;
+const money = (amount: string) => formatExactCurrency(amount, holding.currency);
+const hasOverride = cell.override !== null;
+const linkedCount = candidates.filter((candidate) => candidate.linked).length;
+const state = monthState(cell);
+const isAmount = cell.amount !== null && state !== 'missed';
+const heading =
+  state === 'missed'
+    ? 'Nothing received'
+    : state === 'not_held'
+      ? 'Not held'
+      : cell.amount === null
+        ? 'No payment'
+        : money(cell.amount);
+const editable = !closed && (state !== 'not_held' || cell.unmatched_receipts > 0);
+const showPayments = linkedCount > 0 || (closed && state !== 'not_held');
+const paymentsNeedAttention = state === 'missed' || cell.unmatched_receipts > 0;
+const paymentsLabel =
+  linkedCount === 0
+    ? 'Link a payment'
+    : linkedCount === 1
+      ? 'See linked payment'
+      : `See ${linkedCount} linked payments`;
+const changeLabel =
+  state === 'received'
+    ? 'Change expected amount'
+    : cell.amount === null
+      ? 'Enter an amount'
+      : 'Change amount';
+const lines = monthLines(holding, cell, landedIn, today);
+const LINE_ICONS: Record<MonthLine['kind'], [icon: typeof Clock, color: string]> = {
+  expected: [Clock, 'text-ink-muted'],
+  received: [CircleCheck, 'text-accent'],
+  into: [Landmark, 'text-ink-muted'],
+  changed: [Pencil, 'text-ink-muted'],
+  missed: [TriangleAlert, 'text-warning'],
+  note: [Info, 'text-ink-muted'],
+  matures: [Flag, 'text-ink-muted'],
+};
+---
+
+<div
+  class="flex min-h-0 flex-1 flex-col"
+  data-schedule-editor
+  data-account-id={holding.account_id}
+  data-month={month}
+  data-currency={holding.currency}
+>
+  <header class="shrink-0 border-b border-edge px-5 pt-4 pb-3">
+    <div class="pr-11">
+      <ScheduleHoldingHeading holding={holding} data-testid="cell-editor-title" />
+    </div>
+    <div
+      class="mt-3 rounded-xl border border-edge bg-surface-raised p-3 text-sm text-ink"
+      role="alert"
+      hidden
+      data-unsaved
+      data-testid="cell-editor-unsaved"
+    >
+      <p>What you typed for {longMonth(month)} is not saved.</p>
+      <div class="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="button button-accent button-sm min-h-11 rounded-lg"
+          data-unsaved-keep
+        >
+          Keep Editing
+        </button>
+        <button
+          type="button"
+          class="button button-outline button-sm min-h-11 rounded-lg"
+          data-unsaved-discard
+        >
+          Discard and Switch
+        </button>
+      </div>
+    </div>
+    <p class="mt-2 text-sm text-danger" role="alert" hidden data-switch-error></p>
+  </header>
+  <div
+    class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4"
+    data-cell-scroll
+    data-testid="cell-editor-scroll"
+  >
+    <section class="@container mb-4 border-b border-edge pb-4" data-testid="cell-editor-month">
+      <h3 class="text-base font-semibold text-ink">{longMonth(month)}</h3>
+      <p class="mt-0.5 mb-2 flex flex-wrap items-baseline gap-x-2 tabular-nums">
+        <span
+          class:list={[
+            'font-bold wrap-anywhere text-primary',
+            isAmount ? 'text-xl @min-[15rem]:text-3xl' : 'text-xl @min-[15rem]:text-2xl',
+          ]}
+          data-testid="cell-editor-amount"
+        >
+          {heading}
+        </span>
+        {isAmount && holding.currency !== primary && (
+          <span class="text-base wrap-anywhere text-ink-muted">
+            {cell.converted === null ? 'no rate' : formatExactCurrency(cell.converted, primary)}
+          </span>
+        )}
+      </p>
+      {lines.length > 0 && (
+        <ul class="space-y-1.5 text-base text-ink" data-testid="cell-editor-status">
+          {lines.map((entry) => {
+            const [Icon, color] = LINE_ICONS[entry.kind];
+            return (
+              <li class="flex items-start gap-2.5" data-month-line={entry.kind}>
+                <Icon size={18} class={`mt-0.5 shrink-0 ${color}`} aria-hidden="true" />
+                <span class="min-w-0 wrap-anywhere">
+                  {entry.before}
+                  <span class="font-semibold">{entry.strong}</span>
+                  {entry.after}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {showPayments && paymentsNeedAttention && (
+        <div class="mt-4" data-testid="cell-editor-receipts">
+          <SchedulePaymentList
+            candidates={candidates}
+            closed={closed}
+            month={month}
+            currency={holding.currency}
+            freeHeading="Is one of these the payment?"
+          />
+        </div>
+      )}
+      <div class="mt-3 flex flex-wrap gap-2 empty:hidden">
+        {payment && choices && (
+          <ScheduleAction label="Record payment" primary data-testid="cell-editor-record">
+            <CircleCheck slot="icon" size={16} aria-hidden="true" />
+            {payment.state === 'overdue' && (
+              <p class="mb-3 text-sm text-ink-muted">
+                A payment dated in {shortMonth(addMonths(month, 1))} still counts for{' '}
+                {shortMonth(month)}.
+              </p>
+            )}
+            <SchedulePaymentForm
+              idPrefix="schedule-record"
+              choices={choices}
+              payment={payment}
+              submitLabel="Save payment"
+            />
+          </ScheduleAction>
+        )}
+        {showPayments && !paymentsNeedAttention && (
+          <ScheduleAction label={paymentsLabel} data-testid="cell-editor-receipts">
+            <Link slot="icon" size={16} aria-hidden="true" />
+            <SchedulePaymentList
+              candidates={candidates}
+              closed={closed}
+              month={month}
+              currency={holding.currency}
+              freeHeading={linkedCount > 0 ? 'Other payments you can link' : undefined}
+            />
+          </ScheduleAction>
+        )}
+        {editable && (
+          <ScheduleAction label={changeLabel} data-testid="cell-editor-edit">
+            <Pencil slot="icon" size={16} aria-hidden="true" />
+            <form method="post" class="space-y-3" data-override-form novalidate>
+              <div>
+                <label
+                  for="schedule-override-amount"
+                  class="mb-1 block text-sm font-semibold text-ink"
+                >
+                  Amount for {longMonth(month)} ({holding.currency})
+                </label>
+                <AmountInput
+                  id="schedule-override-amount"
+                  name="amount"
+                  currency={holding.currency}
+                  className="tabular-nums"
+                  value={formatStoredAmount(cell.override ?? '', holding.currency)}
+                  ariaDescribedBy="schedule-override-hint"
+                  data-testid="cell-editor-input"
+                />
+                <p id="schedule-override-hint" class="mt-1 text-xs text-ink-muted">
+                  When the payment arrives and is linked, the amount that arrived is shown instead.
+                </p>
+              </div>
+              <p
+                class="hidden text-sm text-danger"
+                role="alert"
+                data-override-error
+                data-testid="cell-editor-error"
+              ></p>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  type="submit"
+                  class="button button-accent min-h-11 rounded-lg"
+                  data-testid="cell-editor-save"
+                >
+                  Save amount
+                </button>
+                {hasOverride && (
+                  <button
+                    type="button"
+                    class="button button-outline min-h-11 rounded-lg"
+                    data-override-reset
+                    data-testid="cell-editor-reset"
+                  >
+                    {cell.computed === null
+                      ? 'Remove this amount'
+                      : `Go back to ${money(cell.computed)}`}
+                  </button>
+                )}
+              </div>
+            </form>
+          </ScheduleAction>
+        )}
+      </div>
+    </section>
+
+    <ScheduleHoldingSummary
+      holding={holding}
+      primary={primary}
+      today={today}
+      selectedMonth={month}
+      monthLines={lines}
+    />
+  </div>
+</div>

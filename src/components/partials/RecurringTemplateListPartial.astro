@@ -1,0 +1,8 @@
+---
+import RecurringTemplateList from '@/components/organisms/RecurringTemplateList.astro';
+import type { Props as ListProps } from '@/components/organisms/RecurringTemplateList.astro';
+
+export type Props = ListProps;
+---
+
+<RecurringTemplateList {...Astro.props} />

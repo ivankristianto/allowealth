@@ -1,0 +1,44 @@
+---
+export interface Props {
+  className?: string;
+  ariaLabel?: string;
+}
+
+const { className = '', ariaLabel = 'Page actions' } = Astro.props;
+
+const hasPrimary = Astro.slots.has('primary');
+const hasSecondaryVisible = Astro.slots.has('secondary-visible') || Astro.slots.has('default');
+const hasOverflow = Astro.slots.has('overflow');
+const hasSecondary = hasSecondaryVisible;
+
+const containerClasses = [
+  'flex flex-wrap items-center gap-2 md:gap-3',
+  'rounded-card border border-edge bg-surface p-2 shadow-sm md:p-4 lg:p-6',
+  className,
+]
+  .filter(Boolean)
+  .join(' ');
+---
+
+<div class={containerClasses} role="toolbar" aria-label={ariaLabel}>
+  {hasPrimary && (
+    <div class="order-first md:order-last md:ml-auto shrink-0 flex items-center gap-2 md:gap-3">
+      {hasSecondary && (
+        <div class="hidden md:block border-l border-edge h-6 self-center" aria-hidden="true" />
+      )}
+      <slot name="primary" />
+    </div>
+  )}
+
+  {hasSecondaryVisible && (
+    <div class="flex items-center gap-1 md:gap-2 shrink-0">
+      {Astro.slots.has('secondary-visible') ? <slot name="secondary-visible" /> : <slot />}
+    </div>
+  )}
+
+  {hasOverflow && (
+    <div class="shrink-0">
+      <slot name="overflow" />
+    </div>
+  )}
+</div>

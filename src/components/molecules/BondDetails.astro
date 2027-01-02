@@ -1,0 +1,58 @@
+---
+import { Pencil, Plus } from '@lucide/astro';
+import type { BondValuesView } from '@/lib/accounts/bond-values';
+
+export interface Props {
+  accountId: string;
+  bond: BondValuesView | null;
+}
+
+const { accountId, bond } = Astro.props;
+---
+
+<div class="flex flex-col gap-3" data-bond-extra>
+  {bond && (
+    <dl class="divide-y divide-edge border-y border-edge text-sm" data-testid="bond-values">
+      {bond.lines.map((row) => (
+        <div class="flex items-baseline justify-between gap-3 py-2.5" data-bond-line={row.key}>
+          <dt class="text-ink-muted">{row.label}</dt>
+          <dd class="text-right">
+            {row.value === null ? (
+              <button
+                type="button"
+                class="button button-outline button-sm min-h-11 gap-1.5 rounded-lg"
+                aria-label="Add what you paid"
+                data-bond-details={accountId}
+                data-bond-focus="purchase_price"
+              >
+                <Plus size={16} aria-hidden="true" />
+                Add
+              </button>
+            ) : (
+              <span
+                class:list={[
+                  'font-semibold tabular-nums wrap-anywhere',
+                  row.isGain ? 'text-success' : 'text-ink',
+                ]}
+              >
+                {row.value}
+              </span>
+            )}
+            {row.note && <span class="block text-xs text-ink-muted">{row.note}</span>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )}
+  {bond?.notice && <p class="text-sm text-ink-muted">{bond.notice}</p>}
+  <button
+    type="button"
+    class="button button-outline min-h-11 w-full gap-2 rounded-lg"
+    data-bond-details={accountId}
+    data-testid="bond-details-open"
+  >
+    <Pencil size={16} aria-hidden="true" />
+    {bond ? 'Edit bond details' : 'Add bond details'}
+  </button>
+  <p class="text-sm text-danger" role="alert" data-bond-problem hidden></p>
+</div>

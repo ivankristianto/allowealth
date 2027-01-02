@@ -1,0 +1,282 @@
+---
+/**
+ * Mobile navigation below lg: a docked five-slot tab bar and a More bottom sheet.
+ * The sheet is a native <dialog> opened with showModal(), so the browser traps focus and
+ * handles Escape; data-backdrop-close closes it on a backdrop tap.
+ */
+
+import {
+  LayoutGrid,
+  DollarSign,
+  Repeat,
+  Landmark,
+  CircleGauge,
+  ChartColumn,
+  Menu,
+  X,
+  Shield,
+  LogOut,
+  Settings2,
+  TrendingUp,
+  CalendarRange,
+  Calculator,
+  FileText,
+  ExternalLink,
+  ClipboardList,
+  ShieldCheck,
+  BuildingComplex,
+  Users,
+  Activity,
+  Plus,
+  ChevronRight,
+} from '@lucide/astro';
+import type { AuthUser as UserType } from '@/lib/auth/types';
+import { SETTINGS_INDEX_PATH, settingsSection } from '@/lib/settings/sections';
+import { isNavPathActive } from './nav-path';
+
+interface Props {
+  currentPath?: string;
+  user?: UserType | null;
+}
+
+const { currentPath = '/', user = null } = Astro.props;
+
+const isSuperAdmin = user?.role === 'super_admin';
+const isActive = (href: string) => isNavPathActive(href, currentPath);
+
+// `null` is the centre slot: the add-transaction button.
+const tabs = isSuperAdmin
+  ? [
+      { href: '/admin', label: 'Admin', icon: ShieldCheck, exact: true },
+      { href: '/admin/workspaces', label: 'Workspaces', icon: BuildingComplex },
+      { href: '/admin/users', label: 'Users', icon: Users },
+      { href: '/admin/audit-logs', label: 'Logs', icon: ClipboardList },
+    ]
+  : [
+      { href: '/dashboard', label: 'Home', icon: LayoutGrid },
+      { href: '/transactions', label: 'Activity', icon: DollarSign },
+      null,
+      { href: '/accounts', label: 'Accounts', icon: Landmark },
+    ];
+
+const sheetLinks = isSuperAdmin
+  ? [{ href: '/admin/diagnostics', label: 'Diagnostics', icon: Activity }]
+  : [
+      { href: '/budget', label: 'Budget', icon: CircleGauge },
+      { href: '/recurring', label: 'Recurring', icon: Repeat },
+      { href: '/reports', label: 'Reports', icon: ChartColumn },
+      { href: '/forecast', label: 'Forecast', icon: TrendingUp },
+      { href: '/schedule', label: 'Schedule', icon: CalendarRange },
+      { href: '/calculators', label: 'Calculators', icon: Calculator },
+    ];
+
+const profile = settingsSection('profile');
+const accountLinks = [
+  { href: SETTINGS_INDEX_PATH, label: 'Settings', icon: Settings2, testId: 'more-settings' },
+  { ...settingsSection('security'), icon: Shield, testId: 'more-security' },
+];
+
+const moreActive = isActive(SETTINGS_INDEX_PATH) || sheetLinks.some((link) => isActive(link.href));
+const isCurrentPage = (href: string) => isNavPathActive(href, currentPath, { exact: true });
+
+const tabClass =
+  'flex min-h-12 w-full flex-col items-center justify-center gap-1 rounded-xl px-[6px] py-0.5 text-xs leading-tight transition-colors active:bg-surface-raised';
+const tabStateClass = (active: boolean) =>
+  active ? 'bg-accent/15 font-semibold text-ink' : 'font-medium text-ink/70';
+const tabSlotClass = 'flex min-w-max flex-1';
+const sheetTileClass =
+  'flex min-h-16 min-w-0 flex-col items-center justify-center gap-1.5 rounded-2xl px-2 py-3 text-center text-xs font-semibold transition-colors active:scale-95';
+const sheetRowClass =
+  'flex min-h-12 items-center gap-3 rounded-xl px-3 text-sm font-medium hover:bg-surface-raised active:bg-surface-strong';
+---
+
+<div class="lg:hidden" data-mobile-nav>
+  <nav
+    class="fixed inset-x-0 bottom-0 z-40 border-t border-edge bg-surface pr-(--app-safe-right) pb-(--app-safe-bottom) pl-(--app-safe-left)"
+    aria-label="Mobile navigation"
+    data-bottom-nav
+  >
+    <ul class="mx-auto flex max-w-xl flex-wrap gap-[4px] px-[10px] py-1.5">
+      {tabs.map((tab) => {
+        if (!tab) {
+          return (
+            <li class="flex min-w-max flex-1 items-center justify-center">
+              <button
+                type="button"
+                class="button button-accent button-circle size-12 min-h-12 max-w-full p-0 shadow-md active:scale-95"
+                data-open-transaction-drawer
+                aria-label="Add transaction"
+              >
+                <Plus size={24} stroke-width={2.5} aria-hidden="true" />
+              </button>
+            </li>
+          );
+        }
+        const active = isNavPathActive(tab.href, currentPath, {
+          exact: 'exact' in tab && tab.exact,
+        });
+        return (
+          <li class={tabSlotClass}>
+            <a
+              href={tab.href}
+              class:list={[tabClass, tabStateClass(active)]}
+              aria-current={active ? 'page' : undefined}
+              data-nav-item
+              data-testid={`mobile-nav-${tab.href.slice(1).replaceAll('/', '-')}`}
+            >
+              <tab.icon
+                size={20}
+                stroke-width={active ? 2.5 : 2}
+                class={active ? 'text-accent' : undefined}
+                aria-hidden="true"
+              />
+              <span class="whitespace-nowrap text-center">{tab.label}</span>
+            </a>
+          </li>
+        );
+      })}
+
+      <li class={tabSlotClass}>
+        <button
+          type="button"
+          class:list={[tabClass, tabStateClass(moreActive)]}
+          aria-haspopup="dialog"
+          aria-controls="more-sheet"
+          aria-current={moreActive ? 'true' : undefined}
+          data-more-open
+          data-testid="mobile-more"
+          data-nav-item
+          data-nav-current={moreActive ? '' : undefined}
+        >
+          <Menu
+            size={20}
+            stroke-width={moreActive ? 2.5 : 2}
+            class={moreActive ? 'text-accent' : undefined}
+            aria-hidden="true"
+          />
+          <span class="whitespace-nowrap text-center">More</span>
+        </button>
+      </li>
+    </ul>
+  </nav>
+
+  <dialog
+    id="more-sheet"
+    class="modal modal-sheet"
+    aria-label="More"
+    data-backdrop-close
+    data-more-sheet
+    data-testid="mobile-more-sheet"
+  >
+    <div class="modal-body flex flex-col gap-4 p-4 sm:p-6">
+      <div class="flex items-center justify-between gap-3">
+        <a
+          href={profile.href}
+          class="-m-1 flex min-h-11 min-w-0 items-center gap-3 rounded-xl p-1 hover:bg-surface-raised active:bg-surface-strong"
+          aria-current={isCurrentPage(profile.href) ? 'page' : undefined}
+          data-more-profile-link
+          data-testid="more-profile"
+        >
+          <div class="min-w-0">
+            <h2 class="wrap-anywhere font-semibold leading-tight text-ink">{profile.label}</h2>
+            <p class="wrap-anywhere text-xs text-ink/70" data-testid="more-profile-name">
+              {user?.name || 'User'}
+            </p>
+          </div>
+        </a>
+        <form method="dialog">
+          <button
+            type="submit"
+            class="button button-ghost button-square size-11 min-h-11 rounded-xl bg-surface-raised"
+            aria-label="Close menu"
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+        </form>
+      </div>
+
+      <nav aria-label="Account">
+        <ul>
+          {accountLinks.map((link) => {
+            const active = isCurrentPage(link.href);
+            return (
+              <li>
+                <a
+                  href={link.href}
+                  class:list={[sheetRowClass, 'text-ink', active && 'bg-accent/15 font-semibold']}
+                  aria-current={active ? 'page' : undefined}
+                  data-testid={link.testId}
+                >
+                  <link.icon size={18} class="text-ink/70" aria-hidden="true" />
+                  <span class="flex-1">{link.label}</span>
+                  <ChevronRight size={16} class="text-ink/50" aria-hidden="true" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <nav aria-label="More pages">
+        <ul class="grid grid-cols-3 gap-2">
+          {sheetLinks.map((link) => {
+            const active = isActive(link.href);
+            return (
+              <li>
+                <a
+                  href={link.href}
+                  class:list={[
+                    sheetTileClass,
+                    active
+                      ? 'bg-accent/15 text-accent'
+                      : 'bg-surface-raised text-ink hover:bg-surface-strong',
+                  ]}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <link.icon size={20} aria-hidden="true" />
+                  <span class="max-w-full wrap-anywhere">{link.label}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <ul class="border-t border-edge pt-2">
+        {!isSuperAdmin && (
+          <li>
+            <a
+              href="https://docs.allowealth.io"
+              target="_blank"
+              rel="noopener noreferrer"
+              class:list={[sheetRowClass, 'text-ink']}
+              aria-label="Documentation (opens in new tab)"
+            >
+              <FileText size={18} class="text-ink/70" aria-hidden="true" />
+              <span class="flex-1">Documentation</span>
+              <ExternalLink size={16} class="text-ink/50" aria-hidden="true" />
+            </a>
+          </li>
+        )}
+        <li>
+          <button
+            type="button"
+            class:list={[sheetRowClass, 'w-full text-danger hover:bg-danger/10']}
+            data-logout-button
+            data-testid="more-sign-out"
+          >
+            <LogOut size={18} aria-hidden="true" />
+            <span class="flex-1 text-left">Sign out</span>
+          </button>
+        </li>
+      </ul>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  import { initMobileNav } from './MobileCommandCenter.client';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+
+  onPageReady(initMobileNav, { afterSwap: true });
+</script>

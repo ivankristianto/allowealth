@@ -1,0 +1,13 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'div'>;
+
+const { class: className, ...attributes } = Astro.props;
+---
+
+<div class:list={['table-scroll-hint', className]} {...attributes}>
+  <slot />
+  <div class="scroll-hint-fade scroll-hint-fade-left" aria-hidden="true"></div>
+  <div class="scroll-hint-fade scroll-hint-fade-right" aria-hidden="true"></div>
+</div>

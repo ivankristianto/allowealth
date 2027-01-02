@@ -1,0 +1,103 @@
+---
+/**
+ * Empty State Component
+ *
+ * Display a message when there's no content to show.
+ *
+ * @param {string} title - Heading text
+ * @param {string} message - Descriptive message
+ * @param {string} iconName - Lucide icon name (search, folder, inbox, calendar, etc.)
+ * @param {string} actionLabel - Button label
+ * @param {string} actionHref - Link destination (if using link)
+ * @param {string} variant - Visual style: default, compact, centered
+ * @param {string} className - Additional CSS classes
+ */
+
+import {
+  Search,
+  Folder,
+  Inbox,
+  Calendar,
+  FileText,
+  Wallet,
+  TrendingUp,
+  Receipt,
+  TriangleAlert,
+  Info,
+  Check,
+  Plus,
+} from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
+
+export interface Props {
+  title: string;
+  message: string;
+  iconName?: keyof typeof iconMap;
+  actionLabel?: string;
+  actionHref?: string;
+  actionAttributes?: Record<string, string | boolean>;
+  actionClassName?: string;
+  variant?: 'default' | 'compact' | 'centered';
+  className?: string;
+}
+
+const iconMap = {
+  search: Search,
+  folder: Folder,
+  inbox: Inbox,
+  calendar: Calendar,
+  file: FileText,
+  wallet: Wallet,
+  trending: TrendingUp,
+  receipt: Receipt,
+  alert: TriangleAlert,
+  info: Info,
+  check: Check,
+  plus: Plus,
+} as const;
+
+const {
+  title,
+  message,
+  iconName,
+  actionLabel = '',
+  actionHref = '',
+  actionAttributes = {},
+  actionClassName = '',
+  variant = 'default',
+  className = '',
+} = Astro.props;
+
+const containerClasses = [
+  'flex flex-col items-center justify-center',
+  variant === 'centered' ? 'text-center py-12' : 'text-left py-8',
+  className,
+]
+  .filter(Boolean)
+  .join(' ');
+
+const IconComponent = iconName ? iconMap[iconName] : null;
+---
+
+<div class={containerClasses}>
+  {IconComponent && (
+    <div class="mb-4" aria-hidden="true">
+      <IconComponent size={32} class="text-ink/40" />
+    </div>
+  )}
+  <h3 class="text-lg font-semibold mb-2 text-ink">{title}</h3>
+  <p class="text-ink/60 mb-4 max-w-md">{message}</p>
+  {actionLabel && (
+    <div>
+      <Button
+        variant="primary"
+        size="sm"
+        href={actionHref || undefined}
+        className={actionClassName}
+        {...actionAttributes}
+      >
+        {actionLabel}
+      </Button>
+    </div>
+  )}
+</div>

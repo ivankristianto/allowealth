@@ -1,0 +1,66 @@
+---
+import { formatBudgetMoney } from '@/lib/budget/ledger';
+import type { Currency } from '@/lib/constants/currency';
+import type { TopCategoryExpense } from '@/services/dashboard.service';
+import SpendingRankRow from './SpendingRankRow.astro';
+
+interface Props {
+  data: TopCategoryExpense[];
+  totalSpent: string;
+  currency: Currency;
+  periodLabel: string;
+}
+
+const { data, totalSpent, currency, periodLabel } = Astro.props;
+const longAmounts = data.some((row) => formatBudgetMoney(row.amount, currency).length > 11);
+---
+
+<section
+  class="card dashboard-summary-card dashboard-spending rounded-card border border-edge bg-surface"
+  aria-labelledby="dashboard-top-spending-title"
+  data-testid="spending-chart"
+>
+  <header class="dashboard-summary-heading">
+    <h2 id="dashboard-top-spending-title">Top Spending</h2>
+    <p id="dashboard-spending-caption" class:list={[data.length === 0 && 'sr-only']}>
+      Share of spending
+      <span class="sr-only">
+        in {periodLabel},{' '}
+        <span data-testid="dashboard-total-expenses">
+          {formatBudgetMoney(totalSpent, currency)}
+        </span>{' '}
+        total
+      </span>
+    </p>
+  </header>
+  {data.length === 0 ? (
+    <p class="self-center text-xs text-ink-muted">No expenses recorded for this month.</p>
+  ) : (
+    <ul
+      class:list={['dashboard-ranked', longAmounts && 'dashboard-ranked-long']}
+      role="list"
+      aria-labelledby="dashboard-spending-caption"
+    >
+      {data.map((row) =>
+        row.breakdown ? (
+          <li>
+            <details class="dashboard-rank-other">
+              <SpendingRankRow row={row} currency={currency} categoryCount={row.breakdown.length} />
+              <ul
+                class="dashboard-rank-breakdown"
+                role="list"
+                aria-label="Categories included in Other"
+              >
+                {row.breakdown.map((child) => (
+                  <SpendingRankRow row={child} currency={currency} child />
+                ))}
+              </ul>
+            </details>
+          </li>
+        ) : (
+          <SpendingRankRow row={row} currency={currency} />
+        )
+      )}
+    </ul>
+  )}
+</section>

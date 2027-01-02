@@ -1,0 +1,118 @@
+---
+/** Keeps both period menus mounted so range changes retain keyboard focus. */
+import PeriodNavigator from '@/components/molecules/PeriodNavigator.astro';
+import Button from '@/components/atoms/Button.astro';
+
+export interface PeriodOption {
+  key: string;
+  label: string;
+}
+
+export interface Props {
+  selectedRange?: 'monthly' | 'yearly';
+  selectedPeriod?: string;
+  monthlyPeriods?: PeriodOption[];
+  yearlyPeriods?: PeriodOption[];
+  compact?: boolean;
+  className?: string;
+}
+
+const {
+  selectedRange = 'monthly',
+  selectedPeriod = '',
+  monthlyPeriods = [],
+  yearlyPeriods = [],
+  compact = false,
+  className = '',
+} = Astro.props;
+
+const monthlyOptions = monthlyPeriods.map((period) => ({
+  value: period.key,
+  label: period.label,
+}));
+
+const yearlyOptions = yearlyPeriods.map((period) => ({
+  value: period.key,
+  label: period.label,
+}));
+---
+
+<div
+  class:list={[
+    'flex flex-wrap items-center gap-2',
+    compact ? 'min-w-0' : 'w-full py-1 lg:w-auto',
+    className,
+  ]}
+  data-report-selector
+  data-monthly-periods={JSON.stringify(monthlyPeriods)}
+  data-yearly-periods={JSON.stringify(yearlyPeriods)}
+>
+  <!-- Range Toggle (Monthly/Yearly) -->
+  <div
+    class:list={[
+      'flex shrink-0 rounded-xl',
+      compact
+        ? 'bg-surface-raised ring-1 ring-edge p-0.5'
+        : 'bg-surface-raised p-0.5 sm:p-1 sm:rounded-2xl',
+    ]}
+    role="group"
+    aria-label="Select report range"
+    data-range-toggle-group
+  >
+    <Button
+      type="button"
+      variant="ghost"
+      className={`min-h-11 min-w-11 rounded-lg border-0 text-xs font-semibold ${compact ? 'px-2' : 'px-2 sm:px-4 py-2 sm:py-2.5 sm:rounded-xl'} ${
+        selectedRange === 'monthly'
+          ? 'bg-surface shadow text-primary'
+          : 'text-ink-muted hover:text-ink'
+      }`}
+      data-range="monthly"
+      aria-pressed={selectedRange === 'monthly'}
+    >
+      <span class="sm:hidden" aria-hidden="true">
+        Month
+      </span>
+      <span class="max-sm:sr-only">Monthly</span>
+    </Button>
+    <Button
+      type="button"
+      variant="ghost"
+      className={`min-h-11 min-w-11 rounded-lg border-0 text-xs font-semibold ${compact ? 'px-2' : 'px-2 sm:px-4 py-2 sm:py-2.5 sm:rounded-xl'} ${
+        selectedRange === 'yearly'
+          ? 'bg-surface shadow text-primary'
+          : 'text-ink-muted hover:text-ink'
+      }`}
+      data-range="yearly"
+      aria-pressed={selectedRange === 'yearly'}
+    >
+      <span class="sm:hidden" aria-hidden="true">
+        Year
+      </span>
+      <span class="max-sm:sr-only">Yearly</span>
+    </Button>
+  </div>
+
+  {(
+    [
+      ['monthly', monthlyOptions],
+      ['yearly', yearlyOptions],
+    ] as const
+  ).map(([range, options]) => (
+    <div data-period-range={range} hidden={range !== selectedRange}>
+      <PeriodNavigator
+        options={[...options]}
+        selected={range === selectedRange ? selectedPeriod : options[0]?.value}
+        ariaLabel={range === 'monthly' ? 'Select month' : 'Select year'}
+        dense={compact}
+        compactMobile
+        newestFirst
+        deferSelection
+      />
+    </div>
+  ))}
+</div>
+
+<script>
+  import './ReportSelector.client';
+</script>

@@ -1,0 +1,52 @@
+# Forecast endpoint paths
+paths:
+  /api/forecast:
+    get:
+      summary: Get forecast reality-check data
+      description: >
+        Build the forecast reality-check view from the workspace's saved forecast assumptions
+        (monthly top-up and annual rate, edited through workspace settings), the balance history of
+        non-debt accounts in the workspace primary currency, and monthly actual net savings. The
+        horizon is fixed at 24 months after the latest recorded balance month. A workspace with no
+        account balance history gets empty `timeline` and `yearlyBreakdown` arrays and a zeroed
+        `summary`.
+      operationId: getForecast
+      tags:
+        - Forecast
+      x-required-permission: forecast:read
+      security:
+        - sessionAuth: []
+        - bearerAuth: []
+      parameters:
+        - name: _render
+          in: query
+          description: >-
+            Set to `html` to get the `/forecast` page regions (`text/html`) instead of JSON, joined
+            by `<!-- PARTIAL:name -->` markers: `assumptions`, `summary`, `trajectory`, `gains` and `ledger`, in the
+            workspace primary currency. If the forecast cannot be built, the chart and ledger carry the
+            page's error state and the response still has status 200. Used by the web UI after an assumption
+            is saved. Only honored with the header `X-Requested-With: XMLHttpRequest`; without it
+            the request fails with 403. The `_partial` and `currency` parameters the web UI sends
+            are ignored. API clients should omit it.
+          schema:
+            type: string
+            enum: [html]
+      responses:
+        '200':
+          description: Forecast calculated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ForecastResponse.yml#/ForecastResponse'
+            text/html:
+              schema:
+                type: string
+                description: Page region partials, returned only for `_render=html`
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '429':
+          $ref: '../responses/common.yml#/TooManyRequests'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'

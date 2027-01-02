@@ -1,0 +1,221 @@
+---
+/**
+ * Header Component
+ *
+ * Header with page title, subtitle,
+ * notifications, and new entry button. Displays user context when authenticated.
+ *
+ * @param title - Page title (required, defined by each page)
+ * @param subtitle - Optional page subtitle
+ * @param user - Authenticated user object
+ */
+
+import { ArrowLeft, Plus } from '@lucide/astro';
+// TODO: Re-enable when notification system is implemented
+// import NotificationDropdown from '../molecules/NotificationDropdown.astro';
+import Button from '../atoms/Button.astro';
+import AppLockButton from '../atoms/AppLockButton.astro';
+import CurrencySwitcher from '../atoms/CurrencySwitcher.astro';
+import GreetingHeader from '../molecules/GreetingHeader.astro';
+import type { AuthUser as User } from '@/lib/auth/types';
+import type { Currency } from '@/lib/constants/currency';
+import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
+import { isNavPathActive, type BackLink } from './nav-path';
+import { APP_GUTTER_CLASS, appContainerClass } from './app-container';
+
+interface Props {
+  title: string;
+  subtitle?: string;
+  /** Authenticated user object */
+  user?: User | null;
+  /** Current URL path (passed through from layout) */
+  currentPath?: string;
+  primaryCurrency?: Currency;
+  secondaryCurrency?: Currency | null;
+  /** User name for warm greeting */
+  userName?: string;
+  /** Current date for greeting */
+  currentDate?: Date;
+  /** Workspace IANA zone for the greeting's hour and date */
+  timeZone?: string;
+  backLink?: BackLink;
+  fullWidth?: boolean;
+}
+
+const {
+  title,
+  subtitle,
+  user,
+  currentPath = '/',
+  primaryCurrency,
+  secondaryCurrency,
+  userName,
+  currentDate,
+  timeZone,
+  backLink,
+  fullWidth = false,
+} = Astro.props;
+const settingsPage = isNavPathActive(SETTINGS_INDEX_PATH, currentPath);
+// These pages report in the primary currency only, so a switch there would do nothing
+const SINGLE_CURRENCY_PATHS = ['/reports/fire'];
+const showCurrencySwitch =
+  Boolean(primaryCurrency && secondaryCurrency) &&
+  !SINGLE_CURRENCY_PATHS.some((path) => isNavPathActive(path, currentPath));
+const hasHeaderSlot = Astro.slots.has('header');
+const showAppLock = Boolean(Astro.locals.appLockGrant);
+const wrapMobileTitle = showAppLock && !settingsPage && !userName;
+const headerHeight = settingsPage
+  ? 'min-h-14 flex-wrap py-1.5'
+  : backLink
+    ? 'min-h-14 flex-wrap py-1 lg:flex-nowrap'
+    : wrapMobileTitle
+      ? 'min-h-14 py-1 sm:h-14 sm:py-0'
+      : 'h-14';
+const showNewTransactionButton = user != null && user.role !== 'super_admin';
+---
+
+<header
+  class:list={[
+    'sticky top-(--app-header-top) z-30 bg-surface border-b border-edge/50',
+    APP_GUTTER_CLASS,
+  ]}
+  data-app-header
+>
+  <div
+    class:list={[
+      'flex items-center justify-between gap-3 lg:h-auto lg:min-h-(--app-header-h) lg:gap-4',
+      backLink ? 'lg:py-3' : 'lg:py-5',
+      appContainerClass(fullWidth),
+      headerHeight,
+    ]}
+    data-app-container
+  >
+    <div
+      class:list={[
+        'flex min-w-0 items-center',
+        backLink && 'relative -ml-3 min-h-11 pl-11 lg:ml-0 lg:pl-14',
+        settingsPage ? 'flex-1 basis-36' : backLink && 'flex-1 basis-28',
+        hasHeaderSlot && (backLink ? 'lg:min-w-52' : showAppLock && 'lg:min-w-32'),
+      ]}
+    >
+      <div class="min-w-0">
+        {backLink && (
+          <a
+            href={backLink.href}
+            class="group/back block w-fit max-w-full truncate pr-2 text-sm leading-tight font-semibold text-ink focus-visible:outline-none"
+            aria-label={`Back to ${backLink.label}`}
+            data-header-back
+            data-testid="header-back-link"
+          >
+            <span
+              class="absolute inset-y-0 left-0 flex w-11 items-center justify-center rounded-xl group-hover/back:bg-surface-raised group-focus-visible/back:outline-2 group-focus-visible/back:-outline-offset-2 group-focus-visible/back:outline-accent group-active/back:bg-surface-strong lg:inset-y-auto lg:top-1/2 lg:h-11 lg:-translate-y-1/2 lg:border lg:border-edge"
+              data-header-back-target
+            >
+              <ArrowLeft size={24} aria-hidden="true" />
+            </span>
+            {backLink.label}
+          </a>
+        )}
+        {userName && !Astro.locals.offlineCopy ? (
+          <>
+            <h1 class="-mb-[3px] truncate pb-[3px] text-xl font-bold tracking-tight text-primary leading-none lg:sr-only">
+              {title}
+            </h1>
+            <div class="hidden lg:block">
+              <GreetingHeader userName={userName} currentDate={currentDate} timeZone={timeZone} />
+            </div>
+          </>
+        ) : (
+          <>
+            <h1
+              class:list={[
+                'text-xl lg:text-3xl font-bold tracking-tight text-primary',
+                settingsPage
+                  ? 'wrap-anywhere leading-tight'
+                  : wrapMobileTitle
+                    ? 'wrap-anywhere leading-tight sm:-mb-[3px] sm:truncate sm:pb-[3px] sm:leading-none'
+                    : '-mb-[3px] truncate pb-[3px] leading-none',
+                (showAppLock || backLink) &&
+                  hasHeaderSlot &&
+                  !settingsPage &&
+                  'lg:line-clamp-2 lg:whitespace-normal',
+              ]}
+              tabindex={settingsPage ? -1 : undefined}
+              data-settings-heading={settingsPage ? '' : undefined}
+              data-testid={settingsPage ? 'settings-heading' : undefined}
+            >
+              {title}
+            </h1>
+            {subtitle && (
+              <p
+                class="hidden lg:block text-base font-medium text-ink/70 mt-2 leading-tight"
+                data-header-subtitle
+              >
+                {subtitle}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+    </div>
+
+    <div
+      class:list={[
+        'flex shrink-0 items-center gap-2 sm:gap-5',
+        backLink && 'max-w-full flex-wrap',
+        backLink && hasHeaderSlot && 'lg:shrink lg:justify-end lg:gap-y-2',
+        showAppLock &&
+          hasHeaderSlot &&
+          'lg:shrink lg:flex-wrap lg:justify-end lg:gap-x-3 lg:gap-y-2',
+      ]}
+    >
+      {hasHeaderSlot && (
+        <div class="hidden lg:block" data-header-slot-desktop>
+          <slot name="header" />
+        </div>
+      )}
+
+      {(showCurrencySwitch || showAppLock) && (
+        <div
+          class:list={[
+            'flex shrink-0 items-center gap-2 sm:gap-5',
+            backLink && 'max-w-full flex-wrap',
+          ]}
+        >
+          {showCurrencySwitch && primaryCurrency && secondaryCurrency && (
+            <CurrencySwitcher
+              primaryCurrency={primaryCurrency}
+              secondaryCurrency={secondaryCurrency}
+            />
+          )}
+          {showAppLock && <AppLockButton />}
+        </div>
+      )}
+
+      {/* TODO: Re-enable when notification system is implemented */}
+      {/* <NotificationDropdown /> */}
+
+      {showNewTransactionButton && (
+        <div class="hidden lg:block">
+          <Button
+            id="bulk-entry-button"
+            data-open-transaction-drawer
+            variant="accent"
+            size="md"
+            className="px-6 active:scale-95"
+            aria-label="New Transaction"
+          >
+            <Plus size={20} class="stroke-current" aria-hidden="true" />
+            <span class="text-sm">New Transaction</span>
+          </Button>
+        </div>
+      )}
+
+      <slot name="header-actions" />
+    </div>
+  </div>
+</header>
+
+<script>
+  import './Header.client';
+</script>

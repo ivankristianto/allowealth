@@ -1,0 +1,142 @@
+---
+/**
+ * Button Component
+ *
+ * A versatile button component with multiple variants, sizes, and states.
+ * Follows Allowealth v1.0.0 design system with slate-primary/indigo-accent color model.
+ *
+ * @param {string} variant - Button style variant: primary (accent/indigo CTAs), secondary, outline, ghost, danger, warning, success
+ * @param {string} shape - Button shape: default, square, circle
+ * @param {string} size - Button size: xs, sm, md, lg, xl
+ * @param {boolean} disabled - Whether the button is disabled
+ * @param {boolean} loading - Show loading spinner
+ * @param {string} type - Button type: button, submit, reset
+ * @param {string} className - Additional CSS classes
+ * @param {string} id - Element ID
+ */
+
+import type { HTMLAttributes } from 'astro/types';
+import { spinnerClass } from '@/lib/ui/spinner';
+
+type ButtonAttributes = Omit<
+  HTMLAttributes<'button'>,
+  'class' | 'type' | 'disabled' | 'id' | 'href'
+>;
+type AnchorAttributes = Omit<HTMLAttributes<'a'>, 'class' | 'id' | 'href'>;
+
+export interface Props extends ButtonAttributes, AnchorAttributes {
+  variant?:
+    'primary' | 'accent' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'warning' | 'success';
+  shape?: 'default' | 'square' | 'circle';
+  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  disabled?: boolean;
+  loading?: boolean;
+  type?: 'button' | 'submit' | 'reset';
+  className?: string;
+  id?: string;
+  href?: string;
+  'data-testid'?: string;
+  /**
+   * Render data-astro-reload on anchor variant only.
+   */
+  dataAstroReload?: boolean;
+}
+
+const {
+  variant = 'primary',
+  shape = 'default',
+  size = 'md',
+  disabled = false,
+  loading = false,
+  type = 'button',
+  className = '',
+  id = '',
+  href = '',
+  'data-testid': dataTestId = '',
+  dataAstroReload = false,
+  ...rest
+} = Astro.props;
+
+const isDisabled = disabled || loading;
+
+// .button and its variants live in src/styles/components.css.
+const baseClasses =
+  'button inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-accent';
+
+// Variant classes - primary and accent both use button-accent (indigo) for CTAs per Allowealth v1.0.0
+const variantClasses: Record<string, string> = {
+  primary: 'button-accent shadow-accent-glow',
+  accent: 'button-accent shadow-accent-glow',
+  secondary: 'button-primary border border-edge',
+  outline: 'button-outline border border-accent text-accent hover:bg-accent/10 hover:border-accent',
+  ghost: 'button-ghost text-ink border border-edge hover:bg-surface-raised',
+  danger: 'button-danger',
+  warning: 'button-warning',
+  success: 'button-success',
+};
+
+// sm: h-8 (2rem), text-xs
+// lg: h-12 (3rem), text-sm
+// xl: h-16 (4rem), text-lg
+const sizeClasses: Record<string, string> = {
+  xs: 'button-xs',
+  sm: 'button-sm',
+  md: 'button-md',
+  lg: 'button-lg',
+  xl: 'button-xl text-lg',
+};
+
+const shapeClasses: Record<string, string> = {
+  default: 'rounded-2xl',
+  square: 'button-square',
+  circle: 'button-circle',
+};
+
+const joinClasses = (stateClasses: string) =>
+  [
+    baseClasses,
+    variantClasses[variant] || variantClasses.primary,
+    sizeClasses[size] || sizeClasses.md,
+    shapeClasses[shape] || '',
+    stateClasses,
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+// Scripts toggle `.disabled` on buttons after render, so the disabled look must
+// follow the live attribute through `disabled:` variants, not classes baked in here.
+const buttonClasses = joinClasses('cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed');
+const anchorClasses = joinClasses(
+  isDisabled ? 'opacity-50 cursor-not-allowed focus:ring-0 focus:ring-offset-0' : 'cursor-pointer'
+);
+---
+
+{href ? (
+  <a
+    class={anchorClasses}
+    id={id}
+    href={href}
+    aria-disabled={isDisabled}
+    aria-busy={loading}
+    data-testid={dataTestId || undefined}
+    data-astro-reload={dataAstroReload ? true : undefined}
+    {...rest}
+  >
+    {loading && <span class={`${spinnerClass('sm')}`} aria-hidden="true" />}
+    <slot />
+  </a>
+) : (
+  <button
+    class={buttonClasses}
+    id={id}
+    disabled={isDisabled}
+    type={type}
+    aria-busy={loading}
+    data-testid={dataTestId || undefined}
+    {...rest}
+  >
+    {loading && <span class={`${spinnerClass('sm')}`} aria-hidden="true" />}
+    <slot />
+  </button>
+)}

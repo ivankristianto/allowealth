@@ -1,0 +1,122 @@
+---
+/**
+ * Transaction List Partial
+ *
+ * Renders a list of transaction cards as an HTML fragment.
+ * Used for server-rendered HTML responses (HTMX-style).
+ *
+ * This partial outputs ONLY the transaction items - no wrapper container.
+ * The client injects this directly into #transaction-list.
+ */
+
+import EmptyState from '../atoms/EmptyState.astro';
+import TransactionDateGroups from '../molecules/TransactionDateGroups.astro';
+import { RotateCcw } from '@lucide/astro';
+import { groupTransactionsByDate } from '@/lib/utils/transaction-grouping';
+import { openRowEndClass } from '@/lib/ui/open-row';
+import { formatRowAmount } from '@/lib/utils/transaction-row';
+import type { TransactionOutput } from '@/lib/types/transaction';
+import type { DailyTotal } from '@/lib/utils/transaction-grouping';
+import type { Currency } from '@/lib/constants/currency';
+
+export interface Props {
+  transactions: TransactionOutput[];
+  showActions?: boolean;
+  showBulkSelection?: boolean;
+  currentMonth?: string;
+  /** Today (YYYY-MM-DD) in the workspace zone, for Today/Yesterday labels */
+  todayIso?: string;
+  dailyTotals?: Record<string, DailyTotal>;
+  currency?: Currency;
+  type?: 'expense' | 'income';
+  /** Set while a search, category, account or member filter is on: the whole filtered set */
+  matching?: { count: number; total: number };
+  /** Off under a one-account filter; see filtersOneAccount */
+  showAccount?: boolean;
+  /**
+   * Ledger mode: one account's money in and out, transfers included, signed from its side.
+   * Drops the account column, bulk selection and the reset-filters link.
+   */
+  ledgerAccountId?: string;
+}
+
+const { ledgerAccountId } = Astro.props;
+const inLedger = Boolean(ledgerAccountId);
+const {
+  transactions,
+  showActions = true,
+  showBulkSelection = showActions && !inLedger,
+  currentMonth = '',
+  todayIso,
+  dailyTotals,
+  currency,
+  type,
+  matching,
+  showAccount = !inLedger,
+} = Astro.props;
+const dateGroups = groupTransactionsByDate(transactions, todayIso);
+---
+
+{matching && transactions.length > 0 && (
+  <p
+    class:list={[
+      openRowEndClass,
+      'flex min-h-10 items-center justify-between gap-3 border-b border-edge pl-4 text-sm text-ink-muted sm:rounded-t-[var(--radius-card)]',
+    ]}
+    data-matching-summary
+  >
+    <span>
+      {matching.count} matching {matching.count === 1 ? 'transaction' : 'transactions'}
+    </span>
+    {currency && (
+      <span class="font-semibold tabular-nums text-ink">
+        <span class="sr-only">total </span>
+        {formatRowAmount(matching.total, currency, type === 'income')}
+      </span>
+    )}
+  </p>
+)}
+{transactions.length > 0 ? (
+  <TransactionDateGroups
+    groups={dateGroups}
+    showActions={showActions}
+    showBulkSelection={showBulkSelection}
+    inCard={true}
+    todayIso={todayIso}
+    dailyTotals={dailyTotals}
+    currency={currency}
+    type={type}
+    afterSummary={Boolean(matching)}
+    showAccount={showAccount}
+    ledgerAccountId={ledgerAccountId}
+  />
+) : inLedger ? (
+  <div id="empty-state" class="py-16 text-center" data-island-empty>
+    <EmptyState
+      title="No transactions"
+      message="Nothing went in or out of this account in this period."
+      iconName="receipt"
+      variant="centered"
+      className="py-0"
+    />
+  </div>
+) : (
+  <div id="empty-state" class="py-24 text-center" data-island-empty>
+    <EmptyState
+      title="No matching transactions"
+      message="Try adjusting your filters or search terms to find what you're looking for."
+      iconName="receipt"
+      variant="centered"
+      className="py-0"
+    />
+    <a
+      href="/transactions"
+      class="button button-outline button-sm max-lg:min-h-11 gap-2 mt-6 rounded-xl"
+      data-reset-filters
+      data-current-month={currentMonth}
+    >
+      <RotateCcw size={16} class="stroke-current" aria-hidden="true" />
+      Reset filters
+    </a>
+  </div>
+)}

@@ -1,0 +1,25 @@
+---
+import ViewNav from '@/components/molecules/ViewNav.astro';
+import {
+  RECURRING_NAV_VIEWS,
+  recurringViewHref,
+  type RecurringNavView,
+} from '@/lib/recurring/view-nav';
+
+export interface Props {
+  active: RecurringNavView;
+  carried: URLSearchParams;
+}
+
+const { active, carried } = Astro.props;
+---
+
+<ViewNav
+  label="Recurring views"
+  items={RECURRING_NAV_VIEWS.map((view) => ({
+    label: view.label,
+    href: recurringViewHref(view.id, carried),
+    active: view.id === active,
+    attributes: { 'data-recurring-view': view.id },
+  }))}
+/>

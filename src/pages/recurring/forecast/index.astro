@@ -1,0 +1,437 @@
+---
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import Button from '@/components/atoms/Button.astro';
+import ForecastCashflowChart from '@/components/organisms/ForecastCashflowChart.astro';
+import type { ForecastChartDataPoint } from '@/components/organisms/ForecastCashflowChart.astro';
+import ForecastSummary from '@/components/organisms/ForecastSummary.astro';
+import ForecastTable from '@/components/organisms/ForecastTable.astro';
+import NewRecurringButton from '@/components/molecules/NewRecurringButton.astro';
+import RecurringViewNav from '@/components/molecules/RecurringViewNav.astro';
+import RecurringTemplateForm from '@/components/organisms/RecurringTemplateForm.astro';
+import RecurringPassiveCoverage from '@/components/organisms/RecurringPassiveCoverage.astro';
+import MultiSelectDropdown from '@/components/molecules/MultiSelectDropdown.astro';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+import { formatMonthHeader } from '@/lib/formatting';
+import { getAccountTypeLabel } from '@/lib/types/account';
+import { buildForecastFilters } from '@/lib/utils/recurring-forecast-filters';
+import { parseCoverageView, type CoverageView } from '@/lib/recurring/passive-coverage';
+import { parseRecurringOverviewParams } from '@/lib/recurring/overview-params';
+import { RECURRING_COVERAGE_PATH } from '@/lib/recurring/view-nav';
+import { loadPassiveCoverage } from '@/lib/recurring/passive-coverage-server';
+import { createLogger } from '@/lib/logger';
+import {
+  accountService,
+  categoryService,
+  recurringForecastService,
+  workspaceMetaService,
+} from '@/services';
+import { TriangleAlert, Wallet } from '@lucide/astro';
+import { switchSmClass } from '@/lib/ui/switch';
+
+const log = createLogger('recurring-forecast-page');
+
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) {
+  return Astro.redirect('/login');
+}
+
+const { monthCount, ...filters } = buildForecastFilters(Astro.url.searchParams);
+const { month: carriedMonth } = parseRecurringOverviewParams(Astro.url.searchParams, '');
+const carried = new URLSearchParams(carriedMonth ? { month: carriedMonth } : {});
+const coverageView = parseCoverageView(Astro.url.searchParams.get('coverage'));
+
+const perf = Astro.locals.perf;
+
+const [forecast, accounts, categories, currencyConfig, passiveCoverage] = await Promise.all([
+  recurringForecastService.getForecast(user.workspaceId, filters, monthCount, perf),
+  accountService.findAll(user.workspaceId, undefined, perf),
+  categoryService.findAll(user.workspaceId, { is_active: true }, perf),
+  workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
+  // The template forecast below still renders when the comparison fails
+  loadPassiveCoverage(user.workspaceId, coverageView).catch((error: unknown) => {
+    log.error('Passive income coverage failed', error);
+    return null;
+  }),
+]);
+
+const activeCurrencyCookie = Astro.cookies.get('activeCurrency')?.value || '';
+const workspaceCurrencies = [
+  currencyConfig.primary,
+  ...(currencyConfig.secondary ? [currencyConfig.secondary] : []),
+];
+const activeCurrency: Currency =
+  activeCurrencyCookie &&
+  isValidCurrency(activeCurrencyCookie) &&
+  workspaceCurrencies.includes(activeCurrencyCookie)
+    ? activeCurrencyCookie
+    : currencyConfig.primary;
+
+const accountCurrencies = Array.from(new Set(accounts.map((account) => account.currency))).filter(
+  Boolean
+);
+
+const activeTotals = forecast.totals.find((total) => total.currency === activeCurrency);
+const chartData: ForecastChartDataPoint[] = activeTotals
+  ? forecast.monthKeys.map((key) => {
+      const month = activeTotals.months[key];
+
+      return {
+        name: formatMonthHeader(key),
+        income: Number.parseFloat(month.income),
+        expenses: Number.parseFloat(month.expense),
+        net: Number.parseFloat(month.net),
+      };
+    })
+  : [];
+
+const summaryIncome = activeTotals
+  ? forecast.monthKeys
+      .reduce((sum, key) => sum + Number.parseFloat(activeTotals.months[key]?.income ?? '0'), 0)
+      .toFixed(2)
+  : '0';
+
+const summaryExpense = activeTotals
+  ? forecast.monthKeys
+      .reduce((sum, key) => sum + Number.parseFloat(activeTotals.months[key]?.expense ?? '0'), 0)
+      .toFixed(2)
+  : '0';
+
+const summaryNet = activeTotals
+  ? forecast.monthKeys
+      .reduce((sum, key) => sum + Number.parseFloat(activeTotals.months[key]?.net ?? '0'), 0)
+      .toFixed(2)
+  : '0';
+
+const selectedAccounts = filters.accountIds ?? [];
+const liquidLabels = new Set(['Cash', 'Bank Account', 'E-Wallet', 'Credit Card']);
+const forecastAccounts = accounts
+  .map((account) => ({
+    id: account.id,
+    name: account.name,
+    group: getAccountTypeLabel(account.type),
+  }))
+  .sort((a, b) => {
+    const aIsLiquid = liquidLabels.has(a.group);
+    const bIsLiquid = liquidLabels.has(b.group);
+
+    if (aIsLiquid && !bIsLiquid) return -1;
+    if (!aIsLiquid && bIsLiquid) return 1;
+    return a.name.localeCompare(b.name);
+  });
+
+function buildFilterUrl(overrides: Record<string, string | undefined>): string {
+  const params = new URLSearchParams(carried);
+
+  if (filters.type) params.set('type', filters.type);
+  if (selectedAccounts.length > 0) params.set('accounts', selectedAccounts.join(','));
+  if (filters.status === 'all') params.set('status', 'all');
+  if (coverageView === 'bills') params.set('coverage', 'bills');
+
+  for (const [key, value] of Object.entries(overrides)) {
+    if (value === undefined || value === '') {
+      params.delete(key);
+      continue;
+    }
+
+    params.set(key, value);
+  }
+
+  const qs = params.toString();
+  return qs ? `${RECURRING_COVERAGE_PATH}?${qs}` : RECURRING_COVERAGE_PATH;
+}
+
+const keptMonthCount = monthCount === 12 ? undefined : String(monthCount);
+const coverageHrefs: Record<CoverageView, string> = {
+  all: buildFilterUrl({ coverage: undefined, monthCount: keptMonthCount }),
+  bills: buildFilterUrl({ coverage: 'bills', monthCount: keptMonthCount }),
+};
+
+const showPaused = filters.status === 'all';
+const typeFilter = filters.type ?? '';
+
+const rangeOptions = [
+  { value: 3, label: '3M' },
+  { value: 6, label: '6M' },
+  { value: 12, label: '12M' },
+  { value: 24, label: '24M' },
+];
+
+const typeOptions = [
+  { value: '', label: 'All' },
+  { value: 'income', label: 'Income' },
+  { value: 'expense', label: 'Expense' },
+];
+---
+
+<ProtectedLayout
+  title="Recurring"
+  documentTitle="Recurring Coverage"
+  currentPath={RECURRING_COVERAGE_PATH}
+>
+  <NewRecurringButton slot="header-actions" />
+
+  <div class="space-y-4 pb-10" data-recurring-coverage>
+    <RecurringViewNav active="coverage" carried={carried} />
+
+    {passiveCoverage ? (
+      <RecurringPassiveCoverage data={passiveCoverage} viewHrefs={coverageHrefs} />
+    ) : (
+      <div class="alert alert-warning" role="status" data-testid="passive-coverage-error">
+        <TriangleAlert size={20} class="shrink-0" aria-hidden="true" />
+        <span>
+          The passive income comparison could not load. The projected cashflow below is unaffected.
+        </span>
+      </div>
+    )}
+
+    <section class="rounded-card border border-edge bg-surface p-2 sm:px-3">
+      <form
+        id="forecast-filters"
+        method="get"
+        action={RECURRING_COVERAGE_PATH}
+        class="flex flex-col gap-3 sm:gap-4"
+        role="search"
+        aria-label="Filter projected cashflow"
+      >
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          {/* Type filter pills */}
+          <div
+            class="flex max-w-full flex-wrap rounded-xl bg-surface-raised p-1"
+            role="group"
+            aria-label="Filter by type"
+          >
+            {typeOptions.map((opt) => (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={[
+                  'min-h-11 min-w-11 rounded-lg border-0 px-3 py-2 text-xs font-bold transition-all sm:rounded-xl sm:px-5 sm:py-2.5',
+                  typeFilter === opt.value
+                    ? 'bg-surface text-primary shadow'
+                    : 'text-ink/50 hover:text-ink/70',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                data-filter-type-btn={opt.value}
+                aria-pressed={typeFilter === opt.value}
+              >
+                {opt.label}
+              </Button>
+            ))}
+          </div>
+
+          {/* Account dropdown */}
+          <MultiSelectDropdown
+            id="forecast-account"
+            label="All Accounts"
+            inputName="accounts"
+            selectedIds={selectedAccounts}
+            items={forecastAccounts}
+            searchable={true}
+            searchPlaceholder="Search accounts..."
+            filterEventType="accounts"
+          >
+            <Wallet size={16} class="stroke-current text-ink/40" aria-hidden="true" slot="icon" />
+          </MultiSelectDropdown>
+
+          {/* Range pills */}
+          <div
+            class="flex max-w-full flex-wrap gap-0.5 rounded-xl bg-surface-raised p-1"
+            role="group"
+            aria-label="Projection range"
+          >
+            {rangeOptions.map((opt) => (
+              <a
+                href={buildFilterUrl({
+                  monthCount: opt.value === 12 ? undefined : String(opt.value),
+                })}
+                class:list={[
+                  'flex min-h-11 items-center rounded-lg px-3 py-1.5 text-xs font-bold transition-all',
+                  monthCount === opt.value
+                    ? 'bg-surface text-primary shadow'
+                    : 'text-ink/50 hover:text-ink/70',
+                ]}
+                aria-current={monthCount === opt.value ? 'page' : undefined}
+              >
+                {opt.label}
+              </a>
+            ))}
+          </div>
+
+          {/* Include Paused toggle */}
+          <label class="flex min-h-11 cursor-pointer items-center gap-2" for="show-paused-toggle">
+            <span class="text-xs font-semibold text-ink-muted">Include Paused</span>
+            <input
+              type="checkbox"
+              id="show-paused-toggle"
+              class={switchSmClass}
+              role="switch"
+              checked={showPaused}
+              data-show-paused
+            />
+          </label>
+
+          {/* Hidden inputs for form state */}
+          <input type="hidden" name="type" value={typeFilter} id="forecast-type-hidden" />
+          {carriedMonth && <input type="hidden" name="month" value={carriedMonth} />}
+          {monthCount !== 12 && <input type="hidden" name="monthCount" value={monthCount} />}
+          {coverageView === 'bills' && <input type="hidden" name="coverage" value="bills" />}
+          {showPaused && (
+            <input type="hidden" name="status" value="all" id="forecast-status-hidden" />
+          )}
+        </div>
+      </form>
+    </section>
+
+    {activeTotals && (
+      <ForecastSummary
+        income={summaryIncome}
+        expense={summaryExpense}
+        net={summaryNet}
+        currency={activeCurrency}
+        monthCount={monthCount}
+      />
+    )}
+
+    {forecast.rows.length > 0 && (
+      <ForecastCashflowChart
+        data={chartData}
+        currency={activeCurrency}
+        typeFilter={typeFilter}
+        showPaused={showPaused}
+      />
+    )}
+
+    <ForecastTable rows={forecast.rows} totals={forecast.totals} monthKeys={forecast.monthKeys} />
+  </div>
+
+  <RecurringTemplateForm
+    categories={categories}
+    accounts={accounts}
+    currencies={accountCurrencies}
+  />
+</ProtectedLayout>
+
+<script>
+  import '@/components/organisms/RecurringCoveragePage.client';
+
+  const CONTROLLER_KEY = '__forecastFiltersController';
+  const LIFECYCLE_KEY = '__forecastFiltersLifecycleBound';
+
+  type ForecastFilterChangeDetail = {
+    type?: string;
+    value?: string[];
+  };
+
+  type ForecastFiltersWindow = Window & {
+    [CONTROLLER_KEY]?: AbortController;
+    [LIFECYCLE_KEY]?: boolean;
+  };
+
+  function isForecastFilterChangeDetail(value: unknown): value is ForecastFilterChangeDetail {
+    if (!value || typeof value !== 'object') return false;
+
+    const detail = value as { type?: unknown; value?: unknown };
+    const validType = detail.type === undefined || typeof detail.type === 'string';
+    const validValue =
+      detail.value === undefined ||
+      (Array.isArray(detail.value) && detail.value.every((item) => typeof item === 'string'));
+
+    return validType && validValue;
+  }
+
+  function initForecastFilters(): void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    const forecastWindow = window as ForecastFiltersWindow;
+    forecastWindow[CONTROLLER_KEY]?.abort();
+
+    const controller = new AbortController();
+    forecastWindow[CONTROLLER_KEY] = controller;
+    const { signal } = controller;
+
+    const form = document.getElementById('forecast-filters');
+    if (!(form instanceof HTMLFormElement)) return;
+
+    const typeHidden = document.getElementById('forecast-type-hidden') as HTMLInputElement | null;
+
+    document.querySelectorAll<HTMLButtonElement>('[data-filter-type-btn]').forEach((btn) => {
+      btn.addEventListener(
+        'click',
+        () => {
+          const newType = btn.dataset.filterTypeBtn ?? '';
+          if (typeHidden) typeHidden.value = newType;
+
+          document.querySelectorAll<HTMLButtonElement>('[data-filter-type-btn]').forEach((b) => {
+            const isActive = b.dataset.filterTypeBtn === newType;
+            b.setAttribute('aria-pressed', String(isActive));
+            b.classList.toggle('bg-surface', isActive);
+            b.classList.toggle('shadow', isActive);
+            b.classList.toggle('text-primary', isActive);
+            b.classList.toggle('text-ink/50', !isActive);
+            b.classList.toggle('hover:text-ink/70', !isActive);
+          });
+
+          form.requestSubmit();
+        },
+        { signal }
+      );
+    });
+
+    const showPausedToggle = document.querySelector<HTMLInputElement>('[data-show-paused]');
+    if (showPausedToggle) {
+      showPausedToggle.addEventListener(
+        'change',
+        () => {
+          if (showPausedToggle.checked) {
+            if (!document.getElementById('forecast-status-hidden')) {
+              const input = document.createElement('input');
+              input.type = 'hidden';
+              input.name = 'status';
+              input.value = 'all';
+              input.id = 'forecast-status-hidden';
+              form.appendChild(input);
+            }
+          } else {
+            document.getElementById('forecast-status-hidden')?.remove();
+          }
+          form.requestSubmit();
+        },
+        { signal }
+      );
+    }
+
+    const handleFilterChange = (event: Event) => {
+      if (!(event instanceof CustomEvent) || !isForecastFilterChangeDetail(event.detail)) return;
+      if (event.detail.type === 'accounts') {
+        form.requestSubmit();
+      }
+    };
+
+    window.addEventListener('filterChange', handleFilterChange, { signal });
+  }
+
+  function setupForecastFiltersLifecycle(): void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
+    const forecastWindow = window as ForecastFiltersWindow;
+
+    if (!forecastWindow[LIFECYCLE_KEY]) {
+      forecastWindow[LIFECYCLE_KEY] = true;
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initForecastFilters, { once: true });
+      }
+
+      document.addEventListener('astro:page-load', initForecastFilters);
+    }
+
+    if (document.readyState !== 'loading') {
+      initForecastFilters();
+    }
+  }
+
+  setupForecastFiltersLifecycle();
+</script>

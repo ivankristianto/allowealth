@@ -1,0 +1,118 @@
+---
+title: On your phone
+description: Put Allowealth on your home screen, lock it, and read your numbers without internet.
+sidebar:
+  label: On your phone
+audience:
+  - user
+---
+
+import Screen from '../../../components/Screen.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+For anyone who uses Allowealth on a phone. There is nothing to download from an app store. You add the website to your home screen, and it opens like an app.
+
+## Add it to your home screen
+
+### iPhone or iPad
+
+<Steps>
+
+1. Open your Allowealth address in Safari.
+2. Tap **Share**. If you do not see it, open the page menu first.
+3. Choose **Add to Home Screen**. If it is missing, tap **Edit Actions** to add it.
+4. Turn on **Open as Web App** if it is offered, then tap **Add**.
+
+</Steps>
+
+### Android
+
+Open your Allowealth address in Chrome. Open the browser menu and choose **Add to Home screen** or **Install app**.
+
+The same steps are in the app, at the bottom of **Settings**. Where the browser allows it, there is an **Install Allowealth** button too.
+
+Open Allowealth from the new icon from now on. You may have to sign in again. You need internet for everything except an offline copy.
+
+## Lock it with App Lock
+
+<Screen
+  name="app-lock"
+  alt="The App Lock screen on a phone. It says Allowealth is locked, with an Unlock button and links for Can't unlock and Sign out."
+  caption="Nothing about your money shows until you unlock."
+/>
+
+App Lock asks for your face, fingerprint or device PIN before it shows your numbers. You turn it on in the app on your home screen. It is not offered in a normal browser tab.
+
+<Steps>
+
+1. Go to **Settings → Sign-in & security**.
+2. If **Passkeys** has none for this phone, press **Add** and follow the phone. App Lock uses a passkey.
+3. Next to **App lock**, press **Turn on** and confirm.
+
+</Steps>
+
+It locks after 10 minutes without use, and when you close and reopen the app. To lock it yourself, tap the padlock at the top. Your numbers are also hidden while you are in another app. Unlocking needs internet.
+
+App Lock belongs to one browser on one phone. Turn it on again on your other devices.
+
+**Can't unlock?** Tap that on the lock screen and sign in again. You can then add a new passkey or turn App Lock off.
+
+## Save an offline copy
+
+<Screen
+  name="offline-copy"
+  alt="An offline copy open on a phone. A bar at the top says Offline copy, 2 Jan, 12:52. Below it is Home with what is left to spend."
+  caption="The bar at the top shows when the copy was saved."
+/>
+
+An offline copy lets you read Allowealth without internet, for example on a plane. You can look, but not add or change anything. It holds, in both of your currencies:
+
+- **Home**, as it was when you saved the copy
+- **Activity**, **Accounts** and **Budget**, for this month and the two before it
+
+<Steps>
+
+1. Open Allowealth the way you will open it on your trip. On an iPhone, a copy saved in Safari does not open in the app on your home screen.
+2. Go to **Settings → Offline copy**.
+3. Choose a password of at least 12 characters. Make it different from your account password. Nobody can recover it.
+4. Tap **Save a copy to this phone** and wait for "Saved".
+5. Turn on airplane mode and open Allowealth once, to check that it works.
+
+</Steps>
+
+We have not tested this on a real iPhone yet, so do step 5 before you rely on it.
+
+## Read the copy
+
+Open Allowealth without internet and enter the password for the copy. If App Lock is on, you still use the copy's own password.
+
+You can change the month and the currency, and tap a transaction or an account to see its details. Search, filters, edit history and all other pages need internet. What you cannot use is grey, and nothing you tap is kept to send later.
+
+The copy locks when you leave the app, and after 10 minutes without a tap.
+
+## Save it again
+
+The copy does not follow later changes. Go back to **Settings → Offline copy**, enter a password and tap **Update the copy**:
+
+- **before each trip.** A copy is deleted after 7 days.
+- **after you add or correct something** you want to see offline.
+- **when you forgot its password.**
+- **when the page says "You need a new copy".** That can happen after an update of Allowealth.
+
+If saving fails, the previous copy stays.
+
+## Delete the copy
+
+Tap **Delete the copy** in **Settings → Offline copy**, or on the page that asks for its password.
+
+Allowealth also deletes it when you sign out, when someone else signs in on the phone, and after 7 days. It can do that only the next time it is opened on that phone.
+
+## If you lose the phone
+
+<Steps>
+
+1. On another device, go to **Settings → Sign-in & security**. Under **Your devices**, sign the phone out.
+2. The offline copy is deleted the next time Allowealth opens on that phone with internet.
+3. Until then the copy is still there, protected by its password. Someone who takes the file off the phone can keep guessing, even after 7 days. That is why a long password matters.
+
+</Steps>

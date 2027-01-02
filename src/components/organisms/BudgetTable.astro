@@ -1,0 +1,268 @@
+---
+import { Pencil } from '@lucide/astro';
+import OpenRowHint from '@/components/atoms/OpenRowHint.astro';
+import RecurringOverBudget from '@/components/atoms/RecurringOverBudget.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { BudgetOverview } from '@/services/budget.service';
+import {
+  formatBudgetMoney,
+  formatBudgetPercent,
+  getBudgetBalance,
+  needsBudgetReview,
+} from '@/lib/budget/ledger';
+
+interface Props {
+  budgets: BudgetOverview[];
+  currency: Currency;
+  month: number;
+  year: number;
+}
+
+const { budgets, currency, month, year } = Astro.props;
+const period = `${year}-${String(month).padStart(2, '0')}`;
+const usage = (budget: BudgetOverview) =>
+  Number(budget.budget_amount) === 0 && Number(budget.spent_amount) > 0
+    ? Number.MAX_VALUE
+    : budget.percentage_used;
+const sorted = [...budgets].sort(
+  (a, b) => usage(b) - usage(a) || a.category_name.localeCompare(b.category_name)
+);
+const hasAllocation = budgets.some((category) => Number(category.budget_amount) > 0);
+---
+
+<section
+  class="budget-ledger min-w-0 rounded-xl border border-edge bg-surface"
+  aria-labelledby="budget-categories-heading"
+>
+  <h2 id="budget-categories-heading" class="sr-only" tabindex="-1">
+    Budget categories
+  </h2>
+  {sorted.length ? (
+    <div
+      class="overflow-x-auto rounded-xl focus-visible:outline-offset-[-2px]"
+      role="region"
+      aria-label="Budget category table"
+      tabindex="0"
+      data-budget-scroll
+    >
+      <table class="w-full border-collapse text-sm" data-budget-table>
+        <caption class="sr-only">
+          Monthly category budgets. Share compares category allocation with the total allocated this
+          month. Used compares spending with that category’s allocation.
+        </caption>
+        <thead class="bg-surface-raised text-xs text-ink-muted">
+          <tr>
+            <th scope="col" class="px-2 py-1.5 text-left sm:px-3.5">
+              Category
+            </th>
+            <th scope="col" class="budget-wide-column px-3.5 py-1.5 text-right">
+              Allocated
+            </th>
+            <th scope="col" class="budget-wide-column px-3.5 py-1.5 text-right">
+              Spent
+            </th>
+            <th scope="col" class="budget-wide-column px-3.5 py-1.5 text-right">
+              Used
+            </th>
+            <th scope="col" class="px-2 py-1.5 text-right sm:px-3.5">
+              Balance
+            </th>
+            <th scope="col" class="w-px px-1 py-1.5 text-right sm:px-3.5 lg:pr-10">
+              Edit
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((budget) => {
+            const allocated = formatBudgetMoney(budget.budget_amount, currency);
+            const balance = getBudgetBalance(budget.budget_amount, budget.spent_amount);
+            const balanceAmount = formatBudgetMoney(balance.amount, currency);
+            const balanceParts =
+              balanceAmount.length > 21 && currency === 'IDR'
+                ? balanceAmount.split('.')
+                : [balanceAmount];
+            const usageText =
+              Number(budget.budget_amount) > 0 ? formatBudgetPercent(budget.percentage_used) : '—';
+            const share = hasAllocation
+              ? `${formatBudgetPercent(Number(budget.percentage))} share`
+              : 'No allocation share';
+            return (
+              <tr
+                class="group/row relative border-t border-edge hover:bg-surface-raised has-aria-expanded:bg-surface-raised"
+                data-budget-table-row
+                data-testid="budget-table-row"
+                data-category-id={budget.category_id}
+                data-category-name={budget.category_name}
+                data-budget-status={budget.status}
+                data-budget-review={needsBudgetReview(budget)}
+                data-sort-title={budget.category_name}
+                data-sort-budget={budget.budget_amount}
+                data-sort-spent={budget.spent_amount}
+                data-sort-usage={usage(budget)}
+              >
+                <th scope="row" class="px-2 py-1 text-left align-middle sm:px-3.5">
+                  <button
+                    type="button"
+                    class="budget-category flex min-h-11 w-full flex-wrap content-center items-baseline gap-x-2 rounded-md py-1 text-left leading-tight after:absolute after:inset-0 after:cursor-pointer"
+                    aria-haspopup="dialog"
+                    data-view-details
+                    data-category-id={budget.category_id}
+                    data-category-name={budget.category_name}
+                    data-category-icon={budget.category_icon}
+                    data-category-color={budget.category_color}
+                    data-spent={budget.spent_amount}
+                    data-budget-limit={budget.budget_amount}
+                    data-recurring-total={budget.recurringTotal}
+                    data-period={period}
+                  >
+                    <span class="font-bold [overflow-wrap:anywhere]">{budget.category_name}</span>
+                    <span
+                      class="text-xs font-medium text-ink-muted font-mono tabular-nums"
+                      data-budget-share
+                    >
+                      {share}
+                    </span>
+                    <span class="sr-only">details</span>
+                    {budget.isRecurringOverBudget && (
+                      <span class="basis-full text-xs font-medium text-balance text-warning">
+                        <RecurringOverBudget
+                          recurringTotal={budget.recurringTotal}
+                          allocated={budget.budget_amount}
+                          currency={currency}
+                        />
+                      </span>
+                    )}
+                  </button>
+                </th>
+                <td
+                  class="budget-wide-column px-3.5 py-1 text-right font-mono tabular-nums"
+                  data-testid="budget-amount"
+                >
+                  {allocated}
+                </td>
+                <td
+                  class="budget-wide-column px-3.5 py-1 text-right font-mono tabular-nums"
+                  data-testid="budget-spent"
+                >
+                  {formatBudgetMoney(budget.spent_amount, currency)}
+                </td>
+                <td
+                  class:list={[
+                    'budget-wide-column px-3.5 py-1 text-right font-mono tabular-nums',
+                    { 'text-danger': balance.overspent },
+                  ]}
+                  data-testid="budget-percentage"
+                >
+                  {usageText}
+                </td>
+                <td
+                  class:list={[
+                    'budget-row-balance px-2 py-1 text-right whitespace-nowrap font-mono tabular-nums sm:px-3.5',
+                    balance.overspent ? 'text-danger' : 'text-success',
+                  ]}
+                >
+                  <strong
+                    data-budget-balance
+                    class:list={{ 'budget-long-value': balanceParts.length > 1 }}
+                  >
+                    {balanceParts.map((part, index) => (
+                      <>
+                        {part}
+                        {index < balanceParts.length - 1 && (
+                          <>
+                            .<wbr />
+                          </>
+                        )}
+                      </>
+                    ))}
+                  </strong>
+                  <span class="budget-row-status text-xs font-medium">{balance.label}</span>
+                </td>
+                <td class="px-1 py-1 text-right whitespace-nowrap sm:px-3.5 lg:pr-10">
+                  <button
+                    type="button"
+                    class="button button-ghost relative z-10 rounded-lg min-h-11 min-w-11 gap-1.5 px-1.5 text-sm font-semibold"
+                    data-budget-editable={budget.category_id}
+                    data-budget-raw={budget.budget_amount}
+                    data-testid="budget-table-edit-btn"
+                    aria-label={`Edit ${budget.category_name}`}
+                  >
+                    <Pencil size={14} class="budget-wide-column" aria-hidden="true" />
+                    Edit
+                  </button>
+                  <OpenRowHint class="absolute top-1/2 right-3.5 -translate-y-1/2" />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  ) : (
+    <div class="px-4 py-6" data-budget-no-allocations>
+      <h3 class="text-sm font-bold">No budgets set</h3>
+      <p class="mt-0.5 text-sm text-ink-muted">Set an allocation or choose another month.</p>
+    </div>
+  )}
+  <div data-table-filter-no-results class="px-4 py-6" hidden>
+    <h3 class="text-sm font-bold">No matching categories</h3>
+    <p class="mt-0.5 text-sm text-ink-muted">Try a different name or clear the filters.</p>
+    <button
+      type="button"
+      class="button button-ghost mt-2 min-h-11 rounded-lg px-2 text-sm font-semibold"
+      data-budget-clear-all
+    >
+      Clear filters
+    </button>
+  </div>
+</section>
+
+<style>
+  .budget-ledger {
+    container: ledger / inline-size;
+  }
+  :is([data-view-details], [data-budget-editable]) {
+    scroll-margin-block-start: 7rem;
+  }
+  .budget-row-status {
+    margin-inline-start: 0.35rem;
+  }
+
+  @container ledger (width < 46rem) {
+    .budget-wide-column {
+      display: none;
+    }
+  }
+
+  @container ledger (width < 34rem) {
+    :is(th, td):where(:not(:last-child)) {
+      padding-inline: 0.5rem;
+    }
+    .budget-category {
+      min-block-size: 2.95rem;
+      flex-direction: column;
+      flex-wrap: nowrap;
+      gap: 0.1rem;
+    }
+    .budget-row-status {
+      display: block;
+      margin-inline-start: 0;
+      line-height: 1.15;
+    }
+    .budget-row-balance {
+      font-size: var(--text-xs);
+    }
+  }
+
+  @container ledger (width < 22rem) {
+    :is(th, td) {
+      padding-inline: 0.3rem;
+    }
+    .budget-row-balance {
+      letter-spacing: -0.014em;
+    }
+    .budget-long-value {
+      white-space: normal;
+    }
+  }
+</style>

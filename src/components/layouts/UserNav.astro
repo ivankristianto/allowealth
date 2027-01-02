@@ -1,0 +1,120 @@
+---
+import {
+  LayoutGrid,
+  DollarSign,
+  Repeat,
+  Landmark,
+  CircleGauge,
+  ChartColumn,
+  TrendingUp,
+  CalendarRange,
+  Calculator,
+  Settings2,
+  FileText,
+  ExternalLink,
+} from '@lucide/astro';
+import { SETTINGS_INDEX_PATH } from '@/lib/settings/sections';
+import { USER_MENU, type UserMenuHref } from './nav-menu';
+import { navCurrentValue } from './nav-path';
+
+interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = '/' } = Astro.props;
+
+const MENU_ICONS: Record<UserMenuHref, typeof LayoutGrid> = {
+  '/dashboard': LayoutGrid,
+  [SETTINGS_INDEX_PATH]: Settings2,
+  '/transactions': DollarSign,
+  '/recurring': Repeat,
+  '/accounts': Landmark,
+  '/budget': CircleGauge,
+  '/forecast': TrendingUp,
+  '/schedule': CalendarRange,
+  '/reports': ChartColumn,
+  '/calculators': Calculator,
+};
+const navLinkClass =
+  'relative flex items-center gap-4 rounded-xl border px-5 py-4 text-base transition-all duration-200 group group-data-[sidebar-collapsed=true]:justify-center group-data-[sidebar-collapsed=true]:gap-0 group-data-[sidebar-collapsed=true]:px-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2';
+const inactiveLinkClass =
+  'border-transparent font-medium text-ink/60 hover:bg-ink/10 hover:text-ink active:bg-ink-muted active:text-on-ink-muted';
+---
+
+{USER_MENU.map((group, groupIndex) => (
+  <>
+    {groupIndex > 0 && (
+      <li class="relative flex shrink-0 flex-col" role="presentation" aria-hidden="true">
+        <hr class="my-1 py-1.5 border-ink/10 mx-2 group-data-[sidebar-collapsed=true]:mx-1" />
+      </li>
+    )}
+    {group.label && (
+      <li class="relative flex shrink-0 flex-col" role="presentation" aria-hidden="true">
+        <span class="pointer-events-none block select-none px-5 pt-3 pb-1 text-xs font-semibold uppercase tracking-widest text-ink/60 group-data-[sidebar-collapsed=true]:hidden">
+          {group.label}
+        </span>
+      </li>
+    )}
+    {group.items.map((item) => {
+      const current = navCurrentValue(item.href, currentPath);
+      const active = current !== undefined;
+      const Icon = MENU_ICONS[item.href];
+      return (
+        <li class="relative flex shrink-0 flex-col">
+          <a
+            href={item.href}
+            data-nav-href={item.href}
+            data-testid={`nav-${item.href.slice(1)}`}
+            title={item.label}
+            aria-label={item.label}
+            class:list={[
+              navLinkClass,
+              active
+                ? 'bg-accent/5 text-accent font-bold border-accent/20 shadow-[0_2px_3px_-2px_var(--color-ink-muted)]'
+                : inactiveLinkClass,
+            ]}
+            aria-current={current}
+          >
+            <Icon
+              size={22}
+              class={`shrink-0 transition-transform duration-200 group-hover:scale-110 ${active ? 'text-accent' : ''}`}
+              aria-hidden="true"
+            />
+            <span class="group-data-[sidebar-collapsed=true]:hidden">{item.label}</span>
+            <span
+              class={`ml-auto w-2 h-2 bg-accent rounded-full animate-pulse group-data-[sidebar-collapsed=true]:hidden ${active ? '' : 'hidden'}`}
+              data-nav-dot
+              aria-hidden="true"
+            />
+          </a>
+        </li>
+      );
+    })}
+  </>
+))}
+
+<li class="relative flex shrink-0 flex-col" role="presentation" aria-hidden="true">
+  <hr class="my-1 py-1.5 border-ink/10 mx-2 group-data-[sidebar-collapsed=true]:mx-1" />
+</li>
+<li class="relative flex shrink-0 flex-col">
+  <a
+    href="https://docs.allowealth.io"
+    rel="noopener noreferrer"
+    target="_blank"
+    title="Docs"
+    aria-label="Docs (opens in new tab)"
+    class:list={[navLinkClass, inactiveLinkClass]}
+  >
+    <FileText
+      size={22}
+      class="shrink-0 transition-transform duration-200 group-hover:scale-110"
+      aria-hidden="true"
+    />
+    <span class="group-data-[sidebar-collapsed=true]:hidden">Docs</span>
+    <ExternalLink
+      size={12}
+      class="ml-auto shrink-0 group-data-[sidebar-collapsed=true]:hidden"
+      aria-hidden="true"
+    />
+  </a>
+</li>

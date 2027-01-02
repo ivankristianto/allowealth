@@ -1,0 +1,246 @@
+---
+import EmptyState from '@/components/atoms/EmptyState.astro';
+import Button from '@/components/atoms/Button.astro';
+import RecurringPendingCard from '@/components/molecules/RecurringPendingCard.astro';
+import RecurringScheduledPaymentRow from '@/components/molecules/RecurringScheduledPaymentRow.astro';
+import RecurringCardBillRow from '@/components/molecules/RecurringCardBillRow.astro';
+import type { UpcomingCardBill } from '@/lib/recurring/card-bills';
+import type { OpenPaymentsResponse } from '@/lib/contracts/schedule';
+import { formatCurrency } from '@/lib/formatting';
+import { buildQueueRows, countQueueTimings } from '@/lib/recurring/queue-rows';
+import { formatRecurringRhythm } from '@/lib/utils/recurring-frequency';
+import type { RecurringOccurrenceOutput } from '@/lib/types/recurring';
+
+export interface Props {
+  occurrences: RecurringOccurrenceOutput[];
+  /** Payments holdings' schedules expect in the month, plus last month's unpaid ones. */
+  scheduled: OpenPaymentsResponse;
+  cardBills?: UpcomingCardBill[];
+  hasTemplates?: boolean;
+  monthLabel: string;
+  todayIso: string;
+  typeFilter?: 'all' | 'income' | 'expense';
+}
+
+const {
+  occurrences = [],
+  scheduled,
+  cardBills = [],
+  hasTemplates = false,
+  monthLabel,
+  todayIso,
+  typeFilter = 'all',
+} = Astro.props;
+
+const rows = buildQueueRows(occurrences, scheduled.payments, todayIso, cardBills);
+const timingCounts = countQueueTimings(rows);
+const queueRows = rows.map((row) => {
+  const type =
+    row.kind === 'scheduled'
+      ? 'income'
+      : row.kind === 'cardBill'
+        ? 'expense'
+        : row.occurrence.templateType;
+  const hidden = typeFilter !== 'all' && type !== typeFilter;
+  if (row.kind !== 'occurrence') return { ...row, hidden };
+
+  const { occurrence } = row;
+  const isExpense = occurrence.templateType === 'expense';
+  const dueLabel = new Date(`${occurrence.due_date}T00:00:00`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+  const schedule =
+    occurrence.isInstallment && occurrence.totalOccurrences
+      ? `Installment ${occurrence.occurrence_number}/${occurrence.totalOccurrences}`
+      : `${formatRecurringRhythm({
+          frequency: occurrence.templateFrequency || 'monthly',
+          intervalCount: occurrence.templateIntervalCount || 1,
+          dayOfMonth: occurrence.templateDayOfMonth ?? Number(occurrence.due_date.slice(8)),
+          paymentDate: occurrence.due_date,
+        })} · #${occurrence.occurrence_number}`;
+
+  return {
+    ...row,
+    hidden,
+    card: {
+      occurrence,
+      typeLabel: isExpense ? 'Expense' : 'Income',
+      amountLabel: formatCurrency(occurrence.templateAmount, occurrence.currency, {
+        trimZeroFraction: true,
+      }),
+      amountClass: isExpense ? 'text-danger' : 'text-success',
+      timing: row.timing,
+      timingClass: row.timingClass,
+      canAct: row.canAct,
+      dueLabel,
+      schedule,
+      hidden,
+    },
+  };
+});
+
+const hasMatches = queueRows.some((row) => !row.hidden);
+const typeOptions = { all: 'All', income: 'Income', expense: 'Expenses' } as const;
+const shortTypeLabels: Record<string, string> = { income: 'Inc', expense: 'Exp' };
+---
+
+<section
+  class="space-y-2"
+  aria-label={`Pending items in ${monthLabel}`}
+  data-testid="recurring-pending-section"
+>
+  {queueRows.length > 0 ? (
+    <>
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <ul
+          class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium tabular-nums"
+          aria-label="Pending items by due date"
+        >
+          {Object.entries(timingCounts)
+            .filter(([, count]) => count > 0)
+            .map(([label, count]) => (
+              <li
+                class:list={[
+                  'whitespace-nowrap',
+                  label === 'Overdue'
+                    ? 'font-semibold text-danger'
+                    : label === 'Due today'
+                      ? 'font-semibold text-warning'
+                      : 'text-ink-muted',
+                ]}
+              >
+                {count} {label.toLowerCase()}
+              </li>
+            ))}
+        </ul>
+        <div
+          class="inline-flex items-center rounded-xl border border-edge bg-surface"
+          role="group"
+          aria-label="Filter queue by type"
+        >
+          {Object.entries(typeOptions).map(([type, label]) => (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className={`min-h-11 min-w-11 rounded-xl border-0 px-2 sm:px-3 ${typeFilter === type ? 'button-active' : ''}`}
+              data-pending-filter={type}
+              aria-pressed={typeFilter === type}
+            >
+              {shortTypeLabels[type] ? (
+                <>
+                  <span class="sm:hidden" aria-hidden="true">
+                    {shortTypeLabels[type]}
+                  </span>
+                  <span class="max-sm:sr-only">{label}</span>
+                </>
+              ) : (
+                label
+              )}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      <p
+        class="py-4 text-center text-sm text-ink-muted"
+        data-pending-filter-empty
+        hidden={hasMatches}
+      >
+        No pending items for this filter.
+      </p>
+
+      <div
+        class="divide-y divide-edge overflow-hidden rounded-xl border border-edge bg-surface md:hidden"
+        data-pending-rows
+        hidden={!hasMatches}
+      >
+        {queueRows.map((row) =>
+          row.kind === 'scheduled' ? (
+            <RecurringScheduledPaymentRow
+              payment={row.payment}
+              primaryCurrency={scheduled.currency}
+              timingLabel={row.timingLabel}
+              timingClass={row.timingClass}
+              hidden={row.hidden}
+            />
+          ) : row.kind === 'cardBill' ? (
+            <RecurringCardBillRow
+              bill={row.bill}
+              timingLabel={row.timingLabel}
+              timingClass={row.timingClass}
+              hidden={row.hidden}
+            />
+          ) : (
+            <RecurringPendingCard {...row.card} />
+          )
+        )}
+      </div>
+
+      <div
+        class="hidden rounded-xl border border-edge bg-surface md:block"
+        id="recurring-pending-queue"
+        data-pending-rows
+        hidden={!hasMatches}
+      >
+        <table class="table table-striped table-sm">
+          <caption class="sr-only">
+            Pending recurring items with dates, amounts and available actions
+          </caption>
+          <thead>
+            <tr class="text-xs text-ink-muted">
+              <th scope="col">Transaction</th>
+              <th scope="col">Date</th>
+              <th scope="col" class="text-right">
+                Amount
+              </th>
+              <th scope="col" class="w-1">
+                Actions
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {queueRows.map((row) =>
+              row.kind === 'scheduled' ? (
+                <RecurringScheduledPaymentRow
+                  payment={row.payment}
+                  primaryCurrency={scheduled.currency}
+                  timingLabel={row.timingLabel}
+                  timingClass={row.timingClass}
+                  hidden={row.hidden}
+                  tableRow
+                />
+              ) : row.kind === 'cardBill' ? (
+                <RecurringCardBillRow
+                  bill={row.bill}
+                  timingLabel={row.timingLabel}
+                  timingClass={row.timingClass}
+                  hidden={row.hidden}
+                  tableRow
+                />
+              ) : (
+                <RecurringPendingCard {...row.card} tableRow />
+              )
+            )}
+          </tbody>
+        </table>
+      </div>
+    </>
+  ) : hasTemplates || scheduled.has_holdings ? (
+    <p class="py-4 text-center text-sm text-ink-muted">
+      {`No pending recurring items for ${monthLabel}.`}
+    </p>
+  ) : (
+    <div class="rounded-xl border border-edge bg-surface">
+      <EmptyState
+        title="No recurring transactions yet"
+        message="Create recurring income or expenses to start your action queue."
+        iconName="receipt"
+        variant="centered"
+        actionAttributes={{ 'data-open-recurring-template': 'true' }}
+        actionLabel="+ New Recurring"
+      />
+    </div>
+  )}
+</section>

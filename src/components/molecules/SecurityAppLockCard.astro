@@ -1,0 +1,39 @@
+---
+import { ROW_ACTION_CLASS } from '@/components/organisms/settings/row-action';
+import SettingsRow from '@/components/organisms/settings/SettingsRow.astro';
+import { Lock } from '@lucide/astro';
+
+const enabled = Boolean(Astro.locals.appLockGrant);
+---
+
+<SettingsRow
+  title="App lock"
+  data-app-lock-setting
+  data-enabled={String(enabled)}
+  hidden={!enabled}
+>
+  <Lock slot="icon" size={20} aria-hidden="true" />
+  <Fragment slot="description">
+    {enabled ? 'On' : 'Off'} · Asks for your face, fingerprint or device PIN after 10 minutes away
+    or a restart. Covers this whole browser.
+  </Fragment>
+  <button
+    slot="action"
+    type="button"
+    class={ROW_ACTION_CLASS}
+    aria-label={enabled ? 'Turn off app lock' : 'Turn on app lock'}
+    data-app-lock-toggle
+  >
+    {enabled ? 'Turn off' : 'Turn on'}
+  </button>
+  <div class="pl-12">
+    <p class="text-sm text-ink not-empty:py-2" data-app-lock-setting-status role="status"></p>
+    <button type="button" class={ROW_ACTION_CLASS} data-app-lock-setting-cancel hidden>
+      Cancel confirmation
+    </button>
+  </div>
+</SettingsRow>
+
+<script>
+  import '@/lib/app-lock/settings.client';
+</script>

@@ -1,0 +1,345 @@
+---
+/**
+ * StepFirstExpense — Onboarding Step 5
+ *
+ * Record your first expense to complete the loop.
+ * Shows how budgeting works in action.
+ */
+
+import { ArrowLeft, CircleCheckBig } from '@lucide/astro';
+import AmountInput from '@/components/atoms/AmountInput.astro';
+import type { Currency } from '@/lib/constants/currency';
+import { getCurrentDateISO } from '@/lib/utils/date';
+
+export interface CategoryOption {
+  id: string;
+  name: string;
+}
+
+export interface AccountOption {
+  id: string;
+  name: string;
+  currency: Currency;
+}
+
+export interface Props {
+  categories: CategoryOption[];
+  accounts: AccountOption[];
+  currencies: Currency[];
+  /** Workspace IANA zone that decides the default date */
+  timeZone: string;
+}
+
+const { categories, accounts, currencies, timeZone } = Astro.props;
+const primaryCurrency = currencies[0];
+const today = getCurrentDateISO(timeZone);
+
+// Default to first account's currency
+const defaultAccount = accounts[0];
+import Button from '@/components/atoms/Button.astro';
+---
+
+<div class="space-y-6">
+  <p class="max-w-2xl text-base leading-relaxed text-ink/70">
+    Record one real expense to close the loop. Any amount works, even a coffee, as long as it
+    reflects what you spent today.
+  </p>
+
+  <form method="post" id="onboarding-expense-form" class="space-y-4" novalidate>
+    <div class="rounded-xl border border-edge bg-surface-raised/50 p-4 sm:p-5">
+      <div class="gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="expense-amount"
+        >
+          <span class="font-semibold text-ink">Amount</span>
+        </label>
+        <AmountInput
+          id="expense-amount"
+          name="amount"
+          currency={defaultAccount?.currency || primaryCurrency}
+          required={true}
+          placeholder="0"
+          className="rounded-lg border border-edge "
+        />
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="expense-category"
+        >
+          <span class="font-medium text-ink">Category</span>
+        </label>
+        <select
+          id="expense-category"
+          name="categoryId"
+          class="select w-full rounded-lg border border-edge"
+          required
+        >
+          <option value="" disabled selected>
+            Pick a category
+          </option>
+          {categories.map((cat) => (
+            <option value={cat.id}>{cat.name}</option>
+          ))}
+        </select>
+      </div>
+
+      <div class="gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="expense-account"
+        >
+          <span class="font-medium text-ink">Account</span>
+        </label>
+        <select
+          id="expense-account"
+          name="accountId"
+          class="select w-full rounded-lg border border-edge"
+          required
+        >
+          {accounts.map((acc) => (
+            <option value={acc.id} data-currency={acc.currency}>
+              {acc.name} ({acc.currency})
+            </option>
+          ))}
+        </select>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+      <div class="gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="expense-description"
+        >
+          <span class="font-medium text-ink">Description</span>
+          <span class="text-ink/50">Optional</span>
+        </label>
+        <input
+          type="text"
+          id="expense-description"
+          name="description"
+          class="input w-full rounded-lg border border-edge"
+          placeholder="e.g., Morning coffee"
+        />
+      </div>
+
+      <div class="gap-1.5">
+        <label
+          class="inline-flex items-center gap-1.5 whitespace-nowrap text-current/60 px-0"
+          for="expense-date"
+        >
+          <span class="font-medium text-ink">Date</span>
+        </label>
+        <input
+          type="date"
+          id="expense-date"
+          name="transactionDate"
+          class="input w-full rounded-lg border border-edge"
+          value={today}
+          required
+        />
+      </div>
+    </div>
+
+    <div
+      id="expense-error"
+      class="alert alert-danger hidden rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger"
+      role="alert"
+    ></div>
+
+    <div class="flex flex-wrap justify-between gap-2 pt-2">
+      <a
+        href="/onboarding?reset=allocation"
+        class="button button-ghost min-h-11 gap-2 rounded-lg sm:rounded-xl"
+      >
+        <ArrowLeft size={16} class="stroke-current" aria-hidden="true" />
+        Back
+      </a>
+      <div class="flex gap-2">
+        <Button
+          type="button"
+          id="onboarding-skip-expense"
+          variant="outline"
+          className="min-h-11 rounded-lg border-edge px-4 text-ink hover:border-edge hover:bg-surface-raised hover:text-ink sm:rounded-xl"
+        >
+          Skip for now
+        </Button>
+        <Button
+          type="submit"
+          variant="primary"
+          className="min-h-11 gap-2 rounded-lg px-3 sm:px-6 sm:rounded-xl"
+        >
+          Complete setup
+          <CircleCheckBig size={16} class="stroke-current" aria-hidden="true" />
+        </Button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<script>
+  import { setButtonLoading } from '@/lib/client-utils';
+  import { csrfFetch } from '@/lib/csrf-client';
+  import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
+  import { isValidCurrency, type Currency } from '@/lib/constants/currency';
+
+  function initStepExpense() {
+    const form = document.getElementById('onboarding-expense-form') as HTMLFormElement | null;
+    const errorDiv = document.getElementById('expense-error');
+    const skipBtn = document.getElementById('onboarding-skip-expense') as HTMLButtonElement | null;
+    const amountInput = document.getElementById('expense-amount') as HTMLInputElement | null;
+    const accountSelect = document.getElementById('expense-account') as HTMLSelectElement | null;
+
+    if (!form) return;
+
+    function toCurrency(value: string | undefined): Currency {
+      return value && isValidCurrency(value) ? value : 'IDR';
+    }
+
+    if (amountInput) {
+      const selectedOption = accountSelect?.selectedOptions[0];
+      const initialCurrencyRaw =
+        selectedOption?.dataset.currency ?? amountInput.dataset.amountCurrency;
+      const initialCurrency = toCurrency(initialCurrencyRaw);
+      const formatter = attachAmountFormatter(amountInput, initialCurrency);
+
+      // Keep amount formatting in sync with selected account currency.
+      accountSelect?.addEventListener('change', () => {
+        const selectedCurrencyRaw = accountSelect.selectedOptions[0]?.dataset.currency;
+        const selectedCurrency = toCurrency(selectedCurrencyRaw);
+        formatter.updateCurrency(selectedCurrency);
+      });
+    }
+
+    function getErrorMessage(payload: unknown, fallback: string): string {
+      if (!payload || typeof payload !== 'object') return fallback;
+      const maybeError = (payload as { error?: unknown }).error;
+      if (typeof maybeError === 'string') return maybeError;
+      if (
+        maybeError &&
+        typeof maybeError === 'object' &&
+        typeof (maybeError as { message?: unknown }).message === 'string'
+      ) {
+        return (maybeError as { message: string }).message;
+      }
+      return fallback;
+    }
+
+    skipBtn?.addEventListener('click', async () => {
+      if (errorDiv) {
+        errorDiv.classList.add('hidden');
+        errorDiv.textContent = '';
+      }
+
+      const submitBtn = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
+      if (skipBtn) {
+        skipBtn.disabled = true;
+        setButtonLoading(skipBtn, true);
+      }
+      if (submitBtn) submitBtn.disabled = true;
+
+      try {
+        const res = await csrfFetch('/api/onboarding/skip-first-expense', {
+          method: 'POST',
+        });
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(getErrorMessage(data, 'Failed to skip first expense'));
+        }
+
+        window.location.href = '/dashboard';
+      } catch (err) {
+        if (errorDiv) {
+          errorDiv.textContent = err instanceof Error ? err.message : 'An error occurred';
+          errorDiv.classList.remove('hidden');
+        }
+      } finally {
+        if (skipBtn) {
+          skipBtn.disabled = false;
+          setButtonLoading(skipBtn, false);
+        }
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (errorDiv) {
+        errorDiv.classList.add('hidden');
+        errorDiv.textContent = '';
+      }
+
+      const formData = new FormData(form);
+      const rawAmount = formData.get('amount') as string;
+      const categoryId = formData.get('categoryId') as string;
+      const accountId = formData.get('accountId') as string;
+      const description = (formData.get('description') as string).trim();
+      const transactionDate = formData.get('transactionDate') as string;
+
+      const selectedOption = accountSelect?.selectedOptions[0];
+      const rawCurrency = selectedOption?.dataset.currency || '';
+      const currency: Currency = isValidCurrency(rawCurrency) ? rawCurrency : 'IDR';
+      const amount = stripAmountFormatting(rawAmount, currency);
+
+      if (!amount || parseFloat(amount) <= 0) {
+        if (errorDiv) {
+          errorDiv.textContent = 'Please enter an amount';
+          errorDiv.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (!categoryId) {
+        if (errorDiv) {
+          errorDiv.textContent = 'Please select a category';
+          errorDiv.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const btn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+      btn.disabled = true;
+      setButtonLoading(btn, true);
+
+      try {
+        const res = await csrfFetch('/api/transactions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            type: 'expense',
+            amount,
+            currency,
+            category_id: categoryId,
+            account_id: accountId,
+            description: description || undefined,
+            transaction_date: transactionDate,
+          }),
+        });
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(getErrorMessage(data, 'Failed to record expense'));
+        }
+
+        // Onboarding complete! Go to dashboard
+        window.location.href = '/dashboard';
+      } catch (err) {
+        if (errorDiv) {
+          errorDiv.textContent = err instanceof Error ? err.message : 'An error occurred';
+          errorDiv.classList.remove('hidden');
+        }
+      } finally {
+        btn.disabled = false;
+        setButtonLoading(btn, false);
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', initStepExpense);
+</script>

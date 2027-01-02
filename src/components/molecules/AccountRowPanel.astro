@@ -1,0 +1,19 @@
+---
+/**
+ * An account's details docked beside the accounts list from lg, so the list narrows, not covered.
+ * Place it in a `data-account-panel-host` grid next to the list card, outside the list's island.
+ */
+import AccountRowDetails from './AccountRowDetails.astro';
+import DockedPanel from './DockedPanel.astro';
+import { ACCOUNT_PANEL_ID } from './AccountRowPanel.client';
+---
+
+<DockedPanel
+  id={ACCOUNT_PANEL_ID}
+  class="gap-3 overflow-y-auto overscroll-contain p-4"
+  aria-labelledby={`${ACCOUNT_PANEL_ID}-title`}
+  data-account-panel
+  data-account-details
+>
+  <AccountRowDetails idPrefix={ACCOUNT_PANEL_ID} closeWith="panel" />
+</DockedPanel>

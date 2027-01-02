@@ -1,0 +1,37 @@
+---
+import RateInput from '@/components/atoms/RateInput.astro';
+
+interface Props {
+  calculator: string;
+  name: string;
+  label: string;
+}
+
+const { calculator, name, label } = Astro.props;
+const id = `${calculator}-${name}`;
+---
+
+<div data-calc-field={name}>
+  <label for={id} class="mb-1 block text-xs font-semibold">
+    {label} <span class="sr-only">in percent</span>
+  </label>
+  <div class="relative">
+    <RateInput id={id} name={name} className="min-h-11 pe-8" />
+    <span
+      class="pointer-events-none absolute end-3 top-0 flex h-11 items-center text-xs text-ink-muted"
+      aria-hidden="true"
+    >
+      %
+    </span>
+  </div>
+  <input
+    type="range"
+    min="0"
+    max="20"
+    step="0.0001"
+    value="0"
+    class="h-11 w-full cursor-pointer accent-accent lg:h-8 focus-visible:-outline-offset-4"
+    aria-label={`${label}, slider`}
+    data-calc-slider
+  />
+</div>

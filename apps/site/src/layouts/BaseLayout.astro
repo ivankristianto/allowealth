@@ -1,0 +1,58 @@
+---
+import { Font } from 'astro:assets';
+import '../styles/globals.css';
+
+const SHARE_IMAGE = {
+  url: 'https://allowealth.io/share.jpg',
+  alt: 'The Reports page in the Allowealth demo, with income, spending and rising categories.',
+};
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonical?: string;
+  ogType?: string;
+}
+
+const { title = 'allowealth', description, canonical, ogType = 'website' } = Astro.props;
+const browserTitle = title && title !== 'allowealth' ? `${title} | allowealth` : 'allowealth';
+const canonicalURL = canonical ?? Astro.url.origin + Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{browserTitle}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={canonicalURL} />
+
+    <!-- Open Graph -->
+    <meta property="og:title" content={browserTitle} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:image" content={SHARE_IMAGE.url} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={SHARE_IMAGE.alt} />
+    <meta property="og:site_name" content="allowealth" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={browserTitle} />
+    {description && <meta name="twitter:description" content={description} />}
+    <meta name="twitter:image" content={SHARE_IMAGE.url} />
+    <meta name="twitter:image:alt" content={SHARE_IMAGE.alt} />
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Parser-blocking on purpose: sets data-theme before first paint. External file keeps CSP free of inline scripts. -->
+    <script is:inline src="/scripts/theme-init.js"></script>
+    <Font cssVariable="--font-inter" preload={[{ style: 'normal' }]} />
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

@@ -1,0 +1,30 @@
+---
+import type { ImageMetadata } from 'astro';
+
+interface Props {
+  name: string;
+  alt: string;
+  caption: string;
+}
+
+const screenshots = import.meta.glob<ImageMetadata>('../assets/screenshots/*.webp', {
+  eager: true,
+  import: 'default',
+});
+
+const { name, alt, caption } = Astro.props;
+const image = screenshots[`../assets/screenshots/${name}.webp`];
+if (!image) throw new Error(`No screenshot named "${name}" in src/assets/screenshots`);
+---
+
+<figure class="aw-screen">
+  <img
+    src={image.src}
+    alt={alt}
+    width={image.width}
+    height={image.height}
+    loading="lazy"
+    decoding="async"
+  />
+  <figcaption>{caption}</figcaption>
+</figure>

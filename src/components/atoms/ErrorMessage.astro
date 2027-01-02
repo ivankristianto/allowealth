@@ -1,0 +1,67 @@
+---
+/**
+ * Error Message Component
+ *
+ * Display error messages with optional title and actions.
+ *
+ * @param {string} title - Error title
+ * @param {string} message - Error message
+ * @param {string} variant - Style variant: alert, banner, inline
+ * @param {boolean} dismissible - Show dismiss button
+ * @param {string} className - Additional CSS classes
+ * @param {string} id - Optional element ID
+ */
+
+import { CircleX, X } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
+
+export interface Props {
+  title?: string;
+  message: string;
+  variant?: 'alert' | 'banner' | 'inline';
+  dismissible?: boolean;
+  className?: string;
+  id?: string;
+}
+
+const {
+  title = '',
+  message,
+  variant = 'alert',
+  dismissible = false,
+  className = '',
+  id = '',
+} = Astro.props;
+
+const variantClasses: Record<string, string> = {
+  alert: 'alert alert-danger',
+  banner: 'alert alert-danger shadow-lg',
+  inline: 'text-danger text-sm',
+};
+
+const hasTitle = title && variant !== 'inline';
+---
+
+{variant === 'inline' ? (
+  <span id={id || undefined} class={variantClasses[variant] + ' ' + className} role="alert">
+    {message}
+  </span>
+) : (
+  <div id={id || undefined} class={variantClasses[variant] + ' ' + className} role="alert">
+    <CircleX size={24} class="shrink-0" aria-hidden="true" />
+    <div>
+      {hasTitle && <h3 class="font-bold">{title}</h3>}
+      <div class="text-xs">{message}</div>
+    </div>
+    {dismissible && (
+      <Button
+        variant="ghost"
+        size="sm"
+        className="border-0 bg-transparent hover:bg-transparent"
+        aria-label="Dismiss"
+      >
+        <X size={16} class="stroke-current" aria-hidden="true" />
+      </Button>
+    )}
+  </div>
+)}

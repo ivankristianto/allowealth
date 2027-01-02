@@ -1,0 +1,35 @@
+---
+/**
+ * Month summary for /transactions: the region the client refreshes, and its loading skeleton.
+ * The markup inside comes from TransactionSummaryPartial, the same fragment the API returns.
+ */
+
+import type { Currency } from '@/lib/constants/currency';
+import IslandRegion from '../atoms/IslandRegion.astro';
+import SummaryStripSkeleton from '../molecules/SummaryStripSkeleton.astro';
+import TransactionSummaryPartial from '../partials/TransactionSummaryPartial.astro';
+
+export interface Props {
+  monthlyIncome: number;
+  monthlyExpenses: number;
+  transactionCount: number;
+  periodLabel: string;
+  currency: Currency;
+}
+
+const props = Astro.props;
+---
+
+<div class="relative">
+  {/* While loading, the inert region keeps its height and the skeleton covers it */}
+  <IslandRegion
+    name="summary"
+    id="transaction-summary"
+    class="inert:invisible"
+    skeletonClass="absolute inset-0"
+    overlay
+  >
+    <TransactionSummaryPartial {...props} />
+    <SummaryStripSkeleton count={3} slim slot="skeleton" />
+  </IslandRegion>
+</div>

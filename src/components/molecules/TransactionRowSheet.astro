@@ -1,0 +1,29 @@
+---
+import TransactionRowDetails from './TransactionRowDetails.astro';
+import { ROW_SHEET_ID } from './TransactionRowSheet.client';
+---
+
+<dialog
+  id={ROW_SHEET_ID}
+  class="modal modal-sheet lg:m-0 lg:ml-auto lg:h-dvh lg:max-h-dvh lg:w-[26rem] lg:max-w-none lg:rounded-none lg:border-l lg:border-edge lg:pt-(--app-safe-top) lg:not-open:[translate:100%_0] lg:starting:open:[translate:100%_0]"
+  aria-labelledby={`${ROW_SHEET_ID}-title`}
+  data-backdrop-close
+  data-row-sheet
+  data-row-details
+>
+  <div class="modal-body flex flex-col gap-3 p-4 lg:min-h-full">
+    <TransactionRowDetails idPrefix={ROW_SHEET_ID} closeWith="dialog" />
+  </div>
+</dialog>
+
+<script>
+  import { initTransactionHistory } from './TransactionHistory.client';
+  import { initTransactionRowTap } from './TransactionRowTap.client';
+  import { initTransactionSwipe } from './TransactionSwipe.client';
+
+  // Bound here, not in TransactionCard: a page whose rows all arrive as fetched HTML
+  // (an empty first month, the budget and report drill-downs) never loads the card's script.
+  initTransactionRowTap();
+  initTransactionSwipe();
+  initTransactionHistory();
+</script>

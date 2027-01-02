@@ -1,0 +1,76 @@
+---
+/** Members of the workspace and, for admins, pending invitations. */
+
+import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
+import SettingsMembersPanel from '@/components/organisms/settings/SettingsMembersPanel.astro';
+import InviteMemberModal from '@/components/organisms/InviteMemberModal.astro';
+import Modal from '@/components/molecules/Modal.astro';
+import Button from '@/components/atoms/Button.astro';
+import { isDemoMode } from '@/lib/demo-mode';
+import { loadMembers } from '@/lib/settings/workspace-data';
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/login?error=unauthorized');
+if (!user.workspaceId) return Astro.redirect('/admin');
+
+const isAdmin = user.role === 'admin';
+const demoMode = isDemoMode();
+const { members, invitations } = await loadMembers(user.workspaceId, isAdmin);
+---
+
+<SettingsSectionPage sectionId="members">
+  <div
+    class="space-y-5 lg:space-y-6"
+    data-settings-page
+    data-is-admin={isAdmin ? 'true' : 'false'}
+    data-user-id={user.id}
+  >
+    <SettingsMembersPanel
+      members={members}
+      invitations={invitations}
+      currentUserId={user.id}
+      isAdmin={isAdmin}
+      demoMode={demoMode}
+    />
+  </div>
+
+  <Fragment slot="after">
+    <InviteMemberModal id="invite-member-modal" />
+    <Modal
+      id="cancel-invitation-modal"
+      size="sm"
+      closable={true}
+      backdropClose={true}
+      ariaLabel="Cancel invitation"
+    >
+      <div data-cancel-invitation-modal>
+        <h3 class="mb-2 text-lg font-bold text-warning">Cancel Invitation</h3>
+        <p class="text-ink">
+          Are you sure you want to cancel the invitation to{' '}
+          <span class="font-semibold" data-invitation-email-display></span>? They will no longer be
+          able to join this workspace using the invitation link.
+        </p>
+      </div>
+      <div slot="actions" class="modal-footer">
+        <form method="dialog">
+          <Button type="submit" variant="ghost" className="min-h-11 rounded-2xl">
+            Keep Invitation
+          </Button>
+        </form>
+        <Button
+          type="button"
+          variant="warning"
+          className="min-h-11 rounded-2xl"
+          data-confirm-cancel-invitation
+          data-canceling-invitation-id=""
+        >
+          Cancel Invitation
+        </Button>
+      </div>
+    </Modal>
+  </Fragment>
+</SettingsSectionPage>
+
+<script>
+  import '@/components/organisms/settings/settings-page.client';
+</script>

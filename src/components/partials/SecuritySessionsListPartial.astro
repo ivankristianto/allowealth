@@ -1,0 +1,72 @@
+---
+/**
+ * Sessions List Partial
+ *
+ * Server-rendered partial for the active sessions list.
+ * Used for both SSR and HTML fragment responses (?_render=html).
+ */
+
+import { Monitor, Smartphone } from '@lucide/astro';
+import { ROW_ACTION_CLASS } from '@/components/organisms/settings/row-action';
+import SettingsRow from '@/components/organisms/settings/SettingsRow.astro';
+import type { NormalizedSession } from '@/lib/auth/types';
+import { shortIpAddress } from '@/lib/utils/ip-address';
+
+export interface Props {
+  sessions: NormalizedSession[];
+}
+
+const { sessions } = Astro.props;
+const isPhone = (deviceLabel: string) => /iPhone|iPod|Android/.test(deviceLabel);
+
+function formatRelativeDate(date: Date): string {
+  const d = date instanceof Date ? date : new Date(date);
+  const now = new Date();
+  const diffMs = now.getTime() - d.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
+  if (diffMins < 1) return 'just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 30) return `${diffDays}d ago`;
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+---
+
+{sessions.length === 0 ? (
+  <p class="px-3 py-2.5 text-sm text-ink-muted">No signed-in devices found.</p>
+) : (
+  <ul class="divide-y divide-edge">
+    {sessions.map((session) => (
+      <SettingsRow title={session.deviceLabel} data-session-item data-session-id={session.id}>
+        {isPhone(session.deviceLabel) ? (
+          <Smartphone slot="icon" size={20} aria-hidden="true" />
+        ) : (
+          <Monitor slot="icon" size={20} aria-hidden="true" />
+        )}
+        <Fragment slot="description">Signed in {formatRelativeDate(session.createdAt)}</Fragment>
+        {session.isCurrent ? (
+          <span slot="action" class="badge badge-success badge-sm shrink-0">
+            This device
+          </span>
+        ) : (
+          <button
+            slot="action"
+            type="button"
+            class={ROW_ACTION_CLASS}
+            data-revoke-session
+            data-session-id={session.id}
+            data-session-label={session.deviceLabel}
+            aria-label={`Sign out ${session.deviceLabel}`}
+          >
+            Sign out
+          </button>
+        )}
+        <p class="pl-12 text-xs text-ink-muted wrap-anywhere">
+          {shortIpAddress(session.ipAddress)}
+        </p>
+      </SettingsRow>
+    ))}
+  </ul>
+)}

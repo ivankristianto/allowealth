@@ -1,0 +1,186 @@
+---
+import { formatCurrency } from '@/lib/formatting';
+import ForecastAmounts from '@/components/molecules/ForecastAmounts.astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { ForecastTimelinePoint } from '@/lib/forecast';
+import { forecastChartRanges, forecastPlot } from '@/lib/forecast/presentation';
+
+interface Props {
+  timeline: ForecastTimelinePoint[];
+  latestActualKey: string | null;
+  currency: Currency;
+  comparison: 'trajectory' | 'gains';
+  error?: string;
+}
+
+const { timeline, latestActualKey, currency, comparison, error } = Astro.props;
+const gains = comparison === 'gains';
+const series = gains
+  ? ([
+      {
+        label: 'Actual net savings',
+        key: 'actualNetSavings',
+        color: 'stroke-info',
+        dash: undefined,
+      },
+      { label: 'Forecast interest', key: 'forecastInterest', color: 'stroke-warning', dash: '8 4' },
+    ] as const)
+  : ([
+      { label: 'Actual', key: 'actualBalance', color: 'stroke-info', dash: undefined },
+      { label: 'Planned', key: 'plannedBalance', color: 'stroke-accent', dash: '8 4' },
+      {
+        label: 'Current trajectory',
+        key: 'currentTrajectoryBalance',
+        color: 'stroke-ink-muted',
+        dash: '2 5',
+      },
+    ] as const);
+const ranges = Object.entries(forecastChartRanges(timeline, latestActualKey));
+const description = gains ? 'Monthly gains comparison' : 'Wealth trajectory';
+---
+
+{error ? (
+  <p class="rounded-card bg-surface p-2 text-danger" role="alert">
+    {error}
+  </p>
+) : timeline.length === 0 ? (
+  <p class="text-ink-muted">Add account balance history to see your plan versus reality.</p>
+) : (
+  <div
+    class="space-y-2"
+    data-forecast-comparison={comparison}
+    data-testid={`forecast-comparison-${comparison}`}
+    data-latest-month={latestActualKey}
+  >
+    <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-hidden="true">
+      {series.map(({ label, color, dash }) => (
+        <li class="inline-flex items-center gap-1">
+          <svg width="24" height="8" aria-hidden="true">
+            <line
+              x1="0"
+              x2="24"
+              y1="4"
+              y2="4"
+              stroke-width="2.5"
+              stroke-dasharray={dash}
+              class={color}
+            />
+          </svg>
+          {label}
+        </li>
+      ))}
+    </ul>
+    {ranges
+      .filter(([, points]) => points.length > 0)
+      .map(([range, points]) => {
+        const plot = forecastPlot(series.map(({ key }) => points.map((point) => point[key])));
+        const markerX = plot.x(
+          Math.max(
+            0,
+            points.findIndex((point) => point.key === latestActualKey)
+          )
+        );
+        const period =
+          points[0].key === points[points.length - 1].key
+            ? points[0].dateLabel
+            : `${points[0].dateLabel} to ${points[points.length - 1].dateLabel}`;
+        return (
+          <div data-forecast-range={range} hidden={range !== 'full'}>
+            <select data-forecast-month-options hidden>
+              {points.map((point) => (
+                <option value={point.key}>{point.dateLabel}</option>
+              ))}
+            </select>
+            <figure class="rounded-card bg-surface p-2">
+              <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2">
+                <div
+                  class="flex h-40 flex-col justify-between text-right font-mono text-xs leading-none text-ink-muted sm:h-52"
+                  aria-hidden="true"
+                >
+                  {plot.ticks.map((value) => (
+                    <span>{formatCurrency(value, currency, { compact: true, symbol: false })}</span>
+                  ))}
+                </div>
+                <svg
+                  class="my-1.5 h-[calc(10rem-0.75rem)] w-full overflow-visible sm:h-[calc(13rem-0.75rem)]"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label={`${description}, ${period}, in ${currency}. ${series.map(({ label }) => label).join(', ')}. Exact values in Inspect month.`}
+                >
+                  {plot.ticks.map((value) => (
+                    <line
+                      x1="0"
+                      x2="100"
+                      y1={plot.y(value)}
+                      y2={plot.y(value)}
+                      class={value === 0 ? 'stroke-ink-muted' : 'stroke-edge'}
+                      vector-effect="non-scaling-stroke"
+                    />
+                  ))}
+                  <line
+                    x1={markerX}
+                    x2={markerX}
+                    y1="0"
+                    y2="100"
+                    class="stroke-ink-muted"
+                    stroke-dasharray="3 3"
+                    vector-effect="non-scaling-stroke"
+                    data-forecast-marker
+                  />
+                  {plot.paths.map((path, index) => (
+                    <path
+                      d={path}
+                      data-testid={`forecast-series-${comparison}-${range}-${series[index].key}`}
+                      class={series[index].color}
+                      fill="none"
+                      stroke-width="2.5"
+                      stroke-linecap="round"
+                      stroke-dasharray={series[index].dash}
+                      vector-effect="non-scaling-stroke"
+                    />
+                  ))}
+                </svg>
+                <div
+                  class="col-start-2 flex flex-wrap justify-between gap-x-2 text-xs text-ink-muted"
+                  aria-hidden="true"
+                >
+                  <span>{points[0].dateLabel}</span>
+                  {points.length > 1 && <span>{points[points.length - 1].dateLabel}</span>}
+                </div>
+              </div>
+              <figcaption class="mt-1 text-xs text-ink-muted">
+                {period} · {currency} by month
+              </figcaption>
+            </figure>
+            <div
+              class="mt-2 rounded-card border border-edge bg-surface px-3 py-2"
+              data-forecast-readout
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {points.map((point, index) => (
+                <div
+                  data-forecast-month={point.key}
+                  data-testid={`forecast-month-values-${comparison}-${range}-${point.key}`}
+                  data-month-x={plot.x(index)}
+                  hidden={point.key !== latestActualKey}
+                >
+                  <h3 class="mb-1 font-semibold">{point.dateLabel}</h3>
+                  <ForecastAmounts
+                    currency={currency}
+                    class={gains ? undefined : 'sm:grid-cols-3'}
+                    amounts={series.map(({ label, key }) => ({
+                      label,
+                      value: point[key],
+                      signed: gains,
+                    }))}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+  </div>
+)}

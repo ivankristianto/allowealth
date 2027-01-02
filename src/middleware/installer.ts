@@ -1,0 +1,105 @@
+/**
+ * Installer Middleware
+ *
+ * Detects whether the app needs first-run setup:
+ * 1. If migrations not applied — runs them automatically, redirects to /installer
+ * 2. If no users exist — redirects to /installer
+ * 3. If users exist and path is /installer — redirects to /login
+ * 4. Otherwise — passes through to next middleware
+ *
+ * Must run after database middleware and before authentication.
+ */
+
+import type { MiddlewareHandler } from 'astro';
+import { isMigrationApplied, hasUsers } from '@/lib/installer/detection';
+import { getDb } from '@/db';
+import { createMigrationFailedResponse } from '@/lib/ui/system-response';
+
+/** Paths that skip detection entirely */
+const STATIC_PREFIXES = ['/_astro/', '/favicon', '/scripts/'] as const;
+
+function isStaticAssetPath(pathname: string): boolean {
+  if (STATIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {
+    return true;
+  }
+
+  return !pathname.startsWith('/api/') && /\.[a-z0-9]+$/i.test(pathname);
+}
+
+/** Paths allowed through when no users exist */
+const INSTALLER_PATHS = ['/installer', '/api/installer/'] as const;
+
+/** In-memory flag — once users are confirmed, skip detection for this process */
+let setupComplete = false;
+
+/** Process-level lock to prevent concurrent migrations */
+let migrationInFlight: Promise<void> | null = null;
+
+export const installerGuard: MiddlewareHandler = async (context, next) => {
+  const { pathname } = context.url;
+
+  if (isStaticAssetPath(pathname)) {
+    return next();
+  }
+
+  // Fast path: if we already confirmed setup is complete this process, skip checks
+  if (setupComplete) {
+    if (pathname === '/installer' || pathname.startsWith('/api/installer/')) {
+      return context.redirect('/login', 302);
+    }
+    return next();
+  }
+
+  const db = getDb();
+
+  // Step 1: Check migrations (with process-level lock to prevent concurrent runs)
+  if (!isMigrationApplied(db)) {
+    // If migration is already in flight, wait for it
+    if (migrationInFlight) {
+      try {
+        await migrationInFlight;
+      } catch (error) {
+        return createMigrationFailedResponse(error);
+      }
+    } else {
+      // Start migration and store the promise
+      migrationInFlight = (async () => {
+        try {
+          const { runSqliteMigrations } = await import('@/db/migrate');
+          runSqliteMigrations();
+        } finally {
+          migrationInFlight = null;
+        }
+      })();
+
+      try {
+        await migrationInFlight;
+      } catch (error) {
+        return createMigrationFailedResponse(error);
+      }
+    }
+  }
+
+  // Step 2: Check users. The open connection sees the tables the migrator just created.
+  if (!hasUsers(db)) {
+    if (INSTALLER_PATHS.some((p) => pathname === p || pathname.startsWith(p))) {
+      return next();
+    }
+    return context.redirect('/installer', 302);
+  }
+
+  setupComplete = true;
+
+  if (pathname === '/installer' || pathname.startsWith('/api/installer/')) {
+    return context.redirect('/login', 302);
+  }
+
+  return next();
+};
+
+/**
+ * Reset the in-memory setup flag. Used for testing.
+ */
+export function resetInstallerFlag(): void {
+  setupComplete = false;
+}

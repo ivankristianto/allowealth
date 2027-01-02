@@ -1,0 +1,165 @@
+---
+import '../styles/globals.css';
+import offlineCopyStyles from '../styles/offline-copy.css?url';
+import { ClientRouter } from 'astro:transitions';
+import AppInstallMetadata from '@/components/atoms/AppInstallMetadata.astro';
+import AppLockButton from '@/components/atoms/AppLockButton.astro';
+import OfflineCopyLink from '@/components/atoms/OfflineCopyLink.astro';
+import SignInScope from '@/components/atoms/SignInScope.astro';
+import ToastContainer from '@/components/molecules/ToastContainer.astro';
+import { getEnv } from '@/lib/env';
+import { isPerfDebugEnabled } from '@/lib/perf/debug';
+import { hiddenDecimalCurrencies } from '@/lib/formatting/currency-core';
+
+interface Props {
+  title?: string;
+  ssrTheme?: string;
+  workspaceName?: string;
+  /** Workspace IANA zone, read by client scripts that need "today" */
+  timeZone?: string;
+  hasAppHeader?: boolean;
+}
+
+const {
+  title = 'allowealth',
+  ssrTheme,
+  workspaceName,
+  timeZone,
+  hasAppHeader = false,
+} = Astro.props;
+
+// Construct browser title:
+// - "Page Title | Workspace Name - allowealth" for workspace-scoped pages
+// - "Page Title | allowealth" when no workspace context
+// - "allowealth" for home/brand-only pages
+const browserTitle =
+  title && title !== 'allowealth'
+    ? workspaceName
+      ? `${title} | ${workspaceName} - allowealth`
+      : `${title} | allowealth`
+    : 'allowealth';
+const hasServerTheme = Boolean(ssrTheme && ssrTheme !== 'system');
+const themePreference = ssrTheme || undefined;
+const resolvedTheme = ssrTheme === 'monochrome' ? 'light' : ssrTheme;
+const ssrFilterStyle = ssrTheme === 'monochrome' ? 'filter: grayscale(100%)' : undefined;
+
+// Get perf collector for debug output (only when PERF_DEBUG=true)
+const perf = Astro.locals.perf;
+const perfDebugComment =
+  perf && isPerfDebugEnabled(getEnv('PERF_DEBUG'), import.meta.env.DEV) ? perf.toHtmlComment() : '';
+const grant = Astro.locals.appLockGrant;
+const forOfflineCopy = Boolean(Astro.locals.offlineCopy);
+---
+
+<!doctype html>
+<html
+  lang="en"
+  data-theme={hasServerTheme ? resolvedTheme : 'light'}
+  data-theme-preference={themePreference}
+  data-theme-server={hasServerTheme ? 'true' : undefined}
+  data-app-lock-pending={Astro.locals.appLockEntry ? 'entry' : undefined}
+  data-hide-decimals={hiddenDecimalCurrencies().join(' ') || undefined}
+  style={ssrFilterStyle}
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>{Astro.locals.appLockEntry ? 'Allowealth' : browserTitle}</title>
+    {grant && !forOfflineCopy && <meta name="app-lock-view" content={grant} />}
+    {Astro.locals.user && !grant && !forOfflineCopy && <meta name="app-lock-check" content="1" />}
+    {Astro.locals.user && !forOfflineCopy && (
+      <script is:inline src="/scripts/app-lock-boot.js"></script>
+    )}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <AppInstallMetadata />
+    <SignInScope />
+    <!-- Keep theme bootstrap external so prerendered pages can use static CSP headers. -->
+    <script src="/scripts/theme-init.js" is:inline></script>
+    <script>
+      // Must run before ClientRouter's script so Back can close a drawer without a page swap
+      import { initAppInstall } from '@/lib/app-install.client';
+      import { initOverlayHistory } from '@/lib/ui/overlay-history.client';
+      import { initAppLockView } from '@/lib/app-lock/view.client';
+      import '@/lib/app-lock/download.client';
+      initOverlayHistory();
+      initAppInstall();
+      initAppLockView();
+    </script>
+    <ClientRouter />
+    {forOfflineCopy && <link rel="stylesheet" href={offlineCopyStyles} />}
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body data-workspace-timezone={timeZone}>
+    <dialog
+      data-app-lock-retry
+      aria-labelledby="app-lock-retry-title"
+      class="fixed inset-0 size-full max-h-none max-w-none place-content-center gap-4 border-0 bg-surface p-6 text-center text-ink open:grid"
+    >
+      <h1 id="app-lock-retry-title" class="text-xl font-bold">
+        Could not check App Lock
+      </h1>
+      <p>Check your connection and try again.</p>
+      <button class="button button-outline min-h-11" type="button">
+        Retry
+      </button>
+      <OfflineCopyLink />
+    </dialog>
+    <OfflineCopyLink class="app-lock-offline-link fixed inset-x-4 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-50 mx-auto max-w-sm" />
+    <template data-app-lock-cover>
+      <main
+        data-app-lock-cover-text
+        class="fixed inset-x-0 top-[calc(50%+4rem)] flex flex-col items-center px-6 text-center text-ink"
+      >
+        <h1 class="text-xl font-bold">Allowealth is locked</h1>
+        <a href="/app-lock" data-astro-reload class="link inline-flex min-h-11 items-center">
+          Go to lock screen
+        </a>
+      </main>
+    </template>
+    {grant && !hasAppHeader && <AppLockButton floating />}
+    <div class="nav-progress" aria-hidden="true"></div>
+    <slot />
+    <ToastContainer />
+    {perfDebugComment && <Fragment set:html={perfDebugComment} />}
+    <script>
+      import { initDialogBackdropClose } from '@/lib/ui/dialog-backdrop-close.client';
+      import { initPopovers } from '@/lib/ui/popover.client';
+      import { initNavPending } from '@/lib/view-transitions/nav-pending.client';
+
+      initDialogBackdropClose();
+      initPopovers();
+      initNavPending();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  html[data-app-lock-pending] body,
+  html[data-app-lock-pending] body *:not([data-app-lock-retry], [data-app-lock-retry] *),
+  html[data-app-lock-pending] ::backdrop,
+  html[data-app-lock-masked] body,
+  html[data-app-lock-masked] body *,
+  html[data-app-lock-masked] ::backdrop {
+    visibility: hidden !important;
+    transition: none !important;
+  }
+
+  html:not([data-app-lock-masked]) .app-lock-offline-link {
+    display: none;
+  }
+
+  html[data-app-lock-masked] .app-lock-offline-link:not([hidden]) {
+    visibility: visible !important;
+  }
+
+  html[data-app-lock-pending]::view-transition,
+  html[data-app-lock-masked]::view-transition,
+  html[data-app-lock-shielded]::view-transition {
+    visibility: hidden;
+  }
+</style>

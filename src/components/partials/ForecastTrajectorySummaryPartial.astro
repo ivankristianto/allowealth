@@ -1,0 +1,62 @@
+---
+/**
+ * The /forecast headline figures: latest actual balance and the two ending balances.
+ */
+
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import { signTone, type SummaryStripItem } from '@/components/molecules/summary-strip';
+import type { Currency } from '@/lib/constants/currency';
+import type { ForecastRealityCheckData } from '@/lib/forecast';
+
+export interface Props {
+  forecast: ForecastRealityCheckData | null;
+  currency: Currency;
+}
+
+const { forecast, currency } = Astro.props;
+const endDate = forecast?.timeline.at(-1)?.dateLabel;
+const actualDate = forecast?.timeline.find(
+  (point) => point.key === forecast.summary.latestActualKey
+)?.dateLabel;
+const summary = forecast && forecast.timeline.length > 0 ? forecast.summary : null;
+
+const items: SummaryStripItem[] = summary
+  ? [
+      {
+        key: 'latest-actual',
+        label: 'Latest actual balance',
+        shortLabel: `Latest actual · ${actualDate}`,
+        hint: actualDate,
+        amounts: [{ amount: summary.latestActualBalance, currency }],
+        tone: 'ink',
+      },
+      {
+        key: 'planned-ending',
+        label: 'Planned ending balance',
+        shortLabel: `Planned · ${endDate}`,
+        hint: endDate,
+        amounts: [{ amount: summary.plannedEndingBalance, currency }],
+        tone: 'accent',
+      },
+      {
+        key: 'trajectory-ending',
+        label: 'Trajectory ending balance',
+        shortLabel: `Trajectory · ${endDate}`,
+        hint: endDate,
+        amounts: [{ amount: summary.currentTrajectoryEndingBalance, currency }],
+        tone: signTone(summary.currentTrajectoryEndingBalance),
+      },
+    ]
+  : [];
+---
+
+{items.length > 0 && (
+  <SummaryStrip
+    items={items}
+    ariaLabel="Forecast summary"
+    exactAmounts
+    dense
+    slim
+    className="max-md:[&_[data-summary-item]]:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] [&_dt]:whitespace-normal [&_dd]:font-mono"
+  />
+)}

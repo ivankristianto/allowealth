@@ -1,0 +1,33 @@
+<div
+  id="toast-container"
+  class="fixed top-[calc(var(--app-header-top)+var(--app-header-h)+0.5rem)] right-[calc(1rem+var(--app-safe-right))] z-[100] flex w-max max-w-[calc(100vw-2rem-var(--app-safe-left)-var(--app-safe-right))] flex-col gap-2"
+  role="region"
+  aria-label="Notifications"
+  transition:persist="toast-container"
+>
+  <!-- Separate aria-live regions for polite and assertive announcements -->
+  <div
+    id="toast-announcer-polite"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    class="sr-only"
+  ></div>
+  <div
+    id="toast-announcer-assertive"
+    role="alert"
+    aria-live="assertive"
+    aria-atomic="true"
+    class="sr-only"
+  ></div>
+</div>
+
+<script>
+  import './ToastContainer.client';
+</script>
+
+<style>
+  #toast-container :global(button:focus-visible) {
+    outline-color: currentColor;
+  }
+</style>

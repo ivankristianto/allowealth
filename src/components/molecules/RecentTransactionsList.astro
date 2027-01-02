@@ -1,0 +1,67 @@
+---
+import Card from '../atoms/Card.astro';
+import EmptyState from '../atoms/EmptyState.astro';
+import TransactionDateGroups from '../molecules/TransactionDateGroups.astro';
+import { RECENT_TRANSACTIONS_STACKED_LIMIT } from '@/lib/constants/dashboard';
+import type { TransactionOutput } from '@/lib/types/transaction';
+import { groupTransactionsByDate } from '@/lib/utils/transaction-grouping';
+
+export interface Props {
+  transactions?: TransactionOutput[];
+  viewAllUrl?: string;
+  className?: string;
+  /** Today (YYYY-MM-DD) in the workspace zone, for Today/Yesterday labels */
+  todayIso?: string;
+}
+
+const { transactions = [], viewAllUrl = '/transactions', className = '', todayIso } = Astro.props;
+
+const dateGroups = groupTransactionsByDate(transactions, todayIso);
+---
+
+<section
+  class={className}
+  aria-labelledby="recent-transactions-title"
+  data-recent-transactions-list
+  data-testid="recent-transactions"
+>
+  <Card rounded="card" padding="sm" className="border !p-0 overflow-clip">
+    {/* Header inside card */}
+    <div class="flex items-center justify-between px-4 pt-5 pb-3">
+      <h2 id="recent-transactions-title" class="text-lg font-bold tracking-tight leading-none">
+        Recent Transactions
+      </h2>
+      {transactions.length > 0 && (
+        <a
+          href={viewAllUrl}
+          class="button button-outline button-sm max-lg:min-h-11 max-lg:px-4 text-accent border-accent/20 hover:bg-accent/5 rounded-xl tracking-wide"
+          aria-label="View all transactions"
+        >
+          View all
+        </a>
+      )}
+    </div>
+
+    {transactions.length === 0 ? (
+      // Empty state
+      <EmptyState
+        title="No transactions yet"
+        message="Track your first expense or income to get started."
+        iconName="plus"
+        actionLabel="Add Transaction"
+        actionAttributes={{ 'data-open-transaction-drawer': true }}
+        actionClassName="min-h-11"
+        variant="compact"
+      />
+    ) : (
+      // Transactions list grouped by date
+      <TransactionDateGroups
+        showActions
+        groups={dateGroups}
+        todayIso={todayIso}
+        listRows
+        stackedRowLimit={RECENT_TRANSACTIONS_STACKED_LIMIT}
+      />
+    )}
+  </Card>
+</section>

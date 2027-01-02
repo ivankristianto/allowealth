@@ -1,0 +1,164 @@
+---
+/**
+ * Top expense categories, fixed beside flexible. Pass-through and forced savings sit outside
+ * net burn, so they stay hidden until the switch is on. The switch works without JavaScript.
+ */
+import FirePanel from './FirePanel.astro';
+import type { Currency } from '@/lib/constants/currency';
+import { formatMoneyString, formatPercentString } from '@/lib/fire/format';
+import { CATEGORY_TAG_LABELS, type FireCategoryGroups } from '@/lib/fire/report-view';
+import { switchSmClass } from '@/lib/ui/switch';
+
+interface Props {
+  groups: FireCategoryGroups;
+  currency: Currency;
+  categoriesHref: string;
+}
+
+const { groups, currency, categoriesHref } = Astro.props;
+const money = (amount: string) => formatMoneyString(amount, currency);
+const empty = groups.fixed.length + groups.flexible.length + groups.outsideBurn.length === 0;
+const VISIBLE_ROWS = 6;
+
+const columns = [
+  {
+    key: 'fixed',
+    title: 'Fixed',
+    subtotal: groups.subtotals.fixed,
+    rows: groups.fixed,
+    bar: 'bg-primary/70',
+    none: 'No spending in a category marked as a fixed obligation.',
+  },
+  {
+    key: 'flexible',
+    title: 'Flexible',
+    subtotal: groups.subtotals.flexible,
+    rows: groups.flexible,
+    bar: 'bg-primary/35',
+    none: 'No flexible spending in this range.',
+  },
+];
+---
+
+<FirePanel
+  id="fire-categories"
+  title="Top categories"
+  testId="fire-categories"
+  class="group/cats @container"
+>
+  <Fragment slot="aside">Monthly average</Fragment>
+
+  {empty ? (
+    <p class="border-t border-edge px-3 py-4 text-sm text-ink-muted sm:px-4">
+      No spending is recorded in this range.
+    </p>
+  ) : (
+    <>
+      <div class="grid border-t border-edge @xl:grid-cols-2 @xl:divide-x @xl:divide-edge">
+        {columns.map((column) => (
+          <div
+            class="min-w-0 not-first:border-t not-first:border-edge @xl:not-first:border-t-0"
+            data-fire-category-group={column.key}
+          >
+            <div class="flex items-baseline justify-between gap-3 px-3 pt-3 pb-1 sm:px-4">
+              <h3 class="text-sm font-semibold text-ink-muted">{column.title}</h3>
+              <p class="shrink-0 font-mono text-sm tabular-nums whitespace-nowrap text-ink-muted">
+                {money(column.subtotal)}
+              </p>
+            </div>
+            {column.rows.length === 0 ? (
+              <p class="px-3 pb-3 text-sm text-ink-muted sm:px-4">{column.none}</p>
+            ) : (
+              <ul class="pb-2">
+                {column.rows.slice(0, VISIBLE_ROWS).map((row) => (
+                  <li class="px-3 py-1.5 sm:px-4">
+                    <div class="flex items-baseline justify-between gap-3">
+                      <span class="min-w-0 text-sm font-semibold wrap-break-word">{row.name}</span>
+                      <span class="shrink-0 font-mono text-sm tabular-nums whitespace-nowrap">
+                        {money(row.monthly_average)}
+                      </span>
+                    </div>
+                    <div class="mt-1 h-1.5 rounded-full bg-surface-raised" aria-hidden="true">
+                      <div
+                        class:list={[
+                          'h-full w-(--share) rounded-full group-has-[[data-show-outside-burn]:checked]/cats:w-(--share-all)',
+                          column.bar,
+                        ]}
+                        style={`--share: ${row.share.toFixed(1)}%; --share-all: ${row.shareAll.toFixed(1)}%`}
+                      />
+                    </div>
+                  </li>
+                ))}
+                {column.rows.length > VISIBLE_ROWS && (
+                  <li class="px-3 pt-1 text-sm text-ink-muted sm:px-4">
+                    And {column.rows.length - VISIBLE_ROWS} smaller{' '}
+                    {column.rows.length - VISIBLE_ROWS === 1 ? 'category' : 'categories'}
+                  </li>
+                )}
+              </ul>
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div class="border-t border-edge px-3 sm:px-4">
+        <label class="flex min-h-11 items-center justify-between gap-3">
+          <span class="text-sm font-semibold">Show pass-through and forced savings</span>
+          <input
+            type="checkbox"
+            role="switch"
+            class={switchSmClass}
+            disabled={groups.outsideBurn.length === 0}
+            aria-describedby="fire-categories-outside-hint"
+            data-show-outside-burn
+          />
+        </label>
+        <p id="fire-categories-outside-hint" class="pb-3 text-xs text-ink-muted">
+          {groups.outsideBurn.length === 0
+            ? 'No category is marked pass-through or forced savings.'
+            : 'These count in gross expense and are left out of net burn.'}{' '}
+          <a
+            href={categoriesHref}
+            class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+          >
+            Set how a category counts
+          </a>
+        </p>
+        {groups.outsideBurn.length > 0 && (
+          <ul
+            class="hidden pb-3 group-has-[[data-show-outside-burn]:checked]/cats:block"
+            data-fire-category-group="outside-burn"
+          >
+            {groups.outsideBurn.map((row) => (
+              <li class="py-1.5">
+                <div class="flex items-baseline justify-between gap-3">
+                  <span class="min-w-0 text-sm font-semibold wrap-break-word">
+                    {row.name}
+                    <span class="font-normal text-ink-muted">
+                      {' '}
+                      · {CATEGORY_TAG_LABELS[row.tag]}
+                    </span>
+                  </span>
+                  <span class="shrink-0 font-mono text-sm tabular-nums whitespace-nowrap">
+                    {money(row.monthly_average)}
+                  </span>
+                </div>
+                <div class="mt-1 h-1.5 rounded-full bg-surface-raised" aria-hidden="true">
+                  <div
+                    class="h-full w-(--share-all) rounded-full bg-ink-muted/40"
+                    style={`--share-all: ${row.shareAll.toFixed(1)}%`}
+                  />
+                </div>
+                {row.pct_of_gross_expense && (
+                  <p class="text-xs text-ink-muted">
+                    {formatPercentString(row.pct_of_gross_expense)} of gross expense
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
+  )}
+</FirePanel>

@@ -1,0 +1,158 @@
+---
+/**
+ * SecurityConnectedAccountsCard Component
+ *
+ * Displays connected SSO providers for account security.
+ */
+import { ROW_ACTION_CLASS } from '@/components/organisms/settings/row-action';
+import SettingsRow from '@/components/organisms/settings/SettingsRow.astro';
+import { Globe } from '@lucide/astro';
+
+interface ConnectedAccount {
+  id: string;
+  provider: string;
+  email?: string;
+  accountId?: string;
+  connected: boolean;
+  canUnlink: boolean;
+}
+
+export interface Props {
+  accounts: ConnectedAccount[];
+}
+
+const { accounts } = Astro.props;
+---
+
+{accounts.map((account) => (
+  <SettingsRow title={account.provider}>
+    <Globe slot="icon" size={20} aria-hidden="true" />
+    <Fragment slot="description">
+      {account.connected ? `Connected as ${account.email || 'primary account'}` : 'Not connected'}
+      {account.connected && !account.canUnlink && (
+        <span class="block">This is your only way to sign in, so you can't disconnect it.</span>
+      )}
+    </Fragment>
+    {account.connected && account.canUnlink && (
+      <button
+        slot="action"
+        type="button"
+        class={ROW_ACTION_CLASS}
+        aria-label={`Disconnect ${account.provider}`}
+        data-provider-id={account.id}
+        data-account-id={account.accountId}
+        data-unlink-provider
+        data-testid="disconnect-google-btn"
+      >
+        Disconnect
+      </button>
+    )}
+    {!account.connected && (
+      <button
+        slot="action"
+        type="button"
+        class={ROW_ACTION_CLASS}
+        aria-label={`Connect ${account.provider}`}
+        data-link-provider={account.id}
+        data-testid="connect-google-btn"
+      >
+        Connect
+      </button>
+    )}
+  </SettingsRow>
+))}
+
+<script>
+  import { authClient } from '@/lib/auth/client';
+  import { setButtonLoading } from '@/lib/client-utils';
+  import { addToast } from '@/lib/stores/toastStore';
+
+  const initializedCards = new WeakSet<Element>();
+
+  function getAuthErrorMessage(error: unknown, fallbackMessage: string): string {
+    if (
+      error &&
+      !(error instanceof TypeError) &&
+      typeof error === 'object' &&
+      'message' in error &&
+      typeof error.message === 'string'
+    ) {
+      return error.message;
+    }
+
+    return fallbackMessage;
+  }
+
+  function initConnectedAccountCards() {
+    document
+      .querySelectorAll<HTMLElement>('[data-link-provider], [data-unlink-provider]')
+      .forEach((control) => {
+        if (initializedCards.has(control)) {
+          return;
+        }
+
+        initializedCards.add(control);
+
+        control.addEventListener('click', async (event) => {
+          const button = event.currentTarget;
+          if (!(button instanceof HTMLButtonElement)) {
+            return;
+          }
+
+          const providerId = button.dataset.linkProvider ?? button.dataset.providerId;
+          if (!providerId) {
+            return;
+          }
+
+          try {
+            setButtonLoading(button, true);
+
+            if (button.dataset.linkProvider) {
+              const result = await authClient.linkSocial({
+                provider: providerId,
+                callbackURL: '/settings/security',
+                errorCallbackURL: '/settings/security',
+              });
+
+              if (result.error) {
+                throw result.error;
+              }
+
+              return;
+            }
+
+            const accountId = button.dataset.accountId;
+            if (!accountId) {
+              throw new Error('This account is missing its identifier. Reload and try again.');
+            }
+
+            const result = await authClient.unlinkAccount({ accountId });
+
+            if (result.error) {
+              throw result.error;
+            }
+
+            addToast(`${providerId} disconnected successfully.`, 'success');
+            window.location.reload();
+          } catch (error) {
+            addToast(
+              getAuthErrorMessage(
+                error,
+                'That did not work. Check your connection, then try again.'
+              ),
+              'error'
+            );
+            setButtonLoading(button, false);
+          }
+        });
+      });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initConnectedAccountCards);
+  } else {
+    initConnectedAccountCards();
+  }
+
+  document.addEventListener('astro:page-load', initConnectedAccountCards);
+</script>

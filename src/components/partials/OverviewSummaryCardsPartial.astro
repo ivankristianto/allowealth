@@ -1,0 +1,35 @@
+---
+import SummaryStrip from '@/components/molecules/SummaryStrip.astro';
+import { signTone, type SummaryStripItem } from '@/components/molecules/summary-strip';
+import type { Currency } from '@/lib/constants/currency';
+import { safeParseDecimal } from '@/lib/utils/decimal';
+
+export interface Props {
+  totalIncome: string;
+  totalExpenses: string;
+  netSavings: string;
+  currency: Currency;
+}
+
+const { totalIncome, totalExpenses, netSavings, currency } = Astro.props;
+const net = safeParseDecimal(netSavings);
+const items: SummaryStripItem[] = [
+  { key: 'net', label: 'Net', amounts: [{ amount: netSavings, currency }], tone: signTone(net) },
+  {
+    key: 'income',
+    label: 'Income',
+    amounts: [{ amount: totalIncome, currency }],
+  },
+  {
+    key: 'expenses',
+    label: 'Spending',
+    amounts: [{ amount: totalExpenses, currency }],
+  },
+];
+const empty = safeParseDecimal(totalIncome) === 0 && safeParseDecimal(totalExpenses) === 0;
+---
+
+<div data-summary-cards class="space-y-2">
+  <SummaryStrip items={items} ariaLabel="Period summary" testId="reports-overview-summary" slim />
+  {empty && <p class="text-sm text-ink-muted">No {currency} income or spending in this period.</p>}
+</div>

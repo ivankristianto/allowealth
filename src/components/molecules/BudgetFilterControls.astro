@@ -1,0 +1,37 @@
+---
+import { X } from '@lucide/astro';
+import SearchInput from '@/components/atoms/SearchInput.astro';
+---
+
+<div class="flex min-w-0 flex-1 items-center gap-1.5" data-budget-filter-controls>
+  <div class="relative min-w-0 flex-1 has-[button:not([hidden])]:[&_input]:pr-10">
+    <SearchInput
+      id="budget-filter-input"
+      label="Filter budgets by category name"
+      placeholder="Find a category"
+      inputClass="input min-h-11 w-full rounded-lg bg-surface pl-10 pr-2 text-sm placeholder:text-ink-muted [&::-webkit-search-cancel-button]:appearance-none"
+      class="[&>span]:z-10 [&>span]:text-ink-muted"
+      data-testid="budget-filter-input"
+    />
+    <button
+      type="button"
+      class="button button-ghost button-square absolute inset-y-0 right-0 min-h-11 min-w-11 rounded-lg"
+      aria-label="Clear category search"
+      data-budget-clear-search
+      hidden
+    >
+      <X size={16} aria-hidden="true" />
+    </button>
+  </div>
+  <select
+    id="budget-sort-select"
+    class="select min-h-11 w-auto max-w-1/2 shrink-0 rounded-lg bg-surface pl-2 text-xs font-semibold sm:text-sm"
+    aria-label="Sort budgets"
+  >
+    <option value="usage-desc">Most used</option>
+    <option value="budget-desc">Largest share</option>
+    <option value="spent-desc">Most spent</option>
+    <option value="title-asc">Name A–Z</option>
+    <option value="title-desc">Name Z–A</option>
+  </select>
+</div>

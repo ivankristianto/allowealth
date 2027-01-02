@@ -1,0 +1,169 @@
+---
+import { Hourglass, Pencil } from '@lucide/astro';
+import ProgressBar from '@/components/atoms/ProgressBar.astro';
+import ScheduleMonthMark from '@/components/molecules/ScheduleMonthMark.astro';
+import { holdingValueFacts } from '@/lib/accounts/bond-values';
+import type { Currency } from '@/lib/constants/currency';
+import type { ScheduleHolding } from '@/lib/contracts/schedule';
+import { formatExactCurrency } from '@/lib/formatting/currency';
+import {
+  MONTH_STATE_LABELS,
+  barAmountsFit,
+  holdingTermsJson,
+  monthBarHeights,
+  monthLabel,
+  monthState,
+  monthStateLabel,
+  paymentFacts,
+  shortAmount,
+  shortMonth,
+  termDates,
+  termStatus,
+  type MonthLine,
+  type MonthState,
+} from '@/lib/schedule/view';
+
+export interface Props {
+  holding: ScheduleHolding;
+  primary: Currency;
+  today: string;
+  selectedMonth?: string;
+  monthLines?: MonthLine[];
+}
+
+const { holding, primary, today, selectedMonth, monthLines = [] } = Astro.props;
+const year = holding.cells[0]!.month.slice(0, 4);
+const heights = monthBarHeights(holding.cells);
+const states = holding.cells.map(monthState);
+const legend = (Object.keys(MONTH_STATE_LABELS) as MonthState[]).filter((state) =>
+  states.includes(state)
+);
+const amountsFit = barAmountsFit(holding.cells);
+const term = termStatus(holding, today);
+const selectedCell = holding.cells.find((cell) => cell.month === selectedMonth);
+const facts = [...holdingValueFacts(holding), ...paymentFacts(holding, selectedCell, monthLines)];
+const noun = holding.instrument_group === 'time_deposit' ? 'deposit' : 'bond';
+---
+
+<div class="@container" data-testid="holding-summary">
+  <h3 class="text-base font-semibold text-ink">Income in {year}</h3>
+  <p class="flex flex-wrap items-baseline gap-x-2 tabular-nums" data-testid="holding-income">
+    <span class="text-lg font-bold wrap-anywhere text-ink">
+      {formatExactCurrency(holding.total, holding.currency)}
+    </span>
+    {holding.currency !== primary && (
+      <span class="text-base wrap-anywhere text-ink-muted">
+        {formatExactCurrency(holding.total_converted, primary)}
+      </span>
+    )}
+  </p>
+
+  <ol class="-mx-1 mt-3 grid grid-cols-12" aria-label={`Payments by month in ${year}`}>
+    {holding.cells.map((cell, index) => (
+      <li class="min-w-0">
+        <button
+          type="button"
+          class="group/month flex h-full min-h-16 w-full flex-col items-center justify-end gap-1 rounded-lg pb-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+          data-holding-month
+          data-account-id={holding.account_id}
+          data-month={cell.month}
+          data-state={states[index]}
+          aria-current={cell.month === selectedMonth ? 'true' : undefined}
+          aria-haspopup={selectedMonth ? undefined : 'dialog'}
+          aria-label={monthLabel(holding.currency, cell)}
+        >
+          {amountsFit !== 'never' && cell.amount !== null && states[index] !== 'missed' && (
+            <span
+              class:list={[
+                'hidden text-xs whitespace-nowrap text-ink tabular-nums group-aria-[current=true]/month:font-semibold',
+                amountsFit === 'wide' ? '@xs:block' : '@min-[15rem]:block',
+              ]}
+              data-bar-amount
+            >
+              {shortAmount(cell.amount, holding.currency)}
+            </span>
+          )}
+          <ScheduleMonthMark
+            state={states[index]!}
+            heightRem={heights[index]! * 0.035}
+            className="w-4.5 max-w-full"
+          />
+          <span class="w-full max-w-9 rounded-md text-center text-xs leading-5 text-ink-muted group-hover/month:bg-surface-strong group-aria-[current=true]/month:bg-primary group-aria-[current=true]/month:font-semibold group-aria-[current=true]/month:text-on-primary">
+            <span class="@min-[21rem]:hidden">{shortMonth(cell.month).slice(0, 1)}</span>
+            <span class="hidden @min-[21rem]:inline">{shortMonth(cell.month)}</span>
+          </span>
+        </button>
+      </li>
+    ))}
+  </ol>
+  <ul
+    class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted"
+    aria-hidden="true"
+    data-testid="holding-legend"
+  >
+    {legend.map((state) => (
+      <li class="flex items-center gap-1.5" data-legend={state}>
+        <ScheduleMonthMark state={state} heightRem={0.75} className="w-4" />
+        {monthStateLabel(state, holding.frequency)}
+      </li>
+    ))}
+  </ul>
+
+  <section class="mt-4 border-t border-edge pt-4" data-testid="holding-about">
+    <h3 class="text-base font-semibold text-ink">About this {noun}</h3>
+    <dl class="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(9.25rem,100%),1fr))] gap-x-4 gap-y-3.5">
+      {facts.map((fact) => (
+        <div data-holding-value={'key' in fact ? fact.key : undefined}>
+          <dt class="text-sm text-ink-muted">{fact.label}</dt>
+          <dd class="text-base font-semibold wrap-anywhere text-ink tabular-nums">
+            {fact.value}{' '}
+            {fact.note && (
+              <span
+                class:list={[
+                  'text-xs font-normal text-ink-muted',
+                  fact.note === 'a year' ? 'inline' : 'block',
+                ]}
+              >
+                {fact.note}
+              </span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+
+    <div class="mt-4" data-testid="holding-term">
+      <p class="flex items-center gap-2 text-base font-semibold text-ink">
+        <Hourglass size={18} class="shrink-0 text-ink-muted" aria-hidden="true" />
+        {term.label}
+      </p>
+      {term.percent !== null && (
+        <div class="my-1.5">
+          <ProgressBar
+            value={term.percent}
+            size="sm"
+            animate={false}
+            ariaLabel="Term"
+            ariaValueText={`${term.percent}% of the term has passed`}
+          />
+        </div>
+      )}
+      <p class="flex flex-wrap justify-between gap-x-4 text-sm text-ink-muted">
+        {termDates(holding, today).map(({ label, date }) => (
+          <span>
+            {label} <span class="font-semibold text-ink">{date}</span>
+          </span>
+        ))}
+      </p>
+    </div>
+    <button
+      type="button"
+      class="button button-outline button-sm mt-4 min-h-11 w-full gap-2 rounded-lg"
+      data-schedule-edit
+      data-schedule-terms={holdingTermsJson(holding)}
+    >
+      <Pencil size={16} aria-hidden="true" />
+      Edit {noun} details
+    </button>
+  </section>
+</div>

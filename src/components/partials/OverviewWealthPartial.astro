@@ -1,0 +1,21 @@
+---
+import AccountPortfolioSummary from '@/components/organisms/AccountPortfolioSummary.astro';
+import type { loadOverviewWealth } from '@/lib/reporting/overview-wealth';
+
+interface Props {
+  wealth: Awaited<ReturnType<typeof loadOverviewWealth>> | null;
+}
+
+const { wealth } = Astro.props;
+---
+
+<div data-wealth-cards>
+  {wealth ? (
+    <AccountPortfolioSummary {...wealth} currentWealthCurrency={wealth.currency} />
+  ) : (
+    <section class="space-y-2">
+      <h2 class="text-lg font-bold">Current wealth</h2>
+      <p class="alert alert-warning text-sm">The account snapshot could not be loaded.</p>
+    </section>
+  )}
+</div>

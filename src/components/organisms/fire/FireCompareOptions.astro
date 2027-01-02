@@ -1,0 +1,249 @@
+---
+import { ChevronDown } from '@lucide/astro';
+import TableScrollHint from '@/components/atoms/TableScrollHint.astro';
+import type { FireProjectionResponse } from '@/lib/contracts/fire-analytics';
+import {
+  buildCompareReadout,
+  buildCompareRows,
+  stopWorkValueText,
+  type FireOptionKey,
+} from '@/lib/fire/compare-readout';
+import { formatMoneyString } from '@/lib/fire/format';
+import type { FireSimulatorModel } from '@/lib/fire/report-view';
+import FirePanel from './FirePanel.astro';
+import FireUpdateError from './FireUpdateError.astro';
+
+interface Props {
+  model: FireSimulatorModel;
+  projection: FireProjectionResponse;
+}
+
+const { model, projection } = Astro.props;
+const { inputs, options, target, partTimeIncome, currency } = model;
+const readout = buildCompareReadout(projection);
+const rows = buildCompareRows(projection);
+const stopWorkText = stopWorkValueText(model.targetMode, target.value);
+const incomeText = `${formatMoneyString(partTimeIncome.value, currency)} a month`;
+const withdrawalRates = [
+  { value: 'primary', label: `${Number(inputs.primarySwrPct)}%` },
+  { value: 'conservative', label: `${Number(inputs.conservativeSwrPct)}% (cautious)` },
+];
+
+const LINE_SAMPLES: Record<FireOptionKey, { color: string; dash?: string }> = {
+  keep_saving: { color: 'stroke-accent' },
+  stop_saving: { color: 'stroke-series-1', dash: '8 4' },
+  part_time: { color: 'stroke-series-4', dash: '2 4' },
+};
+const rangeClass =
+  'h-11 w-full cursor-pointer accent-accent focus-visible:-outline-offset-4 disabled:cursor-not-allowed';
+const choiceClass =
+  'flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-edge px-2 text-sm font-semibold whitespace-nowrap has-checked:border-primary has-checked:bg-primary has-checked:text-on-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent';
+const outputClass = 'text-right text-sm font-bold tabular-nums';
+---
+
+<FirePanel id="fire-compare" title="Compare your options" testId="fire-compare">
+  <Fragment slot="aside">
+    In today's money, at <span data-compare-return>{options.realReturnPct}%</span> real return
+  </Fragment>
+
+  <div class="px-3 pb-4 sm:px-4" data-fire-compare>
+    <div
+      class="transition-opacity aria-busy:opacity-60 motion-reduce:transition-none"
+      aria-busy="false"
+      data-sim-result
+    >
+      <ul class="grid border-t border-edge max-lg:divide-y max-lg:divide-edge lg:grid-cols-3 lg:gap-x-6">
+        {readout.map((option) => (
+          <li class="min-w-0 py-3" data-compare-option={option.key}>
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                <svg class="h-2 w-7 shrink-0" viewBox="0 0 28 8" aria-hidden="true">
+                  <line
+                    x1="1"
+                    x2="27"
+                    y1="4"
+                    y2="4"
+                    stroke-width="3"
+                    stroke-dasharray={LINE_SAMPLES[option.key].dash}
+                    class={LINE_SAMPLES[option.key].color}
+                  />
+                </svg>
+                {option.title}
+              </h3>
+              <p
+                class="text-sm font-bold whitespace-nowrap tabular-nums data-reached:text-xl"
+                data-reached={option.isReached ? '' : undefined}
+                data-compare-when
+              >
+                {option.when}
+              </p>
+            </div>
+            <p class="mt-1 text-sm text-ink-muted" data-compare-detail>
+              {option.detail}
+            </p>
+          </li>
+        ))}
+      </ul>
+
+      <div class="border-t border-edge pt-3">
+        <p class="mb-1 text-xs text-ink-muted" data-axis-unit>
+          {currency}
+        </p>
+        <div class="h-64 w-full sm:h-72" data-compare-chart>
+          <canvas
+            class="block max-w-full"
+            role="img"
+            aria-label="Money invested by year for each option, against the amount that is enough to stop work. The same figures are in the options by year table."
+          />
+        </div>
+      </div>
+    </div>
+
+    <FireUpdateError />
+    <p class="sr-only" role="status" aria-live="polite" data-sim-announce></p>
+
+    <div class="mt-3 grid gap-x-6 gap-y-3 border-t border-edge pt-3 lg:grid-cols-3">
+      <div>
+        <div class="flex items-baseline justify-between gap-3">
+          <label for="fire-compare-stop" class="text-sm font-semibold">
+            Stop work by
+          </label>
+          <output
+            aria-live="off"
+            for="fire-compare-stop"
+            class={outputClass}
+            data-compare-stop-output
+          >
+            {stopWorkText}
+          </output>
+        </div>
+        <input
+          id="fire-compare-stop"
+          type="range"
+          min={target.min}
+          max={target.max}
+          step="1"
+          value={target.value}
+          autocomplete="off"
+          aria-valuetext={stopWorkText}
+          aria-describedby="fire-compare-stop-hint"
+          class={rangeClass}
+          data-compare-stop
+        />
+        <p id="fire-compare-stop-hint" class="text-xs text-ink-muted">
+          Used by "Stop saving early"
+        </p>
+      </div>
+      <div>
+        <div class="flex items-baseline justify-between gap-3">
+          <label for="fire-compare-income" class="text-sm font-semibold">
+            Part-time income
+          </label>
+          <output
+            aria-live="off"
+            for="fire-compare-income"
+            class={outputClass}
+            data-compare-income-output
+          >
+            {incomeText}
+          </output>
+        </div>
+        <input
+          id="fire-compare-income"
+          type="range"
+          min={partTimeIncome.min}
+          max={partTimeIncome.max}
+          step={partTimeIncome.step}
+          value={partTimeIncome.value}
+          autocomplete="off"
+          aria-valuetext={incomeText}
+          aria-describedby="fire-compare-income-hint"
+          class={rangeClass}
+          data-compare-income
+        />
+        <p id="fire-compare-income-hint" class="text-xs text-ink-muted">
+          Used by "Go part-time"
+        </p>
+      </div>
+      <fieldset>
+        <legend class="mb-1 text-sm font-semibold">Yearly withdrawal</legend>
+        <div class="grid grid-cols-2 gap-2">
+          {withdrawalRates.map((rate) => (
+            <label class={choiceClass}>
+              <input
+                type="radio"
+                name="fire-compare-withdrawal"
+                value={rate.value}
+                checked={rate.value === 'primary'}
+                autocomplete="off"
+                class="sr-only"
+                data-compare-withdrawal
+              />
+              {rate.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </div>
+    <p class="mt-3 text-xs text-ink-muted">
+      Return, excess cash, ending installments and annual trim follow the simulator above.
+    </p>
+  </div>
+
+  <div class="border-t border-edge" data-table-disclosure>
+    <button
+      type="button"
+      class="group flex min-h-11 w-full items-center gap-2 px-3 text-left text-sm font-semibold hover:bg-surface-raised sm:px-4"
+      aria-expanded="false"
+      aria-controls="fire-compare-table"
+      data-table-toggle
+    >
+      <ChevronDown
+        size={16}
+        class="transition-transform group-aria-expanded:rotate-180 motion-reduce:transition-none"
+        aria-hidden="true"
+      />
+      Options by year
+    </button>
+    <TableScrollHint data-table-panel>
+      <div
+        class="relative overflow-hidden"
+        data-table-scroll
+        data-shown-class="table w-full min-w-max text-xs [&_:where(th,td)]:px-2 [&_:where(th,td)]:py-1.5 sm:[&_:where(th,td)]:px-3"
+      >
+        <table class="sr-only" id="fire-compare-table" aria-label="Options by year">
+          <thead>
+            <tr>
+              <th scope="col" class="sticky left-0 z-[1] bg-surface">
+                {inputs.birthYear === null ? 'Year' : 'Age (year)'}
+              </th>
+              {readout.map((option) => (
+                <th scope="col" class="text-right">
+                  {option.title}
+                </th>
+              ))}
+              <th scope="col" class="text-right">
+                Enough to stop work
+              </th>
+            </tr>
+          </thead>
+          <tbody data-compare-rows>
+            {rows.map((row) => (
+              <tr>
+                <th
+                  scope="row"
+                  class="sticky left-0 z-[1] bg-surface font-medium whitespace-nowrap"
+                >
+                  {row.when}
+                </th>
+                {[row.keepSaving, row.stopSaving, row.partTime, row.enough].map((cell) => (
+                  <td class="text-right font-mono tabular-nums">{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </TableScrollHint>
+  </div>
+</FirePanel>

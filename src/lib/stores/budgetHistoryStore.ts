@@ -1,0 +1,72 @@
+import { atom } from 'nanostores';
+import { getWorkspaceMonth } from '@/lib/utils/workspace-time.client';
+
+const getWorkspaceYear = (): number => Number(getWorkspaceMonth().slice(0, 4));
+
+export type HistoryViewMode = 'monthly' | 'trends';
+
+export interface BudgetHistoryState {
+  selectedYear: number;
+  availableYears: number[];
+  currency: Currency;
+  viewMode: HistoryViewMode;
+  monthRange: 3 | 6 | 12;
+}
+
+// Individual atoms for granular reactivity
+export const selectedYear = atom<number>(getWorkspaceYear());
+export const availableYears = atom<number[]>([]);
+export const currency = atom<Currency>('IDR');
+export const viewMode = atom<HistoryViewMode>('monthly');
+export const monthRange = atom<3 | 6 | 12>(6);
+
+/**
+ * Initialize the store with SSR data
+ */
+export function initBudgetHistoryStore(data: Partial<BudgetHistoryState>): void {
+  if (data.selectedYear !== undefined) {
+    selectedYear.set(data.selectedYear);
+  }
+  if (data.availableYears !== undefined) {
+    availableYears.set(data.availableYears);
+  }
+  if (data.currency !== undefined) {
+    currency.set(data.currency);
+  }
+  if (data.viewMode !== undefined) {
+    viewMode.set(data.viewMode);
+  }
+  if (data.monthRange !== undefined) {
+    monthRange.set(data.monthRange);
+  }
+}
+
+/**
+ * Set the selected year and trigger fetch
+ */
+export function setSelectedYear(year: number): void {
+  if (availableYears.get().includes(year)) {
+    selectedYear.set(year);
+  }
+}
+
+export function setViewMode(mode: HistoryViewMode): void {
+  viewMode.set(mode);
+}
+
+/**
+ * Set the month range for trends view
+ */
+export function setMonthRange(range: 3 | 6 | 12): void {
+  monthRange.set(range);
+}
+
+export function getState(): BudgetHistoryState {
+  return {
+    selectedYear: selectedYear.get(),
+    availableYears: availableYears.get(),
+    currency: currency.get(),
+    viewMode: viewMode.get(),
+    monthRange: monthRange.get(),
+  };
+}

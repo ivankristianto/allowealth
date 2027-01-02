@@ -1,0 +1,39 @@
+---
+/** Sinking fund settings: add, change and delete the funds behind Safe-to-Spend. */
+import SettingsSectionPage from '@/components/organisms/settings/SettingsSectionPage.astro';
+import SinkingFundsPanel from '@/components/organisms/settings/SinkingFundsPanel.astro';
+import { FIRE_REPORT_PATH } from '@/lib/fire/report-range';
+import { getCurrentMonthISO } from '@/lib/utils/date';
+import { categoryService, sinkingFundService, workspaceMetaService } from '@/services';
+
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/login?error=unauthorized');
+// Super admins have no workspace; their area is /admin.
+if (!user.workspaceId) return Astro.redirect('/admin');
+
+const [funds, categories, currencies, timeZone] = await Promise.all([
+  sinkingFundService.list(user.workspaceId),
+  categoryService.findAll(user.workspaceId, { type: 'expense', is_active: true }),
+  workspaceMetaService.getWorkspaceCurrencies(user.workspaceId),
+  workspaceMetaService.getTimezone(user.workspaceId),
+]);
+---
+
+<SettingsSectionPage sectionId="sinking-funds">
+  <SinkingFundsPanel
+    funds={funds}
+    currencies={[currencies.primary, ...(currencies.secondary ? [currencies.secondary] : [])]}
+    categories={categories.map((category) => ({ id: category.id, name: category.name }))}
+    currentMonth={getCurrentMonthISO(timeZone)}
+  />
+  <p class="text-sm text-ink-muted">
+    Safe to spend is shown on the{' '}
+    <a
+      href={FIRE_REPORT_PATH}
+      class="-my-3 inline-block py-3 font-semibold text-ink underline underline-offset-2"
+    >
+      FIRE report
+    </a>
+    .
+  </p>
+</SettingsSectionPage>

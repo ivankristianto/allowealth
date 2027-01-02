@@ -1,0 +1,29 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import DemoBanner from '@/components/atoms/DemoBanner.astro';
+
+interface Props {
+  title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<BaseLayout title={title}>
+  <div class="flex min-h-dvh flex-col bg-surface-raised pt-(--app-safe-top) pb-(--app-safe-bottom)">
+    <DemoBanner />
+    <main class="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-6 sm:py-8">
+      <a
+        href="/login"
+        aria-label="allowealth Sign In"
+        class="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-lg font-semibold tracking-tight text-primary"
+      >
+        <img src="/favicon.svg" alt="" class="size-7" />
+        <span>allowealth</span>
+      </a>
+      <div class="w-full min-w-0 max-w-md">
+        <slot />
+      </div>
+    </main>
+  </div>
+</BaseLayout>

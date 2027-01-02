@@ -1,0 +1,34 @@
+---
+export interface Props {
+  currentStep: number;
+  totalSteps: number;
+  stepTitle: string;
+}
+
+const { currentStep, totalSteps, stepTitle } = Astro.props;
+const progressPercent = Math.round((currentStep / totalSteps) * 100);
+---
+
+<div class="space-y-2">
+  <div class="flex items-center justify-between">
+    <span class="text-sm font-semibold text-ink/65">
+      Step {currentStep} of {totalSteps}
+    </span>
+  </div>
+
+  <div
+    class="h-2 w-full overflow-hidden rounded-full bg-surface-raised"
+    role="progressbar"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow={progressPercent}
+    aria-label="Onboarding progress"
+  >
+    <div
+      class="h-2 rounded-full bg-accent transition-all duration-500 ease-out"
+      style={`width: ${progressPercent}%`}
+    ></div>
+  </div>
+
+  <h2 class="text-xl font-semibold tracking-tight text-primary">{stepTitle}</h2>
+</div>

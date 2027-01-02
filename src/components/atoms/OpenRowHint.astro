@@ -1,0 +1,20 @@
+---
+import { ChevronRight } from '@lucide/astro';
+
+export interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<span
+  class:list={[
+    'pointer-events-none hidden size-5 shrink-0 items-center justify-center rounded-full text-ink-muted group-hover/row:text-ink group-has-aria-expanded/row:bg-accent group-has-aria-expanded/row:text-on-accent in-data-[select-mode=true]:hidden! lg:flex',
+    className,
+  ]}
+  aria-hidden="true"
+  data-row-hint
+>
+  <ChevronRight size={14} stroke-width={2.5} />
+</span>

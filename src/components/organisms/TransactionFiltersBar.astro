@@ -1,0 +1,353 @@
+---
+/**
+ * The /transactions toolbar: Expenses/Income, search (inline from lg) and a Filters button whose
+ * dialog is a bottom sheet on phones and a panel from lg. Chips live in the `chips` region.
+ */
+
+import { ChevronDown, SlidersHorizontal, Tag, Users, Wallet, X } from '@lucide/astro';
+import { tokenClasses } from '@/lib/tokens';
+import Button from '@/components/atoms/Button.astro';
+import SearchInput from '@/components/atoms/SearchInput.astro';
+import MultiSelectDropdown from '@/components/molecules/MultiSelectDropdown.astro';
+import { countActiveSheetFilters } from '@/lib/utils/transaction-filter-chips';
+
+export interface Props {
+  typeFilter?: 'income' | 'expense';
+  searchValue?: string;
+  categoryIds?: string[];
+  categories?: Array<{ id: string; name: string; type: string }>;
+  showCategoryFilter?: boolean;
+  accountIds?: string[];
+  accounts?: Array<{ id: string; name: string; type: string }>;
+  showAccountFilter?: boolean;
+  userId?: string;
+  members?: Array<{ id: string; name: string }>;
+  showMemberFilter?: boolean;
+  baseUrl?: string;
+  selectedMonth?: string;
+}
+
+const {
+  typeFilter = 'expense',
+  searchValue = '',
+  categoryIds = [],
+  categories = [],
+  showCategoryFilter = true,
+  accountIds = [],
+  accounts = [],
+  showAccountFilter = false,
+  userId = '',
+  members = [],
+  showMemberFilter = false,
+  baseUrl = '/transactions',
+  selectedMonth = '',
+} = Astro.props;
+
+const buildFilterUrl = (updates: Record<string, string>) => {
+  const params = new URLSearchParams();
+
+  params.set('type', typeFilter);
+  if (searchValue) params.set('search', searchValue);
+  if (categoryIds.length > 0) params.set('category_ids', categoryIds.join(','));
+  if (accountIds.length > 0) params.set('account_ids', accountIds.join(','));
+  if (userId) params.set('user_id', userId);
+  if (selectedMonth) params.set('month', selectedMonth);
+
+  Object.entries(updates).forEach(([key, value]) => {
+    if (value) {
+      params.set(key, value);
+    } else {
+      params.delete(key);
+    }
+  });
+
+  const queryString = params.toString();
+  const basePath = baseUrl.split('?')[0] || '/transactions';
+  return queryString ? `${basePath}?${queryString}` : basePath;
+};
+
+const mainSearchInputClass = [
+  'input w-full rounded-lg font-medium shadow-sm',
+  tokenClasses.inputSurfaceDefault,
+  tokenClasses.inputFocusAccent,
+  tokenClasses.inputPaddingSearchDefault,
+  tokenClasses.textSm,
+  tokenClasses.placeholderMuted,
+].join(' ');
+
+// The phone sheet holds search too; from lg the search sits in the toolbar, so it isn't counted
+const filterValues = {
+  search: searchValue,
+  categories: categoryIds.join(','),
+  accounts: accountIds.join(','),
+  member: userId,
+};
+const sheetFilterCount = countActiveSheetFilters(filterValues);
+const panelFilterCount = countActiveSheetFilters({ ...filterValues, search: '' });
+const sortedAccounts = accounts
+  .map((a) => ({ id: a.id, name: a.name, group: a.type }))
+  .sort((a, b) => {
+    const normalizeGroup = (value: string) => value.toLowerCase().replace(/[\s-]+/g, '_');
+    const liquidGroups = new Set([
+      'cash',
+      'bank_account',
+      'bank_accounts',
+      'e_wallet',
+      'e_wallets',
+      'credit_card',
+      'credit_cards',
+    ]);
+    const aIsLiquid = liquidGroups.has(normalizeGroup(a.group));
+    const bIsLiquid = liquidGroups.has(normalizeGroup(b.group));
+
+    if (aIsLiquid && !bIsLiquid) return -1;
+    if (!aIsLiquid && bIsLiquid) return 1;
+    return a.name.localeCompare(b.name);
+  });
+const categoryItems = categories.map((c) => ({ id: c.id, name: c.name, filterType: c.type }));
+const badgeClass =
+  'absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-primary text-xs font-bold text-on-primary lg:static lg:ml-0.5';
+const memberName = (id: string) => members.find((member) => member.id === id)?.name || 'All';
+---
+
+<!-- One root, so a parent's space-y-* margins never land on the sheet dialog -->
+<div>
+  <form
+    action={baseUrl}
+    method="get"
+    class="flex flex-wrap items-center gap-2 sm:gap-3"
+    role="search"
+    aria-label="Filter transactions"
+    id="transaction-filters-form"
+    data-filter-form
+    data-selected-month={selectedMonth}
+  >
+    {Astro.slots.has('period') && (
+      <div class="lg:hidden">
+        <slot name="period" />
+      </div>
+    )}
+    <input type="hidden" name="type" value={typeFilter} id="type-filter-hidden" />
+    <div
+      class="flex bg-surface-raised p-1 rounded-xl sm:rounded-2xl shrink-0"
+      role="group"
+      aria-label="Filter by transaction type"
+      id="type-filter-group"
+      data-filter-type-group
+    >
+      <Button
+        type="button"
+        variant="ghost"
+        className={`px-3 sm:px-5 py-2 min-h-[44px] min-w-[44px] lg:min-h-9 rounded-lg sm:rounded-xl border-0 text-xs font-bold ${
+          typeFilter === 'expense'
+            ? 'bg-surface shadow text-primary'
+            : 'text-ink-muted hover:text-ink'
+        }`}
+        data-filter-type="expense"
+        data-filter-url={buildFilterUrl({ type: 'expense' })}
+        aria-pressed={typeFilter === 'expense'}
+      >
+        <span class="sm:hidden" aria-hidden="true">
+          Exp
+        </span>
+        <span class="max-sm:sr-only">Expenses</span>
+      </Button>
+      <Button
+        type="button"
+        variant="ghost"
+        className={`px-3 sm:px-5 py-2 min-h-[44px] min-w-[44px] lg:min-h-9 rounded-lg sm:rounded-xl border-0 text-xs font-bold ${
+          typeFilter === 'income'
+            ? 'bg-surface shadow text-primary'
+            : 'text-ink-muted hover:text-ink'
+        }`}
+        data-filter-type="income"
+        data-filter-url={buildFilterUrl({ type: 'income' })}
+        aria-pressed={typeFilter === 'income'}
+      >
+        <span class="sm:hidden" aria-hidden="true">
+          Inc
+        </span>
+        <span class="max-sm:sr-only">Income</span>
+      </Button>
+    </div>
+
+    {/* Below lg the search lives in the Filters sheet, which forwards to this field */}
+    <SearchInput
+      id="search-input"
+      name="search"
+      label="Search transactions"
+      value={searchValue}
+      placeholder="Search description or note"
+      inputClass={mainSearchInputClass}
+      class="hidden min-w-0 flex-1 lg:block"
+      data-filter-search
+    />
+
+    <button
+      type="button"
+      class="button button-ghost relative ml-auto size-11 min-h-11 shrink-0 gap-2 rounded-xl border border-edge bg-surface px-0 shadow-sm lg:ml-0 lg:w-auto lg:px-4"
+      aria-haspopup="dialog"
+      aria-controls="transaction-filter-sheet"
+      data-filter-sheet-open
+    >
+      <SlidersHorizontal size={18} class="stroke-current" aria-hidden="true" />
+      <span class="max-lg:sr-only text-sm font-semibold">Filters</span>
+      <span
+        class:list={[badgeClass, 'lg:hidden']}
+        hidden={sheetFilterCount === 0}
+        data-filter-count="sheet"
+      >
+        <span aria-hidden="true">{sheetFilterCount}</span>
+        <span class="sr-only">active</span>
+      </span>
+      <span
+        class:list={[badgeClass, 'max-lg:hidden']}
+        hidden={panelFilterCount === 0}
+        data-filter-count="panel"
+      >
+        <span aria-hidden="true">{panelFilterCount}</span>
+        <span class="sr-only">active</span>
+      </span>
+    </button>
+  </form>
+
+  <dialog
+    id="transaction-filter-sheet"
+    class="modal modal-sheet pb-0 lg:m-0 lg:w-[min(48rem,calc(100vw-2rem))] lg:max-w-none lg:max-h-[calc(100dvh-8rem)] lg:rounded-xl lg:border lg:border-edge lg:[translate:none] lg:backdrop:bg-transparent"
+    aria-labelledby="transaction-filter-sheet-title"
+    data-backdrop-close
+    data-filter-sheet
+  >
+    <div class="modal-body flex flex-col gap-4 p-4 pb-0 sm:p-6 sm:pb-0 lg:p-4 lg:pb-0">
+      <div class="flex items-center justify-between gap-3">
+        <h2 id="transaction-filter-sheet-title" class="text-lg font-bold text-ink lg:text-base">
+          Filters
+        </h2>
+        <form method="dialog">
+          <button
+            type="submit"
+            class="button button-ghost button-square size-11 min-h-11 rounded-xl bg-surface-raised lg:size-9 lg:min-h-9"
+            aria-label="Close filters"
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:hidden">
+        <label for="search-input-sheet" class="mb-1.5 block text-sm font-semibold text-ink">
+          Search
+        </label>
+        <input
+          id="search-input-sheet"
+          type="text"
+          enterkeyhint="search"
+          value={searchValue}
+          placeholder="Description or note"
+          autocomplete="off"
+          class="input min-h-11 w-full rounded-lg border border-edge bg-surface px-3 text-base focus:border-accent focus:outline-none"
+          data-sheet-search
+        />
+      </div>
+
+      <div class="flex flex-col gap-4 lg:grid lg:grid-cols-3 lg:items-start lg:gap-3">
+        {showCategoryFilter && categories.length > 0 && (
+          <MultiSelectDropdown
+            variant="inline"
+            id="category"
+            heading="Categories"
+            label="All"
+            inputName="category_ids"
+            selectedIds={categoryIds}
+            items={categoryItems}
+            searchable={true}
+            searchPlaceholder="Search categories"
+            filterEventType="category_ids"
+            mirror={false}
+          >
+            <Tag size={16} class="stroke-current text-ink/50" aria-hidden="true" slot="icon" />
+          </MultiSelectDropdown>
+        )}
+
+        {showAccountFilter && accounts.length > 0 && (
+          <MultiSelectDropdown
+            variant="inline"
+            id="account"
+            heading="Accounts"
+            label="All"
+            inputName="account_ids"
+            selectedIds={accountIds}
+            items={sortedAccounts}
+            searchable={true}
+            searchPlaceholder="Search accounts"
+            filterEventType="account_ids"
+            mirror={false}
+          >
+            <Wallet size={16} class="stroke-current text-ink/50" aria-hidden="true" slot="icon" />
+          </MultiSelectDropdown>
+        )}
+
+        {showMemberFilter && members.length > 0 && (
+          <details class="group rounded-xl border border-edge bg-surface" data-member-filter>
+            <input type="hidden" name="user_id" id="member-filter" value={userId} />
+            <summary class="flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-4 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              <Users size={16} class="stroke-current text-ink/50" aria-hidden="true" />
+              <span class="shrink-0">Member</span>
+              <span
+                class="min-w-0 flex-1 truncate text-right font-medium text-ink/70"
+                data-member-label
+              >
+                {userId ? memberName(userId) : 'All'}
+              </span>
+              <ChevronDown
+                size={16}
+                class="shrink-0 stroke-current text-ink/50 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+                aria-hidden="true"
+              />
+            </summary>
+            <ul class="border-t border-edge-subtle p-2">
+              {[{ id: '', name: 'All members' }, ...members].map((member) => (
+                <li>
+                  <button
+                    type="button"
+                    class="menu-item min-h-11 w-full py-0 text-sm text-ink"
+                    aria-pressed={userId === member.id ? 'true' : 'false'}
+                    data-member-option={member.id}
+                    data-member-name={member.id ? member.name : 'All'}
+                  >
+                    {member.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+
+      <div class="sticky bottom-0 -mx-4 mt-2 flex gap-2 border-t border-edge-subtle bg-surface px-4 pb-[calc(1rem+var(--app-safe-bottom))] pt-3 sm:-mx-6 sm:px-6 sm:pb-[calc(1.5rem+var(--app-safe-bottom))] lg:-mx-4 lg:mt-0 lg:px-4 lg:pb-4">
+        <button
+          type="button"
+          class="button button-ghost min-h-11 flex-1 rounded-xl lg:min-h-9 lg:flex-none"
+          data-clear-filters
+        >
+          Clear filters
+        </button>
+        <form method="dialog" class="flex-1 lg:ml-auto lg:flex-none">
+          <button
+            type="submit"
+            class="button button-primary min-h-11 w-full rounded-xl lg:min-h-9 lg:px-5"
+          >
+            Show results
+          </button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  import { initTransactionFilterSheet } from './TransactionFilterSheet.client';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+
+  onPageReady(initTransactionFilterSheet);
+</script>

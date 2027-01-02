@@ -1,0 +1,36 @@
+/**
+ * Category Icon Preview API
+ *
+ * Returns the CategoryIcon markup the CategoryModal swaps in when the user
+ * picks a different icon or color.
+ *
+ * GET /api/categories/icon-preview?icon=house&color=bg-primary
+ */
+
+import type { APIContext } from 'astro';
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import CategoryIcon from '@/components/atoms/CategoryIcon.astro';
+import { CATEGORY_COLORS, isCategoryColorKey } from '@/lib/category-colors';
+import { resolveCategoryIcon } from '@/lib/utils/supportedCategoryIcons';
+
+export async function GET(context: APIContext): Promise<Response> {
+  const url = new URL(context.request.url);
+  const color = url.searchParams.get('color') ?? '';
+
+  const safeIcon = resolveCategoryIcon(url.searchParams.get('icon'));
+  const safeColor = isCategoryColorKey(color) ? color : CATEGORY_COLORS.slateDark;
+
+  // Same component and size as the modal's initial render, so the preview can't drift from the saved icon.
+  const container = await AstroContainer.create();
+  const html = await container.renderToString(CategoryIcon, {
+    props: { icon: safeIcon, color: safeColor, size: 'md' },
+  });
+
+  return new Response(html, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html',
+      'Cache-Control': 'public, max-age=3600',
+    },
+  });
+}

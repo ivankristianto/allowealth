@@ -1,0 +1,438 @@
+---
+/**
+ * LoginForm Component
+ *
+ * Reusable login form component with email/password inputs, remember me checkbox,
+ * forgot password link, and sign up link. Uses JSON API for login.
+ *
+ * @param {string} errorMessage - Error message to display
+ * @param {string} email - Pre-filled email value
+ */
+
+import Input from '../atoms/Input.astro';
+import PasswordField from '../atoms/PasswordField.astro';
+import Checkbox from '../atoms/Checkbox.astro';
+import Button from '../atoms/Button.astro';
+import ErrorMessage from '../atoms/ErrorMessage.astro';
+import FormField from '../molecules/FormField.astro';
+import GoogleButton from '../atoms/GoogleButton.astro';
+import { CircleX, CircleCheck, Info, KeyRound } from '@lucide/astro';
+import Turnstile from '../atoms/Turnstile.astro';
+import { spinnerClass } from '@/lib/ui/spinner';
+import { divider } from '@/lib/ui/divider';
+
+export interface Props {
+  errorMessage?: string;
+  email?: string;
+  redirectTo?: string;
+  bannerMessage?: string;
+  bannerType?: 'info' | 'success' | 'error';
+}
+
+const {
+  errorMessage = '',
+  email = '',
+  redirectTo = '',
+  bannerMessage = '',
+  bannerType = 'info',
+} = Astro.props;
+---
+
+<div class="card bg-surface border border-edge">
+  <div class="card-section p-4 sm:p-6">
+    <h1 class="text-xl font-semibold mb-6 text-center">Sign in</h1>
+
+    {bannerMessage && (
+      <div
+        role="alert"
+        class={`alert mb-4 ${bannerType === 'success' ? 'alert-success' : bannerType === 'error' ? 'alert-danger' : 'alert-info'}`}
+      >
+        {bannerType === 'success' && <CircleCheck size={20} class="stroke-current shrink-0" />}
+        {bannerType === 'info' && <Info size={20} class="stroke-current shrink-0" />}
+        {bannerType === 'error' && <CircleX size={20} class="stroke-current shrink-0" />}
+        <span>{bannerMessage}</span>
+      </div>
+    )}
+
+    <div id="login-messages" data-testid="login-error" aria-live="polite" aria-atomic="true">
+      {errorMessage && (
+        <div tabindex="-1" autofocus class="mb-4">
+          <ErrorMessage message={errorMessage} />
+        </div>
+      )}
+    </div>
+
+    <form
+      method="post"
+      id="login-form"
+      data-testid="login-form"
+      data-redirect={redirectTo}
+      data-api-login="/api/auth/login"
+      class="space-y-4"
+      novalidate
+    >
+      <!-- Email Field -->
+      <FormField label="Email" htmlFor="email" required>
+        <Input
+          type="email"
+          id="email"
+          name="email"
+          placeholder="you@example.com"
+          value={email}
+          className="w-full rounded-lg px-3 min-h-11 text-base border border-edge"
+          data-testid="email-input"
+        />
+      </FormField>
+
+      <!-- Password Field -->
+      <PasswordField
+        id="password"
+        name="password"
+        placeholder="Enter your password"
+        required
+        inputClassName="rounded-lg pl-3 min-h-11 text-base border border-edge"
+        data-testid="password-input"
+      />
+
+      <!-- Remember Me and Forgot Password -->
+      <div class="flex flex-wrap items-center justify-between gap-x-2">
+        <Checkbox id="remember" name="remember" value="true" data-testid="remember-me">
+          Remember me
+        </Checkbox>
+        <a
+          href="/forgot-password"
+          class="inline-flex min-h-11 min-w-11 items-center rounded-lg text-sm text-primary hover:underline"
+          data-testid="forgot-password-link"
+        >
+          Forgot password?
+        </a>
+      </div>
+
+      <!-- Bot Protection -->
+      <Turnstile />
+
+      <!-- Submit Button -->
+      <div class="pt-2">
+        <Button
+          id="login-submit-button"
+          type="submit"
+          variant="accent"
+          className="w-full min-h-11 rounded-2xl"
+          data-testid="login-btn"
+        >
+          <span data-button-text>Sign In</span>
+          <span data-loading-spinner class="hidden">
+            <span class={`${spinnerClass('md')}`}></span> Signing In...
+          </span>
+        </Button>
+      </div>
+
+      <!-- Sign Up Link -->
+      <div class="text-center text-sm pt-4 border-t border-edge">
+        Don't have an account?{' '}
+        <a
+          href="/signup"
+          class="link link-primary ml-1 inline-flex min-h-11 min-w-11 items-center rounded-lg font-semibold"
+          data-testid="signup-link"
+          data-astro-reload
+        >
+          Sign up
+        </a>
+      </div>
+    </form>
+
+    <div class={`${divider} gap-4 text-ink-muted text-xs my-4`}>or</div>
+    <div class="flex flex-col gap-3">
+      <Button
+        id="passkey-signin-btn"
+        type="button"
+        variant="outline"
+        className="w-full min-h-11 gap-3 border-edge bg-surface text-base font-semibold text-ink hover:border-edge hover:bg-surface-raised hover:text-ink"
+        data-testid="passkey-btn"
+      >
+        <KeyRound size={20} class="shrink-0" aria-hidden="true" />
+        <span>Sign in with Passkey</span>
+      </Button>
+      <GoogleButton action="Sign in" redirectTo={redirectTo} />
+    </div>
+  </div>
+</div>
+
+<!-- Hidden icon templates for client-side messages -->
+<div class="hidden" aria-hidden="true">
+  <div id="icon-error-template">
+    <CircleX size={24} class="stroke-current shrink-0" />
+  </div>
+  <div id="icon-info-template">
+    <Info size={24} class="stroke-current shrink-0" />
+  </div>
+</div>
+
+<script>
+  import { authClient } from '@/lib/auth/client';
+  import { spinnerClass } from '@/lib/ui/spinner';
+  import {
+    buildCaptchaHeaders,
+    hasCaptchaWidget,
+    resetCaptchaWidget,
+  } from '@/lib/auth/captcha-client';
+  import {
+    sanitizeClientAuthNavigationTarget,
+    sanitizePostAuthRedirect,
+  } from '@/lib/auth/redirect';
+  import { onPageReady } from '@/lib/page-lifecycle.client';
+
+  function initLoginForm() {
+    // Read server values from data attributes
+    const loginForm = document.getElementById('login-form');
+    if (!loginForm) return;
+    const redirectTo = sanitizePostAuthRedirect(loginForm?.dataset.redirect);
+    const twoFactorUrl = `/login/verify-mfa${redirectTo ? `?redirect=${encodeURIComponent(redirectTo)}` : ''}`;
+    // A passkey without on-device verification still needs the second step.
+    const passkeyDestination = (data: unknown) =>
+      (data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect === true
+        ? twoFactorUrl
+        : redirectTo || '/dashboard';
+
+    const getIcon = (type: 'error' | 'info') => {
+      const templateId = type === 'error' ? 'icon-error-template' : 'icon-info-template';
+      const template = document.getElementById(templateId);
+      if (!template?.firstElementChild) {
+        console.warn(`${type} icon template not found or empty`);
+        return null;
+      }
+      const clone = template.firstElementChild.cloneNode(true) as Element;
+      clone.removeAttribute('id'); // Remove ID to avoid duplicates
+      return clone;
+    };
+
+    // Backward compatibility: getErrorIcon is now getIcon('error')
+    const getErrorIcon = () => getIcon('error');
+
+    const showErrorAlert = (message: string) => {
+      if (!messagesContainer) return;
+
+      messagesContainer.innerHTML = '';
+
+      const alertDiv = document.createElement('div');
+      alertDiv.setAttribute('role', 'alert');
+      alertDiv.className = 'alert alert-danger';
+
+      const icon = getErrorIcon();
+      if (icon) {
+        alertDiv.appendChild(icon);
+      }
+
+      const textSpan = document.createElement('span');
+      // Safe: textContent prevents XSS
+      textSpan.textContent = message;
+      alertDiv.appendChild(textSpan);
+
+      messagesContainer.appendChild(alertDiv);
+    };
+
+    const form = loginForm as HTMLFormElement | null;
+    const messagesContainer = document.getElementById('login-messages');
+    const emailInput = document.getElementById('email') as HTMLInputElement | null;
+    const passwordInput = document.getElementById('password') as HTMLInputElement | null;
+    const submitButton = document.getElementById('login-submit-button') as HTMLButtonElement | null;
+    const buttonText = submitButton?.querySelector('[data-button-text]');
+    const loadingSpinner = submitButton?.querySelector('[data-loading-spinner]');
+
+    if (!form || !emailInput || !passwordInput || !submitButton) {
+      console.error('Login form elements not found');
+    } else {
+      // Add autocomplete attributes for security, UX, and WebAuthn conditional UI
+      emailInput.setAttribute('autocomplete', 'username webauthn');
+      passwordInput.setAttribute('autocomplete', 'current-password');
+
+      emailInput.required = true;
+      passwordInput.required = true;
+
+      const inputs = form.querySelectorAll('input');
+      inputs.forEach((input) => {
+        input.addEventListener('input', () => {
+          if (messagesContainer) {
+            const existingError = messagesContainer.querySelector('[role="alert"]');
+            if (existingError) {
+              existingError.remove();
+            }
+          }
+        });
+      });
+
+      // Passkey conditional UI autofill (browser shows passkey suggestions in email field)
+      if (
+        typeof PublicKeyCredential !== 'undefined' &&
+        PublicKeyCredential.isConditionalMediationAvailable
+      ) {
+        PublicKeyCredential.isConditionalMediationAvailable()
+          .then((available) => {
+            if (available) {
+              authClient.signIn
+                .passkey({ autoFill: true })
+                .then((result) => {
+                  if (!result?.error) {
+                    window.location.href = passkeyDestination(result?.data);
+                  }
+                })
+                .catch(() => {
+                  // Conditional UI silently fails if user cancels or no passkeys
+                });
+            }
+          })
+          .catch(() => {});
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        if (messagesContainer) {
+          messagesContainer.innerHTML = '';
+        }
+
+        const errors = [];
+
+        if (!emailInput.value || !emailInput.checkValidity()) {
+          errors.push('Please enter a valid email address');
+        }
+
+        if (!passwordInput.value) {
+          errors.push('Please enter your password');
+        }
+
+        const captchaHeaders = buildCaptchaHeaders(form);
+        if (hasCaptchaWidget(form) && !captchaHeaders['x-captcha-response']) {
+          errors.push('Please complete the bot protection check');
+        }
+
+        if (errors.length > 0) {
+          showErrorAlert(errors.join(', '));
+          return;
+        }
+
+        if (buttonText) buttonText.classList.add('hidden');
+        if (loadingSpinner) loadingSpinner.classList.remove('hidden');
+        if (submitButton) submitButton.disabled = true;
+
+        try {
+          let shouldRedirectToTwoFactor = false;
+          const result = await authClient.signIn.email({
+            email: emailInput.value.trim(),
+            password: passwordInput.value,
+            rememberMe: (form.querySelector('[name="remember"]') as HTMLInputElement | null)
+              ?.checked,
+            callbackURL: redirectTo || '/dashboard',
+            fetchOptions: {
+              headers: captchaHeaders,
+              onSuccess(context) {
+                shouldRedirectToTwoFactor = context.data?.twoFactorRedirect === true;
+              },
+            },
+          });
+
+          if (result.error) {
+            showErrorAlert(result.error.message || 'Login failed. Please try again.');
+            return;
+          }
+
+          if (shouldRedirectToTwoFactor) {
+            window.location.href = twoFactorUrl;
+            return;
+          }
+
+          if (typeof result.data?.url === 'string' && result.data.url.length > 0) {
+            const safeTarget = sanitizeClientAuthNavigationTarget(result.data.url, {
+              currentOrigin: window.location.origin,
+            });
+
+            if (safeTarget) {
+              window.location.href = safeTarget;
+              return;
+            }
+
+            showErrorAlert(
+              'Received an invalid redirect target. Sending you to a safe page instead.'
+            );
+          }
+
+          window.location.href = redirectTo || '/dashboard';
+        } catch (error) {
+          console.error('Login error:', error);
+          showErrorAlert('An error occurred. Please try again.');
+        } finally {
+          if (buttonText) buttonText.classList.remove('hidden');
+          if (loadingSpinner) loadingSpinner.classList.add('hidden');
+          if (submitButton) submitButton.disabled = false;
+          resetCaptchaWidget();
+        }
+      });
+    }
+
+    const showInfoAlert = (message: string) => {
+      if (!messagesContainer) return;
+      messagesContainer.replaceChildren();
+      const alertDiv = document.createElement('div');
+      alertDiv.setAttribute('role', 'alert');
+      alertDiv.className = 'alert alert-info';
+      const icon = getIcon('info');
+      if (icon) {
+        alertDiv.appendChild(icon);
+      }
+      const textSpan = document.createElement('span');
+      textSpan.textContent = message;
+      alertDiv.appendChild(textSpan);
+      messagesContainer.appendChild(alertDiv);
+    };
+
+    const isPasskeyCancellation = (err: unknown): boolean => {
+      // DOMException: NotAllowedError is thrown when user cancels the WebAuthn ceremony
+      if (err instanceof DOMException && err.name === 'NotAllowedError') return true;
+      const msg = (err instanceof Error ? err.message : String(err)).toLowerCase();
+      return msg.includes('cancel') || msg.includes('abort') || msg.includes('not allowed');
+    };
+
+    const passkeyBtn = document.getElementById('passkey-signin-btn') as HTMLButtonElement | null;
+    if (passkeyBtn) {
+      passkeyBtn.addEventListener('click', async () => {
+        passkeyBtn.disabled = true;
+        const originalContent = passkeyBtn.innerHTML;
+        passkeyBtn.innerHTML = `<span class="${spinnerClass('sm')}"></span><span>Signing In...</span>`;
+
+        try {
+          const result = await authClient.signIn.passkey();
+
+          if (result?.error) {
+            const code = (result.error as { code?: string }).code || '';
+            const msg = result.error.message || '';
+
+            if (
+              code === 'PASSKEY_NOT_FOUND' ||
+              (code === 'AUTHENTICATION_FAILED' && msg.toLowerCase().includes('no passkey'))
+            ) {
+              showInfoAlert('No passkeys registered yet. Sign in with your password first.');
+            } else if (isPasskeyCancellation(msg)) {
+              showInfoAlert('Passkey sign-in was cancelled.');
+            } else {
+              showErrorAlert(msg || 'Passkey sign-in failed. Please try again.');
+            }
+            return;
+          }
+
+          window.location.href = passkeyDestination(result.data);
+        } catch (err) {
+          if (isPasskeyCancellation(err)) {
+            showInfoAlert('Passkey sign-in was cancelled.');
+          } else {
+            showErrorAlert('Passkey sign-in failed. Please try again.');
+          }
+        } finally {
+          passkeyBtn.disabled = false;
+          passkeyBtn.innerHTML = originalContent;
+        }
+      });
+    }
+  }
+
+  onPageReady(initLoginForm);
+</script>

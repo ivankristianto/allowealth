@@ -1,0 +1,78 @@
+---
+/**
+ * MfaEnableBanner Component
+ *
+ * Dismissible info banner encouraging users to enable MFA.
+ * Shown on dashboard when MFA is not enabled.
+ * Dismissal persisted in localStorage to avoid re-showing.
+ */
+
+import Button from '@/components/atoms/Button.astro';
+import { ShieldCheck, X } from '@lucide/astro';
+---
+
+<div
+  class="px-3 md:p-6 rounded-card border bg-info/10 border-info/20"
+  role="alert"
+  aria-live="polite"
+  data-mfa-enable-banner
+  id="mfa-enable-banner"
+>
+  <div class="flex items-center md:items-start gap-3">
+    <div class="text-info shrink-0 md:mt-0.5">
+      <ShieldCheck size={20} class="stroke-current" aria-hidden="true" />
+    </div>
+
+    <div class="flex-1 min-w-0">
+      <a
+        href="/settings/security"
+        class="md:hidden flex items-center min-h-11 text-sm font-semibold text-info"
+      >
+        <span class="truncate">Turn on two-step verification</span>
+      </a>
+      <div class="hidden md:block">
+        <p class="text-sm font-bold tracking-wide text-info leading-none mb-1.5">
+          Secure your account with two-step verification
+        </p>
+        <p class="text-base font-medium leading-relaxed text-ink">
+          Add extra protection.{' '}
+          <a href="/settings/security" class="link link-info font-semibold ml-1">
+            Turn on now
+          </a>
+        </p>
+      </div>
+    </div>
+
+    <Button
+      variant="ghost"
+      size="xs"
+      shape="circle"
+      className="rounded-lg h-11 min-h-11 w-11 min-w-11 -mr-2 md:-mt-2 shrink-0 border-0 text-ink/60 hover:text-ink"
+      aria-label="Dismiss two-step verification banner"
+      data-dismiss-mfa-banner
+    >
+      <X size={16} class="stroke-current" aria-hidden="true" />
+    </Button>
+  </div>
+</div>
+
+<script>
+  function initMfaBanner() {
+    const banner = document.getElementById('mfa-enable-banner');
+    if (!banner) return;
+
+    if (localStorage.getItem('mfa-banner-dismissed') === 'true') {
+      banner.style.display = 'none';
+      return;
+    }
+
+    const dismissButton = banner.querySelector('[data-dismiss-mfa-banner]');
+    dismissButton?.addEventListener('click', () => {
+      localStorage.setItem('mfa-banner-dismissed', 'true');
+      banner.style.display = 'none';
+    });
+  }
+
+  initMfaBanner();
+  document.addEventListener('astro:page-load', initMfaBanner);
+</script>

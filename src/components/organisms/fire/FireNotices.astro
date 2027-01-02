@@ -1,0 +1,79 @@
+---
+/** What the figures leave out or rest on: missing exchange rates and balances that have gone stale. */
+import { Clock, TriangleAlert } from '@lucide/astro';
+import type { Currency } from '@/lib/constants/currency';
+import type { StaleAccount } from '@/lib/contracts/fire-analytics';
+import { formatMoneyString } from '@/lib/fire/format';
+import { dayLabel } from '@/lib/fire/report-view';
+
+interface Props {
+  currency: Currency;
+  missingFx: Currency[];
+  staleAccounts: StaleAccount[];
+  staleDays: number;
+  ratesHref: string;
+  rangeRejected: boolean;
+}
+
+const { currency, missingFx, staleAccounts, staleDays, ratesHref, rangeRejected } = Astro.props;
+const list = (items: string[]) =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+---
+
+{rangeRejected && (
+  <p class="alert alert-warning text-sm" role="status" data-fire-range-rejected>
+    That range could not be used, so the last 12 months are shown. A custom range needs a start
+    month on or before its end month, within the last five years.
+  </p>
+)}
+
+{missingFx.length > 0 && (
+  <div class="alert alert-warning text-sm" role="status" data-fire-missing-fx>
+    <TriangleAlert size={20} class="shrink-0" aria-hidden="true" />
+    <p>
+      {list(missingFx)} amounts are left out of every total on this page, because no{' '}
+      {list(missingFx)} to {currency} exchange rate is stored.{' '}
+      <a href={ratesHref} class="-my-3 inline-block py-3 font-bold underline underline-offset-2">
+        Add exchange rates
+      </a>
+    </p>
+  </div>
+)}
+
+{staleAccounts.length > 0 && (
+  <details class="rounded-card border border-edge bg-surface" data-fire-stale>
+    <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm sm:px-4">
+      <Clock size={18} class="shrink-0 text-warning" aria-hidden="true" />
+      <span class="min-w-0 flex-1">
+        <span class="font-semibold">
+          {staleAccounts.length === 1
+            ? '1 account balance is'
+            : `${staleAccounts.length} account balances are`}{' '}
+          more than {staleDays} days old.
+        </span>{' '}
+        <span class="text-ink-muted">Net worth and runway use them as they stand.</span>
+      </span>
+      <span class="shrink-0 font-semibold underline underline-offset-2">Review</span>
+    </summary>
+    <ul>
+      {staleAccounts.map((account) => (
+        <li class="border-t border-edge">
+          <a
+            href={`/accounts/${account.id}`}
+            class="flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-surface-raised sm:px-4"
+          >
+            <span class="min-w-0">
+              <span class="block font-semibold wrap-anywhere">{account.name}</span>
+              <span class="block text-ink-muted">
+                Updated {dayLabel(account.last_updated)}, {account.days_since_update} days ago
+              </span>
+            </span>
+            <span class="shrink-0 font-mono tabular-nums whitespace-nowrap">
+              {formatMoneyString(account.balance, account.currency)}
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </details>
+)}

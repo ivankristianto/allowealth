@@ -1,0 +1,131 @@
+# Account Schema
+Account:
+  type: object
+  description: An account row as stored. Every column is returned; empty values are `null`.
+  required:
+    - id
+    - workspace_id
+    - created_by_user_id
+    - name
+    - type
+    - account_class
+    - category_id
+    - balance
+    - initial_balance
+    - currency
+    - credit_limit
+    - statement_day
+    - due_day
+    - card_bills_from
+    - is_cash_account
+    - status
+    - closed_at
+    - closed_by_user_id
+    - last_updated
+    - deleted_at
+    - created_at
+    - updated_at
+  properties:
+    id:
+      type: string
+    workspace_id:
+      type: string
+    created_by_user_id:
+      type: string
+      description: Owner of the account. The `owner` filter on GET /api/accounts matches this field.
+    name:
+      type: string
+    type:
+      type: string
+      enum: [cash, bank_account, e_wallet, mutual_fund, bond, crypto, stock, gold, insurance_cash_value, retirement, time_deposit, other, credit_card, loan]
+    account_class:
+      type: string
+      enum: [liquid, non_liquid, debt]
+      description: >-
+        Derived from `type`: cash, bank_account and e_wallet are liquid; credit_card and loan are
+        debt; everything else is non_liquid.
+    category_id:
+      type: string
+      nullable: true
+      description: Account category ID (see /api/account-categories)
+    balance:
+      type: string
+      pattern: '^-?\d+(\.\d{1,2})?$'
+      description: >-
+        Decimal string, to keep precision. Debt accounts store the amount owed as a positive
+        number. A transfer does not check for sufficient funds, so a balance can be negative.
+      example: '1500000.50'
+    face_value:
+      type: string
+      nullable: true
+      description: >-
+        On GET /api/accounts and GET /api/accounts/{id} only. The face value of a bond, from
+        `principal` of its schedule, as a decimal string. `balance` stays the value now and is the
+        number net worth uses. `null` for a time deposit, and when no schedule is saved.
+      example: '40000'
+    purchase_price:
+      type: string
+      nullable: true
+      description: >-
+        On GET /api/accounts and GET /api/accounts/{id} only. The total paid for the face value
+        held, from the same schedule. `null` when it is not known.
+      example: '38800'
+    initial_balance:
+      type: string
+      nullable: true
+      description: Opening balance at creation, as a decimal string
+    currency:
+      type: string
+      enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+    credit_limit:
+      type: string
+      nullable: true
+      description: Credit limit as a decimal string. No API writes it, so it is usually `null`.
+    statement_day:
+      type: integer
+      nullable: true
+      description: Credit cards only. Day of the month the statement closes, 1 to 31.
+    due_day:
+      type: integer
+      nullable: true
+      description: >-
+        Credit cards only. Day of the month the bill is due; on or before `statement_day` it
+        falls in the following month.
+    card_bills_from:
+      type: string
+      format: date
+      nullable: true
+      description: >-
+        Credit cards only. The workspace day the statement and due days were first set; statements
+        that closed before it are not bills.
+    is_cash_account:
+      type: boolean
+      description: Legacy flag. No API writes it, so it is usually `false`; use `type` instead.
+    status:
+      type: string
+      enum: [active, closed]
+      description: Account lifecycle status
+    closed_at:
+      type: string
+      format: date-time
+      nullable: true
+      description: Timestamp when the account was closed
+    closed_by_user_id:
+      type: string
+      nullable: true
+      description: ID of the user who closed the account
+    last_updated:
+      type: string
+      format: date-time
+      description: When the balance was last recorded
+    deleted_at:
+      type: string
+      format: date-time
+      nullable: true
+      description: Soft-delete timestamp. Always `null` in responses, since deleted rows are filtered out.
+    created_at:
+      type: string
+      format: date-time
+    updated_at:
+      type: string
+      format: date-time

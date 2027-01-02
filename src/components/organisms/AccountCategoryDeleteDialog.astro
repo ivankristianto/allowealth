@@ -1,0 +1,122 @@
+---
+/**
+ * AccountCategoryDeleteDialog Component
+ *
+ * Confirmation dialog for deleting account categories.
+ *
+ * @param {string} id - Dialog ID
+ */
+
+import ConfirmationModal from '../molecules/ConfirmationModal.astro';
+
+export interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+---
+
+<div data-account-category-delete-dialog-container data-id={id} data-category-id="">
+  <ConfirmationModal
+    id={id}
+    title="Delete Category"
+    description="This action cannot be undone."
+    confirmLabel="Delete"
+    confirmVariant="error"
+    confirmLoadingLabel="Deleting..."
+    iconVariant="error"
+    confirmTestId="confirm-delete-btn"
+  >
+    <div slot="details" class="p-4 bg-surface-raised/50 rounded-2xl border border-edge">
+      <p class="text-xs uppercase tracking-widest text-ink/50 font-medium">Category</p>
+      <p class="text-base font-bold text-ink mt-2" data-category-name></p>
+      <p class="text-sm text-ink/60 mt-1" data-category-meta></p>
+    </div>
+
+    <p slot="details" class="text-ink/70 text-sm">
+      Accounts assigned to this category must be reassigned before deletion.
+    </p>
+  </ConfirmationModal>
+</div>
+
+<script>
+  import { addToast } from '@/lib/stores/toastStore';
+  import { getCsrfHeaders } from '@/lib/csrf-client';
+  import { ACCOUNT_CATEGORIES_CHANGED } from '@/lib/accounts/category-events';
+  import {
+    clearConfirmError,
+    closeConfirmationModal,
+    getConfirmationModalElements,
+    resetConfirmationModal,
+    setConfirmLoading,
+    showConfirmError,
+  } from '@/components/molecules/ConfirmationModal.client';
+
+  const initializedContainers = new WeakSet<Element>();
+
+  function initAccountCategoryDeleteDialogs() {
+    document
+      .querySelectorAll('[data-account-category-delete-dialog-container]')
+      .forEach((container) => {
+        if (initializedContainers.has(container)) return;
+        initializedContainers.add(container);
+
+        const id = container.getAttribute('data-id');
+        if (!id) return;
+
+        const { modal, confirmButton, cancelButton, errorElement } = getConfirmationModalElements(
+          container,
+          id
+        );
+
+        if (!modal || !confirmButton) return;
+
+        cancelButton?.addEventListener('click', () => {
+          resetConfirmationModal(confirmButton, errorElement);
+          closeConfirmationModal(modal);
+        });
+
+        confirmButton.addEventListener('click', async () => {
+          // Get category ID from container data attribute (set by page script)
+          const categoryId = container.getAttribute('data-category-id') || '';
+          if (!categoryId) return;
+
+          clearConfirmError(errorElement);
+
+          setConfirmLoading(confirmButton, true);
+
+          try {
+            const response = await fetch(`/api/account-categories/${categoryId}`, {
+              method: 'DELETE',
+              headers: getCsrfHeaders(),
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || !result.success) {
+              const errorMessage = result.error?.message || 'Failed to delete category';
+              throw new Error(errorMessage);
+            }
+
+            addToast('Category deleted successfully!', 'success');
+            closeConfirmationModal(modal);
+
+            document.dispatchEvent(new CustomEvent(ACCOUNT_CATEGORIES_CHANGED));
+          } catch (err) {
+            const message = err instanceof Error ? err.message : 'Failed to delete category';
+            showConfirmError(errorElement, message);
+          } finally {
+            setConfirmLoading(confirmButton, false);
+          }
+        });
+      });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAccountCategoryDeleteDialogs);
+  } else {
+    initAccountCategoryDeleteDialogs();
+  }
+
+  document.addEventListener('astro:page-load', initAccountCategoryDeleteDialogs);
+</script>

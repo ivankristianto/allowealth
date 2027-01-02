@@ -1,0 +1,165 @@
+---
+import Drawer from '../molecules/Drawer.astro';
+import TransactionEntryForm from '../molecules/TransactionEntryForm.astro';
+import TransferEntryForm from '../molecules/TransferEntryForm.astro';
+import { ArrowRightLeft, CircleMinus, CirclePlus } from '@lucide/astro';
+import type { Currency } from '@/lib/constants/currency';
+
+export interface Props {
+  categories: Array<{ id: string; name: string; type: string; currency?: string }>;
+  accounts: Array<{
+    id: string;
+    name: string;
+    type: string;
+    account_class: string;
+    balance_recorded_on?: string | null;
+  }>;
+  categoryUsageCounts?: Array<{ category_id: string; count: number }>;
+  activeCurrency?: Currency;
+  /** Workspace IANA zone that decides the default "today" date */
+  timeZone?: string;
+}
+
+const { categories, accounts, categoryUsageCounts = [], activeCurrency, timeZone } = Astro.props;
+---
+
+<Drawer id="transaction-drawer" title="Add Transaction" width="w-full sm:max-w-md">
+  <!-- Tabs -->
+  <div
+    class="grid grid-cols-3 gap-1 p-1 bg-surface-raised rounded-lg mb-5"
+    role="tablist"
+    aria-label="Transaction type"
+    data-active-currency={activeCurrency}
+  >
+    <button
+      id="drawer-tab-expense"
+      type="button"
+      class="button h-11 min-h-11 rounded-md border-none bg-surface shadow-sm text-ink font-bold transition-all flex gap-1.5 text-xs"
+      data-tab="expense"
+      role="tab"
+      aria-selected="true"
+      aria-controls="drawer-expense-form"
+      tabindex="0"
+    >
+      <CircleMinus size={15} class="text-danger" />
+      <span>Expense</span>
+    </button>
+    <button
+      id="drawer-tab-income"
+      type="button"
+      class="button h-11 min-h-11 rounded-md border-none bg-transparent text-ink/70 font-medium hover:bg-surface-strong transition-all flex gap-1.5 text-xs"
+      data-tab="income"
+      role="tab"
+      aria-selected="false"
+      aria-controls="drawer-income-form"
+      tabindex="-1"
+    >
+      <CirclePlus size={15} class="text-success" />
+      <span>Income</span>
+    </button>
+    <button
+      id="drawer-tab-transfer"
+      type="button"
+      class="button h-11 min-h-11 rounded-md border-none bg-transparent text-ink/70 font-medium hover:bg-surface-strong transition-all flex gap-1.5 text-xs"
+      data-tab="transfer"
+      role="tab"
+      aria-selected="false"
+      aria-controls="drawer-transfer-form"
+      tabindex="-1"
+    >
+      <ArrowRightLeft size={15} class="text-info" />
+      <span>Transfer</span>
+    </button>
+  </div>
+
+  <!-- Forms -->
+  <!-- Expense Form -->
+  <div
+    id="drawer-expense-form"
+    class="block"
+    role="tabpanel"
+    aria-labelledby="drawer-tab-expense"
+    aria-hidden="false"
+  >
+    <TransactionEntryForm
+      type="expense"
+      mode="create"
+      action="/api/transactions"
+      categories={categories}
+      accounts={accounts}
+      categoryUsageCounts={categoryUsageCounts}
+      activeCurrency={activeCurrency}
+      timeZone={timeZone}
+      bulk={true}
+      formId="drawer-form-expense"
+    />
+  </div>
+
+  <!-- Income Form -->
+  <div
+    id="drawer-income-form"
+    class="hidden"
+    role="tabpanel"
+    aria-labelledby="drawer-tab-income"
+    aria-hidden="true"
+  >
+    <TransactionEntryForm
+      type="income"
+      mode="create"
+      action="/api/transactions"
+      categories={categories}
+      accounts={accounts}
+      categoryUsageCounts={categoryUsageCounts}
+      activeCurrency={activeCurrency}
+      timeZone={timeZone}
+      bulk={true}
+      formId="drawer-form-income"
+    />
+  </div>
+
+  <div
+    id="drawer-transfer-form"
+    class="hidden"
+    role="tabpanel"
+    aria-labelledby="drawer-tab-transfer"
+    aria-hidden="true"
+  >
+    <TransferEntryForm
+      formId="drawer-form-transfer"
+      accounts={accounts}
+      activeCurrency={activeCurrency}
+      timeZone={timeZone}
+    />
+  </div>
+
+  <!-- Recently Added Section: hidden until the first entry of the session -->
+  <div class="mt-5 pt-4 border-t border-edge-subtle hidden" data-recent-section>
+    <div class="flex items-center justify-between mb-2">
+      <h3 class="font-semibold text-xs uppercase tracking-wider text-ink-muted">Just Added</h3>
+      <span class="text-xs text-ink/40 font-medium" id="session-summary">
+        <span id="session-count">0</span> items
+      </span>
+    </div>
+
+    <ul id="drawer-recent-list" class="space-y-1.5">
+      <!-- Items will be injected here -->
+    </ul>
+  </div>
+</Drawer>
+
+<!-- Templates for dynamic list items -->
+<template id="icon-expense">
+  <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-danger/10 text-danger shrink-0">
+    <CircleMinus size={16} class="stroke-current" aria-hidden="true" />
+  </div>
+</template>
+
+<template id="icon-income">
+  <div class="w-8 h-8 rounded-lg flex items-center justify-center bg-success/10 text-success shrink-0">
+    <CirclePlus size={16} class="stroke-current" aria-hidden="true" />
+  </div>
+</template>
+
+<script>
+  import './TransactionDrawer.client';
+</script>

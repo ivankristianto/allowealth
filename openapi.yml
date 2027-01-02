@@ -1,0 +1,581 @@
+openapi: 3.1.0
+info:
+  title: Expenses API
+  description: |
+    Personal and family financial application API for expense tracking, budgeting,
+    account management, and financial forecasting.
+
+    **Authentication:**
+    Most endpoints require session-based authentication via the `better-auth.session_token`
+    HTTP-only cookie. Authentication is mounted through the Better Auth catch-all route at
+    `/api/auth/*`, with `/api/auth/verify-email` remaining app-owned.
+
+    **App passwords:**
+    Scripts and AI agents can call a fixed set of REST operations with an app password sent as
+    `Authorization: Bearer aw_pat_...` (see the `bearerAuth` security scheme). Operations that
+    accept one list `bearerAuth` in their `security` and name the permission they need in
+    `x-required-permission`; every other operation returns 403 for app passwords. Start with
+    `GET /api/openapi.json`: fetched with an app password, it lists only the operations that
+    token may call. `GET /api/app-password/self` describes the token itself.
+
+    Common public auth endpoints used by the app:
+    - `POST /api/auth/sign-up/email`
+    - `POST /api/auth/sign-in/email`
+    - `POST /api/auth/sign-in/social`
+    - `GET|POST /api/auth/callback/{id}`
+    - `POST /api/auth/request-password-reset`
+    - `POST /api/auth/reset-password`
+    - `GET /api/auth/verify-email`
+
+    **Request IDs:**
+    Responses carry an `X-Request-Id` header that matches `request_id` in the server log, except
+    `GET /api/ready` and requests rejected before they reach the app, such as malformed URLs. A valid W3C `traceparent` request header sets it.
+
+    **Response Format:**
+    App-owned JSON endpoints generally follow a standard envelope, while Better Auth
+    endpoints return library-managed payloads documented per operation.
+
+    Example app-owned response:
+    ```json
+    {
+      "success": true|false,
+      "data": { ... },    // On success
+      "error": {          // On error
+        "message": "Error description",
+        "code": "ERROR_CODE",
+        "details": { ... }
+      }
+    }
+    ```
+
+    **Note:** This OpenAPI specification must be updated whenever API changes are made.
+    See openapi/README.md for documentation on the modular structure.
+  version: 1.0.0
+  license:
+    name: MIT
+    url: https://opensource.org/license/mit
+  contact:
+    name: Ivan
+    email: ivan@example.com
+
+servers:
+  - url: http://localhost:4321
+    description: Local development server
+  - url: https://expenses.example.com
+    description: Production server
+
+tags:
+  - name: Authentication
+    description: User authentication and session management
+  - name: User
+    description: User profile and settings management
+  - name: Workspace
+    description: Workspace management (settings, members, invitations)
+  - name: Dashboard
+    description: Regions of the Dashboard page
+  - name: Transactions
+    description: Transaction management (income and expenses)
+  - name: Categories
+    description: Category management for budgeting
+  - name: Accounts
+    description: Account tracking and management
+  - name: Budget
+    description: Budget overview and alerts
+  - name: Forecast
+    description: Wealth trajectory forecasting and projections
+  - name: Reports
+    description: Financial intelligence reports (monthly and yearly aggregations)
+  - name: Recurring
+    description: Recurring template and occurrence management
+  - name: Exchange Rates
+    description: Monthly exchange rates used to convert between workspace currencies
+  - name: FIRE
+    description: Settings behind the FIRE summary
+  - name: Sinking Funds
+    description: Sinking funds and the safe-to-spend figure
+  - name: Schedule
+    description: Income scheduled from holdings and expenses from recurring templates, by calendar year
+  - name: Admin
+    description: Admin-only endpoints for system monitoring and diagnostics
+  - name: Meta
+    description: Machine-readable description of this API
+
+paths:
+  /api/auth/sign-up/email:
+    $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1sign-up~1email'
+  /api/auth/sign-in/email:
+    $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1sign-in~1email'
+  /api/auth/sign-in/social:
+    $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1sign-in~1social'
+  /api/auth/callback/{id}:
+    $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1callback~1{id}'
+  /api/auth/sign-out:
+    $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1sign-out'
+  /api/auth/two-factor/enable:
+    $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1enable'
+  /api/app-lock:
+    $ref: './openapi/paths/app-lock.yml#/paths/~1api~1app-lock'
+  /api/auth/two-factor/verify-totp:
+    $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1verify-totp'
+  /api/auth/two-factor/verify-backup-code:
+    $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1verify-backup-code'
+  /api/auth/two-factor/disable:
+    $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1disable'
+  /api/auth/two-factor/start-replacement:
+    $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1start-replacement'
+  /api/auth/two-factor/finish-replacement:
+    $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1finish-replacement'
+  /api/auth/two-factor/generate-backup-codes:
+    $ref: './openapi/paths/mfa.yml#/paths/~1api~1auth~1two-factor~1generate-backup-codes'
+  /api/auth/passkey/update-passkey:
+    $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1passkey~1update-passkey'
+  /api/auth/request-password-reset:
+    $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1request-password-reset'
+  /api/auth/reset-password:
+    $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1reset-password'
+  /api/auth/verify-email:
+    $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1verify-email'
+  /api/auth/link-social:
+    $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1link-social'
+  /api/auth/unlink-account:
+    $ref: './openapi/paths/auth.yml#/paths/~1api~1auth~1unlink-account'
+
+  /api/user/profile:
+    $ref: './openapi/paths/user.yml#/paths/~1api~1user~1profile'
+  /api/user/sessions:
+    $ref: './openapi/paths/user.yml#/paths/~1api~1user~1sessions'
+  /api/user/password:
+    $ref: './openapi/paths/user.yml#/paths/~1api~1user~1password'
+  /api/security/activity:
+    $ref: './openapi/paths/security.yml#/paths/~1api~1security~1activity'
+  /api/security/audit-logs:
+    $ref: './openapi/paths/security.yml#/paths/~1api~1security~1audit-logs'
+  # Workspace endpoints
+  /api/workspace/settings:
+    $ref: './openapi/paths/workspace.yml#/paths/~1api~1workspace~1settings'
+  /api/workspace/members:
+    $ref: './openapi/paths/workspace.yml#/paths/~1api~1workspace~1members'
+  /api/workspace/members/{memberId}:
+    $ref: './openapi/paths/workspace.yml#/paths/~1api~1workspace~1members~1{memberId}'
+  /api/workspace/invitations:
+    $ref: './openapi/paths/workspace.yml#/paths/~1api~1workspace~1invitations'
+  /api/workspace/invitations/{invitationId}:
+    $ref: './openapi/paths/workspace.yml#/paths/~1api~1workspace~1invitations~1{invitationId}'
+
+  /api/onboarding/budgets:
+    $ref: './openapi/paths/onboarding.yml#/paths/~1api~1onboarding~1budgets'
+  /api/onboarding/skip-first-expense:
+    $ref: './openapi/paths/onboarding.yml#/paths/~1api~1onboarding~1skip-first-expense'
+
+  /api/transactions:
+    $ref: './openapi/paths/transactions.yml#/paths/~1api~1transactions'
+  /api/transactions/{id}:
+    $ref: './openapi/paths/transactions.yml#/paths/~1api~1transactions~1{id}'
+  /api/transactions/{id}/history:
+    $ref: './openapi/paths/transactions.yml#/paths/~1api~1transactions~1{id}~1history'
+  /api/transactions/export:
+    $ref: './openapi/paths/transactions.yml#/paths/~1api~1transactions~1export'
+  /api/transactions/import:
+    $ref: './openapi/paths/transactions.yml#/paths/~1api~1transactions~1import'
+  /api/transactions/bulk:
+    $ref: './openapi/paths/transactions.yml#/paths/~1api~1transactions~1bulk'
+
+  /api/categories:
+    $ref: './openapi/paths/categories.yml#/paths/~1api~1categories'
+  /api/categories/{id}:
+    $ref: './openapi/paths/categories.yml#/paths/~1api~1categories~1{id}'
+
+  /api/account-categories:
+    $ref: './openapi/paths/account-categories.yml#/paths/~1api~1account-categories'
+  /api/account-categories/{id}:
+    $ref: './openapi/paths/account-categories.yml#/paths/~1api~1account-categories~1{id}'
+
+  /api/accounts:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts'
+  /api/accounts/{id}:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}'
+  /api/accounts/{id}/balance:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1balance'
+  /api/accounts/{id}/history:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1history'
+  /api/accounts/closed:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1closed'
+  /api/accounts/{id}/close:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1close'
+  /api/accounts/{id}/time-deposit/rollover:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1time-deposit~1rollover'
+  /api/accounts/{id}/time-deposit/close:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1time-deposit~1close'
+  /api/accounts/{id}/reopen:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1reopen'
+  /api/accounts/{id}/transfer-owner:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1transfer-owner'
+  /api/accounts/transfer:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1transfer'
+  /api/accounts/transfer/{id}:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1transfer~1{id}'
+  /api/entry-accounts:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1entry-accounts'
+  /api/accounts/{id}/cashflows:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1cashflows'
+  /api/accounts/{id}/cashflows/{cashflowId}:
+    $ref: './openapi/paths/accounts.yml#/paths/~1api~1accounts~1{id}~1cashflows~1{cashflowId}'
+  # Budget CRUD endpoints (new)
+  /api/budgets:
+    $ref: './openapi/paths/budgets.yml#/paths/~1api~1budgets'
+  /api/budgets/{id}:
+    $ref: './openapi/paths/budgets.yml#/paths/~1api~1budgets~1{id}'
+  /api/budgets/copy:
+    $ref: './openapi/paths/budgets.yml#/paths/~1api~1budgets~1copy'
+  /api/budgets/initialize:
+    $ref: './openapi/paths/budgets.yml#/paths/~1api~1budgets~1initialize'
+
+  # Budget overview endpoints
+  /api/budget/overview:
+    $ref: './openapi/paths/budget.yml#/paths/~1api~1budget~1overview'
+  /api/budget/history:
+    $ref: './openapi/paths/budget.yml#/paths/~1api~1budget~1history'
+  /api/budget/category-trends:
+    $ref: './openapi/paths/budget.yml#/paths/~1api~1budget~1category-trends'
+  /api/budget/category/{id}/remaining:
+    $ref: './openapi/paths/budget.yml#/paths/~1api~1budget~1category~1{id}~1remaining'
+  /api/budget/import:
+    $ref: './openapi/paths/budget.yml#/paths/~1api~1budget~1import'
+  /api/budget/export:
+    $ref: './openapi/paths/budget.yml#/paths/~1api~1budget~1export'
+
+  /api/forecast:
+    $ref: './openapi/paths/forecast.yml#/paths/~1api~1forecast'
+
+  /api/reports:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports'
+  /api/reports/expenses:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1expenses'
+  /api/reports/income:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1income'
+  /api/reports/members:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1members'
+  /api/reports/category-drilldown:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1category-drilldown'
+  /api/reports/fire:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1fire'
+  /api/reports/fire/projection:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1fire~1projection'
+  /api/reports/fire/next-deposit:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1fire~1next-deposit'
+  /api/reports/monthly-summary:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1monthly-summary'
+  /api/reports/net-worth-breakdown:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1net-worth-breakdown'
+  /api/reports/investment-performance:
+    $ref: './openapi/paths/reports.yml#/paths/~1api~1reports~1investment-performance'
+  /api/settings/fire:
+    $ref: './openapi/paths/settings.yml#/paths/~1api~1settings~1fire'
+  /api/exchange-rates:
+    $ref: './openapi/paths/exchange-rates.yml#/paths/~1api~1exchange-rates'
+  /api/exchange-rates/{id}:
+    $ref: './openapi/paths/exchange-rates.yml#/paths/~1api~1exchange-rates~1{id}'
+  /api/sinking-funds:
+    $ref: './openapi/paths/sinking-funds.yml#/paths/~1api~1sinking-funds'
+  /api/sinking-funds/{id}:
+    $ref: './openapi/paths/sinking-funds.yml#/paths/~1api~1sinking-funds~1{id}'
+  /api/sinking-funds/safe-to-spend:
+    $ref: './openapi/paths/sinking-funds.yml#/paths/~1api~1sinking-funds~1safe-to-spend'
+  /api/accounts/{id}/schedule:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1accounts~1{id}~1schedule'
+  /api/accounts/{id}/schedule/overrides/{month}:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1accounts~1{id}~1schedule~1overrides~1{month}'
+  /api/accounts/{id}/schedule/rate-steps:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1accounts~1{id}~1schedule~1rate-steps'
+  /api/accounts/{id}/schedule/rate-steps/{stepId}:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1accounts~1{id}~1schedule~1rate-steps~1{stepId}'
+  /api/schedule:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule'
+  /api/schedule/expenses:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1expenses'
+  /api/schedule/settings:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1settings'
+  /api/schedule/receipts:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1receipts'
+  /api/schedule/receipts/{transactionId}:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1receipts~1{transactionId}'
+  /api/schedule/payments:
+    $ref: './openapi/paths/schedule.yml#/paths/~1api~1schedule~1payments'
+  /api/recurring:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring'
+  /api/recurring/{id}:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1{id}'
+  /api/recurring/{id}/pause:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1{id}~1pause'
+  /api/recurring/{id}/resume:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1{id}~1resume'
+  /api/recurring/{id}/cancel:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1{id}~1cancel'
+  /api/recurring/{id}/complete:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1{id}~1complete'
+  /api/recurring/occurrences:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1occurrences'
+  /api/recurring/occurrences/{id}/confirm:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1occurrences~1{id}~1confirm'
+  /api/recurring/occurrences/{id}/skip:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1occurrences~1{id}~1skip'
+  /api/recurring/calendar:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1calendar'
+  /api/recurring/forecast:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1forecast'
+  /api/dashboard:
+    $ref: './openapi/paths/dashboard.yml#/paths/~1api~1dashboard'
+  /api/recurring/overview:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1overview'
+  /api/recurring/stats:
+    $ref: './openapi/paths/recurring.yml#/paths/~1api~1recurring~1stats'
+
+  /api/ready:
+    $ref: './openapi/paths/meta.yml#/paths/~1api~1ready'
+  /api/openapi.json:
+    $ref: './openapi/paths/meta.yml#/paths/~1api~1openapi.json'
+  /api/app-password/self:
+    $ref: './openapi/paths/meta.yml#/paths/~1api~1app-password~1self'
+
+  # Admin endpoints
+  /api/admin/diagnostics:
+    $ref: './openapi/paths/admin-diagnostics.yml#/paths/~1api~1admin~1diagnostics'
+components:
+  securitySchemes:
+    sessionAuth:
+      type: apiKey
+      in: cookie
+      name: better-auth.session_token
+      description: >-
+        Better Auth session cookie used by middleware-backed authentication. POST, PUT, PATCH and
+        DELETE requests with a session also need an `X-CSRF-Token` header matching the
+        `csrf_token` cookie.
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: |
+        App password sent as `Authorization: Bearer aw_pat_...`. Create one in the app under
+        Security > App Passwords.
+
+        - Permissions: each allowed route and method needs one `resource:action` permission, such
+          as `transactions:read` or `transactions:create`. HEAD needs the same permission as GET.
+          A `read` token holds every `:read` permission; a `read-write` token holds them all.
+          Each operation names its permission in `x-required-permission`, or `any` for
+          `GET /api/openapi.json` and `GET /api/app-password/self`, which need none.
+        - Deny by default: only operations that list `bearerAuth` in their `security` accept app
+          passwords. Any other route or method returns 403 `APP_PASSWORD_ROUTE_NOT_ALLOWED`. A
+          token without the needed permission returns 403 `APP_PASSWORD_PERMISSION_MISSING`
+          with the permission in `error.details.permission`.
+        - An invalid, expired or revoked token, or a Bearer token without the `aw_pat_` prefix,
+          returns 401 `APP_PASSWORD_INVALID`.
+        - A Bearer request ignores cookies and needs no CSRF header.
+        - Rate limit: 60 requests per minute per token. Over the limit returns 429
+          `RATE_LIMIT_EXCEEDED` with a `Retry-After` header. Responses carry
+          `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`.
+        - The token acts as the member who created it, in that member's workspace.
+
+  parameters:
+    IdParameter:
+      $ref: './openapi/parameters/common.yml#/IdParameter'
+
+  responses:
+    BadRequest:
+      $ref: './openapi/responses/common.yml#/BadRequest'
+    Unauthorized:
+      $ref: './openapi/responses/common.yml#/Unauthorized'
+    Forbidden:
+      $ref: './openapi/responses/common.yml#/Forbidden'
+    NotFound:
+      $ref: './openapi/responses/common.yml#/NotFound'
+    UnsupportedMediaType:
+      $ref: './openapi/responses/common.yml#/UnsupportedMediaType'
+    TooManyRequests:
+      $ref: './openapi/responses/common.yml#/TooManyRequests'
+    InternalServerError:
+      $ref: './openapi/responses/common.yml#/InternalServerError'
+
+  schemas:
+    ApiErrorResponse:
+      $ref: './openapi/schemas/ApiErrorResponse.yml#/ApiResponse'
+    ErrorResponse:
+      $ref: './openapi/schemas/ErrorResponse.yml#/ErrorResponse'
+    ValidationIssue:
+      $ref: './openapi/schemas/ErrorResponse.yml#/ValidationIssue'
+
+    # Authentication Schemas
+    Password:
+      $ref: './openapi/schemas/Password.yml#/Password'
+    SignupRequest:
+      $ref: './openapi/schemas/SignupRequest.yml#/SignupRequest'
+    LoginRequest:
+      $ref: './openapi/schemas/LoginRequest.yml#/LoginRequest'
+    ForgotPasswordRequest:
+      $ref: './openapi/schemas/ForgotPasswordRequest.yml#/ForgotPasswordRequest'
+    # User Schemas
+    UpdateUserProfileRequest:
+      $ref: './openapi/schemas/UpdateUserProfileRequest.yml#/UpdateUserProfileRequest'
+    UserProfileResponse:
+      $ref: './openapi/schemas/UserProfileResponse.yml#/UserProfileResponse'
+    UpdatePasswordRequest:
+      $ref: './openapi/schemas/UpdatePasswordRequest.yml#/UpdatePasswordRequest'
+    PasswordUpdateResponse:
+      $ref: './openapi/schemas/PasswordUpdateResponse.yml#/PasswordUpdateResponse'
+
+    # Workspace Schemas
+    Workspace:
+      $ref: './openapi/schemas/Workspace.yml#/Workspace'
+    WorkspaceSettings:
+      $ref: './openapi/schemas/WorkspaceSettings.yml#/WorkspaceSettings'
+    WorkspaceSettingsResponse:
+      $ref: './openapi/schemas/WorkspaceSettingsResponse.yml#/WorkspaceSettingsResponse'
+    UpdateWorkspaceSettingsRequest:
+      $ref: './openapi/schemas/UpdateWorkspaceSettingsRequest.yml#/UpdateWorkspaceSettingsRequest'
+    WorkspaceMember:
+      $ref: './openapi/schemas/WorkspaceMember.yml#/WorkspaceMember'
+    WorkspaceMembersResponse:
+      $ref: './openapi/schemas/WorkspaceMembersResponse.yml#/WorkspaceMembersResponse'
+    WorkspaceMemberDeleteResponse:
+      $ref: './openapi/schemas/WorkspaceMemberDeleteResponse.yml#/WorkspaceMemberDeleteResponse'
+    WorkspaceInvitation:
+      $ref: './openapi/schemas/WorkspaceInvitation.yml#/WorkspaceInvitation'
+    CreateWorkspaceInvitationRequest:
+      $ref: './openapi/schemas/CreateWorkspaceInvitationRequest.yml#/CreateWorkspaceInvitationRequest'
+    WorkspaceInvitationResponse:
+      $ref: './openapi/schemas/WorkspaceInvitationResponse.yml#/WorkspaceInvitationResponse'
+    WorkspaceInvitationsListResponse:
+      $ref: './openapi/schemas/WorkspaceInvitationsListResponse.yml#/WorkspaceInvitationsListResponse'
+    WorkspaceInvitationDeleteResponse:
+      $ref: './openapi/schemas/WorkspaceInvitationDeleteResponse.yml#/WorkspaceInvitationDeleteResponse'
+
+    # Transaction Schemas
+    Transaction:
+      $ref: './openapi/schemas/Transaction.yml#/Transaction'
+    CreateTransactionRequest:
+      $ref: './openapi/schemas/CreateTransactionRequest.yml#/CreateTransactionRequest'
+    UpdateTransactionRequest:
+      $ref: './openapi/schemas/UpdateTransactionRequest.yml#/UpdateTransactionRequest'
+    TransactionResponse:
+      $ref: './openapi/schemas/TransactionResponse.yml#/TransactionResponse'
+    CreateTransactionResponse:
+      $ref: './openapi/schemas/TransactionResponse.yml#/CreateTransactionResponse'
+    BalanceUpdate:
+      $ref: './openapi/schemas/TransactionResponse.yml#/BalanceUpdate'
+    TransactionsListResponse:
+      $ref: './openapi/schemas/TransactionsListResponse.yml#/TransactionsListResponse'
+    TransactionHistoryEntry:
+      $ref: './openapi/schemas/TransactionHistoryEntry.yml#/TransactionHistoryEntry'
+    TransactionHistoryResponse:
+      $ref: './openapi/schemas/TransactionHistoryResponse.yml#/TransactionHistoryResponse'
+    TransactionImportResult:
+      $ref: './openapi/schemas/TransactionImportResult.yml#/TransactionImportResult'
+
+    # Category Schemas
+    Category:
+      $ref: './openapi/schemas/Category.yml#/Category'
+    CreateCategoryRequest:
+      $ref: './openapi/schemas/CreateCategoryRequest.yml#/CreateCategoryRequest'
+    UpdateCategoryRequest:
+      $ref: './openapi/schemas/UpdateCategoryRequest.yml#/UpdateCategoryRequest'
+    CategoryResponse:
+      $ref: './openapi/schemas/CategoryResponse.yml#/CategoryResponse'
+    CategoriesListResponse:
+      $ref: './openapi/schemas/CategoriesListResponse.yml#/CategoriesListResponse'
+
+    # Account Category Schemas
+    AccountCategory:
+      $ref: './openapi/schemas/AccountCategory.yml#/AccountCategory'
+    CreateAccountCategoryRequest:
+      $ref: './openapi/schemas/CreateAccountCategoryRequest.yml#/CreateAccountCategoryRequest'
+    UpdateAccountCategoryRequest:
+      $ref: './openapi/schemas/UpdateAccountCategoryRequest.yml#/UpdateAccountCategoryRequest'
+    AccountCategoryResponse:
+      $ref: './openapi/schemas/AccountCategoryResponse.yml#/AccountCategoryResponse'
+    AccountCategoriesListResponse:
+      $ref: './openapi/schemas/AccountCategoriesListResponse.yml#/AccountCategoriesListResponse'
+
+    # Account Schemas
+    Account:
+      $ref: './openapi/schemas/Account.yml#/Account'
+    CreateAccountRequest:
+      $ref: './openapi/schemas/CreateAccountRequest.yml#/CreateAccountRequest'
+    UpdateAccountRequest:
+      $ref: './openapi/schemas/UpdateAccountRequest.yml#/UpdateAccountRequest'
+    UpdateAccountBalanceRequest:
+      $ref: './openapi/schemas/UpdateAccountBalanceRequest.yml#/UpdateAccountBalanceRequest'
+    AccountResponse:
+      $ref: './openapi/schemas/AccountResponse.yml#/AccountResponse'
+    AccountsListResponse:
+      $ref: './openapi/schemas/AccountsListResponse.yml#/AccountsListResponse'
+    AccountHistoryItem:
+      $ref: './openapi/schemas/AccountHistoryItem.yml#/AccountHistoryItem'
+    AccountHistoryListResponse:
+      $ref: './openapi/schemas/AccountHistoryListResponse.yml#/AccountHistoryListResponse'
+    # Budget Schemas
+    Budget:
+      $ref: './openapi/schemas/Budget.yml#/Budget'
+    CreateBudgetRequest:
+      $ref: './openapi/schemas/CreateBudgetRequest.yml#/CreateBudgetRequest'
+    UpdateBudgetRequest:
+      $ref: './openapi/schemas/UpdateBudgetRequest.yml#/UpdateBudgetRequest'
+    CopyBudgetsRequest:
+      $ref: './openapi/schemas/CopyBudgetsRequest.yml#/CopyBudgetsRequest'
+    CopyBudgetsResponse:
+      $ref: './openapi/schemas/CopyBudgetsResponse.yml#/CopyBudgetsResponse'
+    InitializeBudgetsRequest:
+      $ref: './openapi/schemas/InitializeBudgetsRequest.yml#/InitializeBudgetsRequest'
+    InitializeBudgetsResponse:
+      $ref: './openapi/schemas/InitializeBudgetsResponse.yml#/InitializeBudgetsResponse'
+    BudgetResponse:
+      $ref: './openapi/schemas/BudgetResponse.yml#/BudgetResponse'
+    BudgetsListResponse:
+      $ref: './openapi/schemas/BudgetsListResponse.yml#/BudgetsListResponse'
+    BudgetOverviewResponse:
+      $ref: './openapi/schemas/BudgetOverviewResponse.yml#/BudgetOverviewResponse'
+    CategoryRemainingResponse:
+      $ref: './openapi/schemas/CategoryRemainingResponse.yml#/CategoryRemainingResponse'
+    BudgetHistoryResponse:
+      $ref: './openapi/schemas/BudgetHistoryResponse.yml#/BudgetHistoryResponse'
+
+    # Forecast Schemas
+    ForecastResponse:
+      $ref: './openapi/schemas/ForecastResponse.yml#/ForecastResponse'
+
+    # Reports Schemas
+    ReportData:
+      $ref: './openapi/schemas/ReportData.yml#/ReportData'
+    ReportResponse:
+      $ref: './openapi/schemas/ReportResponse.yml#/ReportResponse'
+    CategoryExpense:
+      $ref: './openapi/schemas/CategoryExpense.yml#/CategoryExpense'
+    TrendDataPoint:
+      $ref: './openapi/schemas/TrendDataPoint.yml#/TrendDataPoint'
+    CategoryIntelligence:
+      $ref: './openapi/schemas/CategoryIntelligence.yml#/CategoryIntelligence'
+
+    # Recurring Schemas
+    RecurringTemplate:
+      $ref: './openapi/schemas/RecurringTemplate.yml#/RecurringTemplate'
+    RecurringOccurrence:
+      $ref: './openapi/schemas/RecurringOccurrence.yml#/RecurringOccurrence'
+    RecurringStats:
+      $ref: './openapi/schemas/RecurringStats.yml#/RecurringStats'
+    ConfirmOccurrenceRequest:
+      $ref: './openapi/schemas/ConfirmOccurrenceRequest.yml#/ConfirmOccurrenceRequest'
+    ConfirmOccurrenceResponse:
+      $ref: './openapi/schemas/ConfirmOccurrenceResponse.yml#/ConfirmOccurrenceResponse'
+    RecurringForecast:
+      $ref: './openapi/schemas/RecurringForecast.yml#/RecurringForecast'
+
+    # Admin Schemas
+    RuntimeInfo:
+      $ref: './openapi/schemas/RuntimeInfo.yml#/RuntimeInfo'
+    DatabaseInfo:
+      $ref: './openapi/schemas/DatabaseInfo.yml#/DatabaseInfo'
+    CacheInfo:
+      $ref: './openapi/schemas/CacheInfo.yml#/CacheInfo'
+    EnvironmentVariable:
+      $ref: './openapi/schemas/EnvironmentVariable.yml#/EnvironmentVariable'
+    ConfigurationValidation:
+      $ref: './openapi/schemas/ConfigurationValidation.yml#/ConfigurationValidation'
+    DiagnosticsResponse:
+      $ref: './openapi/schemas/DiagnosticsResponse.yml#/DiagnosticsResponse'

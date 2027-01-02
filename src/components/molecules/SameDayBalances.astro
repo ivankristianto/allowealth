@@ -1,0 +1,37 @@
+---
+export interface Props {
+  formId: string;
+  sides?: ReadonlyArray<'from' | 'to'>;
+}
+
+const { formId, sides = ['from', 'to'] } = Astro.props;
+---
+
+<fieldset
+  class="rounded-lg border border-edge bg-surface-raised px-3 py-2"
+  aria-describedby={`${formId}-same-day-hint`}
+  data-same-day-balances
+  data-testid="same-day-balances"
+  hidden
+>
+  <legend class="px-1 text-xs font-semibold text-ink-muted">Balance entered the same day</legend>
+  <p id={`${formId}-same-day-hint`} class="text-xs text-ink-muted">
+    Saving changes the balance you entered that day. Tick it if that balance already includes this
+    money, and it stays as it is.
+  </p>
+  {sides.map((side) => (
+    <label
+      class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-ink"
+      data-balance-side={side}
+      hidden
+    >
+      <input
+        type="checkbox"
+        class="size-5 shrink-0 cursor-pointer accent-accent"
+        data-testid={`same-day-${side}`}
+      />
+      <span class="min-w-0 wrap-anywhere" data-balance-label />
+    </label>
+  ))}
+</fieldset>
+<p class="text-xs text-ink-muted" data-balance-counted data-testid="balance-counted" hidden></p>

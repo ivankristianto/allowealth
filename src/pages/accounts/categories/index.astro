@@ -1,0 +1,114 @@
+---
+/**
+ * Account and liability categories. The count and table reload through an island group
+ * (AccountCategoriesPage.client.ts) from GET /api/account-categories?_render=html.
+ */
+
+import { hasWorkspace } from '@/lib/auth/workspace-user';
+import ProtectedLayout from '@/layouts/ProtectedLayout.astro';
+import TabToggle from '@/components/atoms/TabToggle.astro';
+import Button from '@/components/atoms/Button.astro';
+import IslandRegion from '@/components/atoms/IslandRegion.astro';
+import ActionBar from '@components/molecules/ActionBar.astro';
+import AccountCategoryModal from '@/components/organisms/AccountCategoryModal.astro';
+import AccountCategoryDeleteDialog from '@/components/organisms/AccountCategoryDeleteDialog.astro';
+import AccountCategoryCountPartial from '@/components/partials/AccountCategoryCountPartial.astro';
+import AccountCategoryTablePartial from '@/components/partials/AccountCategoryTablePartial.astro';
+import { Plus, Search } from '@lucide/astro';
+import { loadAccountCategoryTable, parseAccountCategoryTab } from '@/lib/accounts/category-table';
+import { hrefWithQuery, wayBackQuery } from '@/lib/navigation/way-back';
+import { accentGhostBtn } from '@/lib/ui/action-button-classes';
+
+const currentPath = '/accounts/categories';
+const user = Astro.locals.user;
+if (!hasWorkspace(user)) return Astro.redirect('/login');
+
+const typeFilter = parseAccountCategoryTab(Astro.url.searchParams.get('type'));
+const searchQuery = Astro.url.searchParams.get('search') || '';
+const { total, rows } = await loadAccountCategoryTable(user.workspaceId, searchQuery);
+
+const actionAccentGhostClassName = accentGhostBtn
+  .split(' ')
+  .filter((className) => !['button', 'button-ghost', 'button-sm'].includes(className))
+  .concat('border-0')
+  .join(' ');
+---
+
+<ProtectedLayout
+  title="Account categories"
+  currentPath={currentPath}
+  subtitle="Manage your account and liability categories"
+  backLink={{
+    href: hrefWithQuery('/accounts', wayBackQuery('/accounts', Astro.url.searchParams)),
+    label: 'Accounts',
+  }}
+>
+  <div class="space-y-3 pb-10">
+    <IslandRegion name="count">
+      <AccountCategoryCountPartial total={total} />
+    </IslandRegion>
+
+    <ActionBar ariaLabel="Account category actions">
+      <Button
+        slot="primary"
+        variant="ghost"
+        size="sm"
+        className={actionAccentGhostClassName}
+        data-action="create-account-category"
+        data-testid="create-account-category-btn"
+        aria-label="Create account category"
+      >
+        <Plus size={16} class="stroke-current md:hidden" aria-hidden="true" />
+        <Plus size={18} class="stroke-current hidden md:block" aria-hidden="true" />
+        <span class="text-xs md:text-sm">Add Category</span>
+      </Button>
+    </ActionBar>
+
+    <!-- Filters -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <TabToggle
+        activeTab={typeFilter}
+        option1Value="account"
+        option1Label="Accounts"
+        option2Value="liability"
+        option2Label="Liabilities"
+        name="type"
+        clientFilter
+      />
+
+      <form method="post" id="account-category-search-form" class="relative flex-1 w-full max-w-md">
+        <label class="sr-only" for="account-category-search">
+          Search categories
+        </label>
+        <span
+          class="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-ink-muted"
+          aria-hidden="true"
+        >
+          <Search size={20} />
+        </span>
+        <input
+          id="account-category-search"
+          type="search"
+          name="search"
+          placeholder="Search categories..."
+          value={searchQuery}
+          class="input min-h-11 w-full rounded-xl pl-12 pr-3 text-base"
+          data-testid="account-category-search-input"
+        />
+        <input type="hidden" name="type" value={typeFilter} />
+      </form>
+    </div>
+
+    <IslandRegion name="table">
+      <AccountCategoryTablePartial categories={rows} typeFilter={typeFilter} />
+    </IslandRegion>
+  </div>
+
+  <!-- Live region for screen reader announcements -->
+  <div id="categories-live-region" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <AccountCategoryModal id="account-category-modal" />
+  <AccountCategoryDeleteDialog id="account-category-delete-dialog" />
+</ProtectedLayout>
+
+<script src="../../../components/organisms/AccountCategoriesPage.client.ts"></script>

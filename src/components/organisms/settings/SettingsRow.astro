@@ -1,0 +1,38 @@
+---
+import SettingsIconTile from './SettingsIconTile.astro';
+
+interface Props {
+  title: string;
+  expandable?: boolean;
+  hidden?: boolean;
+  [key: `data-${string}`]: string | boolean | undefined;
+}
+
+const { title, expandable = false, ...rest } = Astro.props;
+const Row = expandable ? 'details' : 'div';
+const Line = expandable ? 'summary' : 'div';
+---
+
+<li class="px-3 py-2.5" {...rest}>
+  <Row class="group/row">
+    <Line
+      class:list={[
+        'flex min-h-11 flex-wrap items-center gap-x-3 gap-y-2',
+        expandable &&
+          'cursor-pointer list-none rounded-lg focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden',
+      ]}
+    >
+      <SettingsIconTile>
+        <slot name="icon" />
+      </SettingsIconTile>
+      <div class="min-w-0 flex-1 basis-28 wrap-anywhere">
+        <h3 class="font-semibold text-ink">{title}</h3>
+        <p class="text-sm text-ink-muted">
+          <slot name="description" />
+        </p>
+      </div>
+      <slot name="action" />
+    </Line>
+    <slot />
+  </Row>
+</li>

@@ -1,0 +1,17 @@
+---
+interface Props {
+  text: string;
+  keep: number;
+}
+
+const { text, keep } = Astro.props;
+const characters = Array.from(text);
+const start = characters.slice(0, -keep).join('');
+const end = characters.slice(-keep).join('');
+---
+
+<span class="sr-only">{text}</span>
+<span class="flex min-w-0" aria-hidden="true">
+  <span class="truncate whitespace-pre">{start}</span>
+  <span class="shrink-0 whitespace-pre">{end}</span>
+</span>

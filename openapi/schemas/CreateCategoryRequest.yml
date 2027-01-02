@@ -1,0 +1,62 @@
+# Create Category Request Schema
+CreateCategoryRequest:
+  type: object
+  required: [name, type]
+  properties:
+    name:
+      type: string
+      minLength: 1
+      maxLength: 255
+    type:
+      type: string
+      enum: [expense, income]
+    intent:
+      type: string
+      enum: [consumption, fixed_obligation, pass_through, forced_savings]
+      description: How the category counts toward household burn. Defaults to `consumption`.
+    description:
+      type: string
+      nullable: true
+      maxLength: 200
+      description: Optional description of the category
+    icon:
+      type: string
+      enum:
+        - house
+        - home
+        - hammer
+        - shopping-cart
+        - shopping-basket
+        - utensils
+        - car
+        - plane
+        - film
+        - smile
+        - tv
+        - zap
+        - shield
+        - briefcase
+        - user
+        - users
+        - heart
+        - heart-pulse
+        - graduation-cap
+        - shirt
+        - gift
+        - package
+        - wallet
+        - repeat
+        - banknote
+        - trending-up
+        - circle-dollar-sign
+        - tag
+        - circle-dot
+        - piggy-bank
+      default: tag
+      description: Lucide icon name for the category. Any other value, including an empty string, is rejected.
+    color:
+      type: string
+      enum:
+        [bg-primary, bg-secondary, bg-accent, bg-neutral, bg-success, bg-warning, bg-error, bg-info]
+      default: bg-neutral
+      description: Stored colour key for the category. Any other value, including an empty string, is rejected.

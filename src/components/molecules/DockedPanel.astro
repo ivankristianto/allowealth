@@ -1,0 +1,22 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export interface Props extends HTMLAttributes<'aside'> {
+  id: string;
+}
+
+const { id, class: className, ...rest } = Astro.props;
+---
+
+<aside
+  id={id}
+  class:list={[
+    'sticky top-[calc(var(--app-header-top)+var(--app-header-h)+1px+1rem+var(--docked-panel-offset,0px))] flex max-h-(--docked-panel-max-h) [--docked-panel-max-h:max(20rem,calc(100dvh-var(--app-header-top)-var(--app-header-h)-1px-2rem-var(--docked-panel-offset,0px)-var(--docked-panel-drop,0px)))] flex-col rounded-card border border-edge bg-surface shadow-sm motion-safe:transition-opacity motion-safe:duration-200 starting:opacity-0',
+    className,
+  ]}
+  tabindex="-1"
+  hidden
+  {...rest}
+>
+  <slot />
+</aside>

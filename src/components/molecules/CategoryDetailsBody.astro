@@ -1,0 +1,79 @@
+---
+import { ChevronLeft, ChevronRight, TriangleAlert } from '@lucide/astro';
+import Button from '@/components/atoms/Button.astro';
+import Skeleton from '@/components/atoms/Skeleton.astro';
+---
+
+<div class="min-h-0 flex-1 overflow-hidden px-4 pt-5 pb-4" role="status" data-drilldown-loading>
+  <span class="sr-only">Loading category details</span>
+  <div class="flex items-center gap-3">
+    <Skeleton width="2.5rem" height="2.5rem" className="shrink-0" />
+    <div class="min-w-0 flex-1 space-y-2">
+      <Skeleton width="9rem" height="1rem" className="max-w-full" />
+      <Skeleton width="6rem" height="0.75rem" className="max-w-full" />
+    </div>
+  </div>
+  <div class="mt-5 space-y-3">
+    <Skeleton width="13rem" height="1.5rem" className="max-w-full" />
+    <Skeleton width="100%" height="0.5rem" />
+  </div>
+  <div class="mt-8 space-y-6">
+    {Array.from({ length: 4 }, () => (
+      <div class="flex justify-between gap-6">
+        <Skeleton width="45%" height="1.25rem" />
+        <Skeleton width="20%" height="1.25rem" />
+      </div>
+    ))}
+  </div>
+</div>
+
+<div
+  class="flex min-h-0 flex-auto flex-col items-center justify-center-safe gap-2 overflow-y-auto px-6 pt-16 pb-6 [@media(max-height:32rem)]:pt-2 text-center"
+  role="alert"
+  data-drilldown-error
+  hidden
+>
+  <TriangleAlert size={24} class="shrink-0 text-danger" aria-hidden="true" />
+  <p class="font-semibold text-ink wrap-anywhere">
+    Could not load <span data-drilldown-error-name></span>
+  </p>
+  <p class="text-sm text-ink-muted">Check your connection and try again.</p>
+  <Button type="button" variant="outline" className="mt-2 rounded-2xl" data-drilldown-retry>
+    Try again
+  </Button>
+</div>
+
+<div class="flex min-h-0 flex-1 flex-col inert:opacity-60" data-drilldown-content hidden></div>
+
+<slot />
+
+<nav
+  class="@container shrink-0 border-t border-edge bg-surface px-2 py-1"
+  aria-label="Budget categories"
+  data-drilldown-nav
+  hidden
+>
+  <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+    <Button
+      type="button"
+      variant="ghost"
+      className="min-h-11 justify-self-start gap-1 border-0 rounded-2xl px-2"
+      data-nav-prev
+      aria-label="Previous category"
+    >
+      <ChevronLeft size={18} aria-hidden="true" />
+      <span class="hidden @2xs:inline">Previous</span>
+    </Button>
+    <span class="text-sm text-ink-muted tabular-nums" data-nav-counter></span>
+    <Button
+      type="button"
+      variant="ghost"
+      className="min-h-11 justify-self-end gap-1 border-0 rounded-2xl px-2"
+      data-nav-next
+      aria-label="Next category"
+    >
+      <span class="hidden @2xs:inline">Next</span>
+      <ChevronRight size={18} aria-hidden="true" />
+    </Button>
+  </div>
+</nav>

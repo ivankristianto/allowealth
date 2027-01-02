@@ -1,0 +1,123 @@
+---
+import ThemeToggle from '@/components/atoms/ThemeToggle.astro';
+import Wordmark from '@/components/atoms/Wordmark.astro';
+import { navLinks } from '@/lib/landing-content';
+import { Menu, X } from '@lucide/astro';
+---
+
+<header class="sticky top-0 z-50 border-b border-edge bg-surface">
+  <div class="page-gutter flex min-h-16 flex-wrap items-center justify-between gap-4">
+    <Wordmark />
+    <nav class="flex items-center gap-2 lg:gap-8" aria-label="Main navigation">
+      <ul class="hidden gap-8 lg:flex" role="list">
+        {navLinks.map(({ label, href }) => (
+          <li>
+            <a
+              href={href}
+              class="inline-flex min-h-11 items-center text-base font-semibold hover:text-accent hover:underline"
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <ThemeToggle />
+      <button
+        type="button"
+        popovertarget="mobile-menu"
+        class="menu-button inline-flex size-[44px] items-center justify-center rounded-lg hover:bg-surface-raised active:bg-surface-strong lg:hidden"
+        aria-label="Menu"
+      >
+        <Menu size={24} class="menu-icon-open" aria-hidden="true" />
+        <X size={24} class="menu-icon-close" aria-hidden="true" />
+      </button>
+      <div id="mobile-menu" popover class="mobile-menu">
+        <ul role="list">
+          {navLinks.map(({ label, href }) => (
+            <li class="not-first:border-t not-first:border-edge">
+              <a
+                href={href}
+                class="page-gutter flex min-h-14 items-center text-lg font-semibold hover:bg-surface-raised active:bg-surface-strong"
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const mobileMenu = document.getElementById('mobile-menu');
+
+  mobileMenu?.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('a')) {
+      mobileMenu.hidePopover();
+    }
+  });
+
+  mobileMenu?.addEventListener('focusout', ({ relatedTarget }) => {
+    if (relatedTarget instanceof Node && !mobileMenu.parentElement?.contains(relatedTarget)) {
+      mobileMenu.hidePopover();
+    }
+  });
+</script>
+
+<style>
+  .mobile-menu {
+    position: fixed;
+    inset: 4.0625rem 0 auto;
+    width: auto;
+    max-height: calc(100dvh - 4.0625rem);
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid var(--color-edge);
+    background: var(--color-surface);
+    color: inherit;
+  }
+
+  .mobile-menu::backdrop {
+    inset: 4.0625rem 0 0;
+    background-color: rgb(15 23 42 / 0.5);
+  }
+
+  .mobile-menu a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .menu-icon-close,
+  nav:has(.mobile-menu:popover-open) .menu-icon-open {
+    display: none;
+  }
+
+  nav:has(.mobile-menu:popover-open) .menu-icon-close {
+    display: block;
+  }
+
+  nav:has(.mobile-menu:popover-open) .menu-button {
+    background-color: var(--color-surface-strong);
+  }
+
+  @media (width < 64rem) {
+    :global(html:has(.mobile-menu:popover-open)) {
+      overflow: hidden;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .mobile-menu {
+      display: none;
+    }
+  }
+
+  @supports not selector(:popover-open) {
+    .mobile-menu,
+    .menu-button {
+      display: none;
+    }
+  }
+</style>

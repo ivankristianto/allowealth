@@ -1,0 +1,114 @@
+---
+title: Your first 15 minutes
+description: Sign in, add one account, set a budget and record one expense.
+sidebar:
+  label: Your first 15 minutes
+audience:
+  - user
+---
+
+import Screen from '../../../components/Screen.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+For anyone who has been given an Allowealth address. You sign in, add one account, set a budget and record one expense. To run your own copy, start with [Self-host](/self-host/).
+
+## Sign in
+
+Open the invitation link you were sent. It works for 7 days. Choose a password of at least 12 characters, with a letter and a number or symbol.
+
+Joining a family that already uses Allowealth? You skip the setup. Go to [Read Home](#read-home).
+
+## Set up, in five short steps
+
+A new workspace opens these steps by itself. You need one bank balance and a rough idea of your monthly income.
+
+<Steps>
+
+1. **Choose your currency**
+
+   Add a second one now if you use two. Currencies are locked once you have an account, a budget or a transaction. Check the timezone too: it decides which day is today.
+
+2. **Add the account you pay from**
+
+   Give it a name, a type and today's balance. One is enough to start.
+
+3. **Enter your monthly income**
+
+   This is a number to plan with. It does not add money to an account. No settings page changes it later, but you can change every budget at any time.
+
+4. **Share it over categories**
+
+   The app suggests amounts. Change the ones you know, such as rent, and leave the rest.
+
+5. **Record one expense**
+
+   A coffee counts. Press **Complete setup**, or **Skip for now**.
+
+</Steps>
+
+## Read Home
+
+<Screen
+  name="home"
+  alt="Home on a phone. This Month shows Rp51.438.900 left to spend, with 8% of a Rp56.500.000 budget used. Top Spending and Recent Transactions follow."
+  caption="Home on a phone, with demo data."
+/>
+
+The large number is what is left of this month's budget. The bar below it shows how much you have used.
+
+<dl class="aw-states">
+  <div>
+    <dt class="aw-state-green" aria-hidden="true"></dt>
+    <dd>**Green:** less than 80% used.</dd>
+  </div>
+  <div>
+    <dt class="aw-state-amber" aria-hidden="true"></dt>
+    <dd>**Amber:** 80% to 100% used.</dd>
+  </div>
+  <div>
+    <dt class="aw-state-over" aria-hidden="true"></dt>
+    <dd>**Grey and red:** over budget. Red is the part above it.</dd>
+  </div>
+</dl>
+
+## Add your next expense
+
+Press the green plus button. On a computer it says **New Transaction**. Fill in the amount, a title, the category and the account, then press **Save Entry**. The date is today unless you change it.
+
+Moving money between your own accounts? Choose **Transfer** at the top, so it does not count as spending.
+
+## Find things on a phone
+
+| Button       | What is there                                                            |
+| ------------ | ------------------------------------------------------------------------ |
+| **Home**     | This month, recent transactions and upcoming bills                       |
+| **Activity** | Every expense and income, by month                                       |
+| **Plus**     | A new expense, income or transfer                                        |
+| **Accounts** | What you have and what you owe                                           |
+| **More**     | Budget, Recurring, Reports, Forecast, Schedule, Calculators and Settings |
+
+## Keep it right
+
+- **Each day:** add what you spent.
+- **Each week:** look at [Budget](/end-users/budgets/) for red and nearly used categories, and confirm the bills that are due in [Recurring](/end-users/recurring/).
+- **Each month:** compare your balances with your bank, then copy the budget to the next month.
+
+## If something looks wrong
+
+### An expense is missing
+
+Check the month at the top of Activity, then the currency button. Each currency has its own list.
+
+### An account balance is wrong
+
+Open the account and press **Update**. For a credit card, use **Set opening balance**.
+
+### You cannot sign in
+
+Press **Forgot password?** on the sign-in page. If no email arrives, ask the person who runs your Allowealth. Email may not be set up there.
+
+## What to set up next
+
+- [Bills and salary](/end-users/recurring/): enter them once, then confirm each one when it is due.
+- [Credit cards](/end-users/credit-cards-and-transfers/): see each bill and pay it from a bank account.
+- [On your phone](/end-users/on-your-phone/): add it to your home screen, lock it, and read your numbers without internet.

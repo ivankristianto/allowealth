@@ -1,0 +1,1 @@
+ALTER TABLE `account_history` ADD `not_in_entered_balance` integer;

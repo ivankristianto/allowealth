@@ -1,0 +1,26 @@
+---
+import type { Feature } from '@/lib/landing-content';
+import AppScreen from '@/components/atoms/AppScreen.astro';
+import PointList from '@/components/atoms/PointList.astro';
+
+interface Props {
+  feature: Feature;
+  pictureFirst?: boolean;
+}
+
+const { feature, pictureFirst = false } = Astro.props;
+---
+
+<section class="landing-section items-center lg:grid lg:grid-cols-2 lg:gap-x-16">
+  <div class:list={[pictureFirst && 'lg:order-2']}>
+    <h2 class="section-title">{feature.title}</h2>
+    {feature.paragraphs.map((paragraph) => (
+      <p class="mt-4 max-w-prose">{paragraph}</p>
+    ))}
+    {feature.points && <PointList points={feature.points} />}
+    {feature.note && <p class="mt-4 max-w-prose text-base text-ink-muted">{feature.note}</p>}
+  </div>
+  <div class="mx-auto mt-8 w-full max-w-75 overflow-hidden rounded-xl border border-edge lg:mt-0 lg:max-w-90">
+    <AppScreen screen={feature.screen} sizes="(width >= 64rem) 360px, 300px" />
+  </div>
+</section>

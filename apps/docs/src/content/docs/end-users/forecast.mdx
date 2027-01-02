@@ -1,0 +1,60 @@
+---
+title: Forecast
+description: Compare your savings plan with your real balances, and see where you are heading.
+sidebar:
+  label: Forecast
+audience:
+  - user
+---
+
+import Screen from '../../../components/Screen.astro';
+
+Forecast puts three lines on one chart: what you planned, what really happened, and where you end up if you go on like this. It uses your primary currency and leaves out debt.
+
+<Screen
+  name="forecast"
+  alt="Forecast on a phone. The latest actual balance is above, then the planned and trajectory balances for January 2029, and a chart with the three lines."
+  caption="Forecast on a phone, with demo data."
+/>
+
+## The three lines
+
+- **Actual:** the real balance of your accounts at the end of each month, without cards and loans.
+- **Planned:** your plan, from your monthly top-up and expected yearly return.
+- **Current trajectory:** starts at your latest real balance. It adds your average net savings of the last three months and the expected return.
+
+Actual below planned means you are behind your plan. A falling trajectory means you recently spent more than you earned.
+
+## Change the plan
+
+1. Open **Forecast assumptions**.
+2. Enter your **Monthly top-up** and **Expected APY**, the yearly return in percent.
+3. Press **Apply**. The chart and the table follow.
+
+**Reset** puts back the app's own values and saves them. Everyone in the workspace shares one plan.
+
+## Read the chart
+
+- **Comparison** switches between **Balances** and **Monthly gains**. Gains put the interest in your plan next to what you really saved.
+- **Chart range** shows the full forecast, only history, or only the projection.
+- **Inspect month** gives the exact amounts of one month.
+
+The forecast runs two years ahead.
+
+## Year by year
+
+The table below the chart has one row per year, with the planned and real ending balance, the planned interest and your real net savings. Open a year to see its months.
+
+## What it cannot know
+
+Returns change, and so do your savings. Taxes, fees and inflation are not included. Use it to plan, not as advice.
+
+## If something looks wrong
+
+### The actual balance is too low
+
+Only accounts in your primary currency count, and cards and loans are left out. Check that each account has a recent balance.
+
+### The trajectory drops
+
+Look at the last three months in [Reports](/end-users/reports/). One month with a large expense pulls the average down.

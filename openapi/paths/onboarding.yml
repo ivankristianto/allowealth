@@ -1,0 +1,126 @@
+paths:
+  /api/onboarding/budgets:
+    post:
+      tags: [Workspace]
+      summary: Save onboarding budgets
+      description: |
+        Members and admins can create or update category budgets in their own workspace.
+        Zero-valued entries are accepted and skipped. They do not count as created or updated.
+        A valid request can return 201 with both counts at zero and no writes.
+      security:
+        - sessionAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [budgets, month, year]
+              properties:
+                budgets:
+                  type: array
+                  items:
+                    type: object
+                    required: [categoryId, amount, currency]
+                    properties:
+                      categoryId:
+                        type: string
+                        minLength: 1
+                      amount:
+                        type: string
+                        pattern: '^\d{1,15}(\.\d{1,2})?$'
+                      currency:
+                        type: string
+                        enum: [IDR, USD, SGD, PHP, EUR, GBP, MYR, THB, JPY, AUD, KRW, INR]
+                        description: Nonzero budgets must use the workspace's configured primary or secondary currency.
+                month:
+                  type: integer
+                  minimum: 1
+                  maximum: 12
+                year:
+                  type: integer
+                  minimum: 2000
+                  maximum: 2100
+            example:
+              budgets:
+                - { categoryId: groceries, amount: "200", currency: USD }
+              month: 1
+              year: 2027
+      responses:
+        '201':
+          description: Number of budgets created and updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { const: true }
+                  data:
+                    type: object
+                    required: [created, updated]
+                    properties:
+                      created: { type: integer }
+                      updated: { type: integer }
+              example: { success: true, data: { created: 1, updated: 0 } }
+        '400':
+          $ref: '../responses/common.yml#/BadRequest'
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '404':
+          description: The category is missing or inactive in the workspace (CATEGORY_NOT_FOUND), or an existing budget is no longer available (BUDGET_NOT_FOUND).
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+              example:
+                success: false
+                error:
+                  message: Category not found or inactive
+                  code: CATEGORY_NOT_FOUND
+        '409':
+          description: A conflicting budget could not be resolved for the update.
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'
+
+  /api/onboarding/skip-first-expense:
+    post:
+      tags: [Workspace]
+      summary: Skip the first expense step
+      description: Members and admins can skip the step in their own workspace after completing the preceding onboarding steps.
+      security:
+        - sessionAuth: []
+      responses:
+        '200':
+          description: The workspace has skipped the first expense step.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success: { const: true }
+                  data:
+                    type: object
+                    required: [skipped]
+                    properties:
+                      skipped: { const: true }
+              example: { success: true, data: { skipped: true } }
+        '401':
+          $ref: '../responses/common.yml#/Unauthorized'
+        '403':
+          $ref: '../responses/common.yml#/Forbidden'
+        '409':
+          description: The workspace has incomplete prior onboarding steps.
+          content:
+            application/json:
+              schema:
+                $ref: '../schemas/ErrorResponse.yml#/ErrorResponse'
+        '500':
+          $ref: '../responses/common.yml#/InternalServerError'

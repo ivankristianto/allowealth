@@ -1,0 +1,31 @@
+---
+import type { WorkspaceStatsDetailed } from '@/services/super-admin.service';
+
+interface Props {
+  workspace: WorkspaceStatsDetailed;
+}
+
+const { workspace } = Astro.props;
+
+const stats = [
+  { label: 'Members', value: workspace.memberCount },
+  {
+    label: 'Transactions',
+    value: workspace.transactionCount,
+  },
+  { label: 'Accounts', value: workspace.accountCount },
+  { label: 'Budgets', value: workspace.budgetCount },
+  { label: 'Categories', value: workspace.categoryCount },
+];
+---
+
+<section aria-label="Workspace statistics">
+  <dl class="grid grid-cols-2 gap-px overflow-hidden rounded-card border border-edge bg-edge sm:grid-cols-3 xl:grid-cols-5">
+    {stats.map(({ label, value }) => (
+      <div class="bg-surface px-3 py-2">
+        <dt class="text-xs text-ink-muted sm:text-sm">{label}</dt>
+        <dd class="text-xl font-semibold tabular-nums text-ink">{value}</dd>
+      </div>
+    ))}
+  </dl>
+</section>

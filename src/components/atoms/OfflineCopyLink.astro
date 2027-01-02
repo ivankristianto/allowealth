@@ -1,0 +1,19 @@
+---
+interface Props {
+  class?: string;
+}
+---
+
+<a
+  href="/"
+  class:list={['button button-outline min-h-11 rounded-2xl', Astro.props.class]}
+  data-astro-reload
+  data-offline-copy-link
+  hidden
+>
+  Read the offline copy
+</a>
+
+<script>
+  import '@/lib/offline-copy/link.client';
+</script>

@@ -1,0 +1,56 @@
+---
+/**
+ * Active /transactions filters as removable chips with Clear all. The page's first paint and
+ * the API's `?_render=html` response both render this file; it renders nothing with no filters.
+ */
+
+import { X } from '@lucide/astro';
+import type { FilterChip } from '@/lib/utils/transaction-filter-chips';
+
+export interface Props {
+  chips: FilterChip[];
+}
+
+const { chips } = Astro.props;
+// From lg the search sits in the toolbar, so a search chip alone would only repeat it.
+// The remove buttons draw 32px and reach 44px through ::after.
+const onlySearch = chips.every((chip) => chip.param === 'search');
+---
+
+{chips.length > 0 && (
+  <div
+    class:list={['flex flex-wrap items-center gap-2', onlySearch && 'lg:hidden']}
+    role="group"
+    aria-label="Active filters"
+    data-filter-chips
+  >
+    {chips.map((chip) => (
+      <span
+        class:list={[
+          'inline-flex h-8 max-w-full items-center gap-1.5 rounded-lg border border-edge bg-surface pl-3 text-sm font-semibold text-ink',
+          chip.param === 'search' && 'lg:hidden',
+        ]}
+        data-filter-chip={chip.param}
+      >
+        <span class="shrink-0 font-medium text-ink-muted">{chip.label}</span>
+        <span class="min-w-0 truncate">{chip.name}</span>
+        <button
+          type="button"
+          class="relative flex size-8 shrink-0 items-center justify-center rounded-lg text-ink-muted after:absolute after:-inset-1.5 hover:bg-surface-raised hover:text-ink"
+          aria-label={`Remove ${chip.label.toLowerCase()} filter: ${chip.name}`}
+          data-remove-filter={chip.param}
+          data-filter-value={chip.value}
+        >
+          <X size={14} aria-hidden="true" />
+        </button>
+      </span>
+    ))}
+    <button
+      type="button"
+      class="relative min-h-8 rounded-lg px-2 text-sm after:absolute after:-inset-y-1.5 after:inset-x-0 font-semibold text-ink-muted underline underline-offset-2 hover:text-ink"
+      data-clear-filters
+    >
+      Clear all
+    </button>
+  </div>
+)}

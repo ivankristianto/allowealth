@@ -1,0 +1,107 @@
+---
+/**
+ * Installer Page
+ *
+ * First-run setup form. Creates the initial workspace and admin account.
+ * Only accessible when no users exist in the database.
+ */
+
+import AuthLayout from '../layouts/AuthLayout.astro';
+import Input from '../components/atoms/Input.astro';
+import PasswordField from '../components/atoms/PasswordField.astro';
+import Button from '../components/atoms/Button.astro';
+import FormField from '../components/molecules/FormField.astro';
+import { Server } from '@lucide/astro';
+import { hasUsers } from '@/lib/installer/detection';
+import { getDb } from '@/db';
+import { divider } from '@/lib/ui/divider';
+
+if (hasUsers(getDb())) {
+  return Astro.redirect('/login', 302);
+}
+---
+
+<AuthLayout title="Setup">
+  <div class="card bg-surface border border-edge">
+    <div class="card-section p-4 sm:p-6">
+      <div class="flex flex-col items-center gap-2 mb-6">
+        <div class="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center">
+          <Server size={24} class="text-accent stroke-current" aria-hidden="true" />
+        </div>
+        <h1 class="text-xl font-semibold text-center">Initial Setup</h1>
+        <p class="text-sm text-ink-muted text-center">
+          Create your workspace and admin account to get started.
+        </p>
+      </div>
+
+      <div id="installer-error" role="alert" aria-live="polite" aria-atomic="true"></div>
+
+      <form method="post" id="installer-form" novalidate>
+        <fieldset class="space-y-4">
+          <legend class="sr-only">Workspace and Admin Account Setup</legend>
+
+          <FormField label="Workspace Name" htmlFor="workspaceName" required>
+            <Input
+              type="text"
+              id="workspaceName"
+              name="workspaceName"
+              placeholder="My Workspace"
+              required
+            />
+          </FormField>
+
+          <div class={`${divider} gap-4 text-ink-muted text-xs my-2`}>Admin Account</div>
+
+          <FormField label="Full Name" htmlFor="name" required>
+            <Input type="text" id="name" name="name" placeholder="Your full name" required />
+          </FormField>
+
+          <FormField label="Email" htmlFor="email" required>
+            <Input type="email" id="email" name="email" placeholder="admin@example.com" required />
+          </FormField>
+
+          <FormField label="Password" htmlFor="password" required>
+            <PasswordField
+              label=""
+              id="password"
+              name="password"
+              placeholder="Min 12 characters"
+              required
+              showRequirements
+            />
+          </FormField>
+
+          <FormField label="Confirm Password" htmlFor="confirmPassword" required>
+            <PasswordField
+              label=""
+              id="confirmPassword"
+              name="confirmPassword"
+              placeholder="Confirm your password"
+              required
+            />
+          </FormField>
+
+          <FormField label="Installer Secret (optional)" htmlFor="installerSecret">
+            <PasswordField
+              label=""
+              id="installerSecret"
+              name="installerSecret"
+              placeholder="Required when INSTALLER_SECRET is configured"
+            />
+          </FormField>
+
+          <Button
+            type="submit"
+            variant="accent"
+            className="mt-2 min-h-11 w-full"
+            id="installer-submit"
+          >
+            Complete Setup
+          </Button>
+        </fieldset>
+      </form>
+    </div>
+  </div>
+
+  <script src="../components/organisms/InstallerPage.client.ts"></script>
+</AuthLayout>

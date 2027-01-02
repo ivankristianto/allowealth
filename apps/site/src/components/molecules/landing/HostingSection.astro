@@ -1,0 +1,21 @@
+---
+import { hosting } from '@/lib/landing-content';
+import PointList from '@/components/atoms/PointList.astro';
+
+const { own, hosted } = hosting;
+---
+
+<section class="landing-section lg:grid lg:grid-cols-2 lg:gap-x-16">
+  <h2 class="section-title">{hosting.title}</h2>
+  <div class="mt-8 lg:mt-1">
+    <h3 class="text-xl font-bold">{own.title}</h3>
+    <p class="mt-2 max-w-prose">{own.description}</p>
+    <PointList points={own.points} />
+    <p class="mt-6 max-w-prose">{own.needs}</p>
+    <a href={own.guide.href} class="text-link">
+      {own.guide.label}
+    </a>
+    <h3 class="mt-8 text-xl font-bold">{hosted.title}</h3>
+    <p class="mt-2 max-w-prose">{hosted.description}</p>
+  </div>
+</section>

@@ -1,0 +1,16 @@
+/**
+ * Animation System
+ *
+ * CSS custom properties for animation timing and easing.
+ * Based on design-system/styles.json animation specifications.
+ *
+ * For complex animations, use Motion library (@/lib/animations.ts).
+ * Use these CSS variables for simple transitions.
+ */
+
+:root {
+  --duration-fast: 0.15s;
+  --duration-normal: 0.3s;
+  --ease-default: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}

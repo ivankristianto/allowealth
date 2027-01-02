@@ -1,0 +1,303 @@
+---
+/**
+ * SetNewBudgetModal Component
+ *
+ * Modal for creating a new budget allocation for a category.
+ * Allows selecting an expense category and setting a monthly spending limit.
+ * Uses POST /api/budgets for creation only. Editing existing budgets is handled
+ * by inline editing (BudgetInlineEdit.client.ts).
+ *
+ * @param {string} id - Modal ID
+ * @param {Array} categories - Available expense categories
+ * @param {string} currency - Currency for budget (IDR or USD)
+ * @param {number} month - Budget month (1-12)
+ * @param {number} year - Budget year
+ * @param {Array} budgets - Existing budgets for the month (to disable already-set categories)
+ */
+
+import Modal from '../molecules/Modal.astro';
+import FormField from '../molecules/FormField.astro';
+import AmountInput from '../atoms/AmountInput.astro';
+import FieldError from '../atoms/FieldError.astro';
+import { ChartNoAxesCombined } from '@lucide/astro';
+import { getMonthName } from '@/lib/utils/date';
+
+interface BudgetRecord {
+  id: string;
+  category_id: string;
+  budget_amount: string;
+}
+
+export interface Props {
+  id: string;
+  categories: Array<{ id: string; name: string; type: string }>;
+  currency?: Currency;
+  month: number;
+  year: number;
+  budgets?: BudgetRecord[];
+}
+
+const { id, categories = [], currency = 'IDR', month, year, budgets = [] } = Astro.props;
+
+// Filter to expense categories only (show all, user can set/update any budget)
+const expenseCategories = categories.filter((c) => c.type === 'expense');
+
+const budgetMap = new Map(budgets.map((b) => [b.category_id, b]));
+
+const monthName = getMonthName(month);
+import Button from '@/components/atoms/Button.astro';
+---
+
+<div data-set-budget-modal-container data-id={id} data-testid="set-new-budget-modal">
+  <Modal id={id} title="" size="md" closable={false}>
+    <div class="space-y-6">
+      {/* Header with icon */}
+      <div class="flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl flex items-center justify-center bg-accent/10 text-accent">
+          <ChartNoAxesCombined size={24} class="stroke-current" aria-hidden="true" />
+        </div>
+        <div>
+          <h2 class="text-xl font-bold tracking-tight text-ink leading-none">Create New Budget</h2>
+          <p class="text-ink/60 text-sm mt-2 font-medium">
+            Configure spending limits for {monthName} {year}.
+          </p>
+        </div>
+      </div>
+
+      {/* Form */}
+      <form method="post" id={`${id}-form`} class="space-y-6" novalidate>
+        {/* Category Select */}
+        <FormField label="Category" htmlFor={`${id}-category`} required>
+          <select
+            id={`${id}-category`}
+            name="category_id"
+            required
+            aria-describedby={`${id}-category-error`}
+            class="select select-lg w-full bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent"
+          >
+            {expenseCategories.map((category, index) => {
+              const existingBudget = budgetMap.get(category.id);
+              return (
+                <option
+                  value={category.id}
+                  selected={!existingBudget && index === 0}
+                  disabled={!!existingBudget}
+                >
+                  {category.name}
+                  {existingBudget ? ' (already set)' : ''}
+                </option>
+              );
+            })}
+          </select>
+          <FieldError fieldId={`${id}-category`} name="category_id" />
+        </FormField>
+
+        {/* Budget Amount */}
+        <FormField label={`Monthly Limit (${currency})`} htmlFor={`${id}-amount`} required>
+          <AmountInput
+            id={`${id}-amount`}
+            name="budget_amount"
+            currency={currency}
+            required
+            ariaDescribedBy={`${id}-amount-error`}
+            placeholder={currency === 'IDR' ? 'e.g. 5.000.000' : 'e.g. 500'}
+            className="input-lg bg-surface-raised border border-edge rounded-2xl font-bold text-ink focus:ring-2 focus:ring-accent focus:outline-none focus:border-accent placeholder:text-ink/30 placeholder:font-normal"
+          />
+          <FieldError fieldId={`${id}-amount`} name="budget_amount" />
+        </FormField>
+
+        {/* Hidden fields for currency, month, year */}
+        <input type="hidden" name="currency" value={currency} />
+        <input type="hidden" name="month" value={month} />
+        <input type="hidden" name="year" value={year} />
+
+        {/* Error message container */}
+        <div
+          id={`${id}-error`}
+          class="hidden alert alert-danger text-sm rounded-xl"
+          role="alert"
+        ></div>
+
+        {/* ARIA live region for screen reader announcements (P1 accessibility) */}
+        <div id={`${id}-status`} class="sr-only" role="status" aria-live="polite"></div>
+
+        {/* Actions */}
+        <div class="flex items-center gap-4 pt-4">
+          <Button
+            type="button"
+            variant="ghost"
+            className="flex-1 h-auto border-0 py-4 font-bold text-ink/60 transition-colors hover:bg-surface-raised"
+            data-cancel-budget
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            className="flex-[2] h-auto py-4 font-bold text-base shadow-lg shadow-accent/20 hover:shadow-xl"
+          >
+            Create Budget
+          </Button>
+        </div>
+      </form>
+    </div>
+  </Modal>
+</div>
+
+<script>
+  import { addToast } from '@lib/stores/toastStore';
+  import { getCsrfHeaders } from '@/lib/csrf-client';
+  import { attachAmountFormatter, stripAmountFormatting } from '@/lib/formatting/amount-input';
+  import { fieldRules } from '@/lib/forms/field-rules.client';
+  import type { Currency } from '@/lib/constants/currency';
+
+  // Track initialized modals to avoid duplicate handlers
+  const initializedModals = new WeakSet<Element>();
+
+  function initSetBudgetModal() {
+    document.querySelectorAll('[data-set-budget-modal-container]').forEach((container) => {
+      if (initializedModals.has(container)) return;
+      initializedModals.add(container);
+
+      const id = container.getAttribute('data-id');
+      if (!id) return;
+
+      const modal = document.getElementById(id) as HTMLDialogElement | null;
+      const form = document.getElementById(`${id}-form`) as HTMLFormElement | null;
+      const cancelBtn = container.querySelector('[data-cancel-budget]');
+      const errorDiv = document.getElementById(`${id}-error`);
+      const statusDiv = document.getElementById(`${id}-status`);
+      const categorySelect = document.getElementById(`${id}-category`) as HTMLSelectElement | null;
+
+      if (!modal || !form || !categorySelect) return;
+
+      const amountInput = document.getElementById(`${id}-amount`) as HTMLInputElement | null;
+      const currencyValue =
+        ((container.querySelector('input[name="currency"]') as HTMLInputElement)
+          ?.value as Currency) || 'IDR';
+      if (amountInput) {
+        attachAmountFormatter(amountInput, currencyValue);
+      }
+
+      const firstAvailable = categorySelect.querySelector(
+        'option:not([disabled])'
+      ) as HTMLOptionElement;
+      if (firstAvailable) firstAvailable.selected = true;
+
+      cancelBtn?.addEventListener('click', () => {
+        form.reset();
+        if (errorDiv) {
+          errorDiv.textContent = '';
+          errorDiv.classList.add('hidden');
+        }
+        modal.close();
+      });
+
+      const rules = fieldRules(form, {
+        missing: {
+          category_id: () =>
+            categorySelect.options.length === 0
+              ? 'Add an expense category first, in Budget categories.'
+              : 'Every category already has a budget. Change its amount in the list.',
+        },
+        check: (): Record<string, string> => {
+          const amount = stripAmountFormatting(amountInput?.value ?? '', currencyValue);
+          // Reject blank input explicitly because Number('') returns zero. https://tc39.es/ecma262/multipage/abstract-operations.html#sec-tonumber-applied-to-the-string-type
+          return amount !== '' && Number(amount) >= 0
+            ? {}
+            : { budget_amount: 'Enter a monthly limit. It can be 0.' };
+        },
+      });
+
+      // Handle form submission (creation only)
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const submitBtn = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+        const originalText = submitBtn?.textContent || 'Create Budget';
+
+        const formData = new FormData(form);
+        const categoryId = formData.get('category_id') as string;
+        const budgetAmount = formData.get('budget_amount') as string;
+        const currency = formData.get('currency') as string;
+        const month = parseInt(formData.get('month') as string, 10);
+        const year = parseInt(formData.get('year') as string, 10);
+
+        const strippedAmount = stripAmountFormatting(budgetAmount, currencyValue);
+        if (errorDiv) {
+          errorDiv.textContent = '';
+          errorDiv.classList.add('hidden');
+        }
+        if (rules.refuse()) return;
+
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Creating...';
+        }
+        if (statusDiv) {
+          statusDiv.textContent = 'Creating budget...';
+        }
+
+        try {
+          const response = await fetch('/api/budgets', {
+            method: 'POST',
+            headers: getCsrfHeaders({
+              'Content-Type': 'application/json',
+            }),
+            body: JSON.stringify({
+              category_id: categoryId,
+              month,
+              year,
+              budget_amount: strippedAmount,
+              currency,
+            }),
+          });
+
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error?.message || 'Failed to create budget');
+          }
+
+          // Success - announce to screen readers, close modal and show toast
+          if (statusDiv) {
+            statusDiv.textContent = 'Budget created successfully';
+          }
+          addToast('Budget created successfully!', 'success');
+          form.reset();
+          modal.close();
+
+          document.dispatchEvent(
+            new CustomEvent('budget-updated', {
+              detail: {
+                categoryId,
+                budgetAmount,
+                currency,
+                month,
+                year,
+              },
+            })
+          );
+        } catch (err) {
+          const message = err instanceof Error ? err.message : 'Failed to create budget';
+          if (errorDiv) {
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('hidden');
+          }
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+          }
+        }
+      });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSetBudgetModal);
+  } else {
+    initSetBudgetModal();
+  }
+
+  document.addEventListener('astro:page-load', initSetBudgetModal);
+</script>
