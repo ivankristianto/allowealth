@@ -1,3 +1,7 @@
+type PageSetup = (signal: AbortSignal) => void;
+
+const startedSetups = new WeakMap<PageSetup, Document>();
+
 /**
  * Page script lifecycle helper for Astro's ClientRouter.
  *
@@ -14,10 +18,8 @@
  * Each run receives a fresh AbortSignal (the previous one is aborted); pass it
  * to listeners registered on `document`/`window` so they don't stack up.
  */
-export function onPageReady(
-  setup: (signal: AbortSignal) => void,
-  { afterSwap = false } = {}
-): void {
+export function onPageReady(setup: PageSetup, { afterSwap = false } = {}): void {
+  if (startedSetups.get(setup) === document) return;
   let controller: AbortController | null = null;
   let initializedBody: HTMLElement | null = null;
 
@@ -37,4 +39,5 @@ export function onPageReady(
   if (afterSwap) document.addEventListener('astro:after-swap', run);
   document.addEventListener('astro:page-load', run);
   document.addEventListener('app-lock:shield', () => controller?.abort());
+  startedSetups.set(setup, document);
 }
