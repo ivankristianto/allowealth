@@ -317,7 +317,9 @@ async function runTemplateAction(
     });
 
     if (!response.ok) {
-      throw new Error(await parseApiError(response));
+      const refusal = await parseApiError(response);
+      if (response.status === 409) void reload('all', 'Failed to refresh recurring data');
+      throw new Error(refusal);
     }
 
     if (action === 'resume') {

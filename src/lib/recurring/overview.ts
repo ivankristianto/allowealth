@@ -336,13 +336,11 @@ async function withPayments(
   const plans = await recurringTemplateService.getPaymentPlans(workspaceId, templates);
   return templates.map((template) => {
     const plan = plans.get(template.id)!;
-    const { start_date, end_date } = plan.schedule;
     const next =
       template.nextDueDate ?? paymentOutlook(editedPayments(plan, {}), plan.today, false).next;
     return {
       ...template,
-      start_date,
-      end_date,
+      start_date: plan.schedule.start_date,
       history: plan.history,
       nextLabel:
         template.status === 'paused'

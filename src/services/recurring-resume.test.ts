@@ -101,7 +101,6 @@ describe('a bill that keeps going', () => {
       nextDueDate: '2031-05-09',
       nextPaymentDate: '2031-05-09',
       missedWhilePaused: 3,
-      start_date: '2031-01-01',
     });
     expect(dates(id).slice(0, 2)).toEqual(['2031-05-09', '2031-06-09']);
     expect(await openOn(id, '2031-04-21')).toEqual(dates(id));
@@ -181,7 +180,7 @@ describe('a bill that keeps going', () => {
     await pauseOn(id, '2031-02-01');
     const resumed = await resumeOn(id, '2032-02-01');
     expect(resumed.nextPaymentDate).toBe('2033-01-09');
-    expect(dates(id)).toEqual(['2031-01-09', '2033-01-09']);
+    expect(dates(id)).toEqual(['2031-01-09']);
     expect(await openOn(id, '2032-12-01')).toEqual(['2031-01-09', '2033-01-09']);
   });
 
@@ -314,7 +313,53 @@ describe('a bill with an end date', () => {
   });
 });
 
+test('payments left out by one resume stay out after a second pause past the end', async () => {
+  at('2031-01-05');
+  const id = await createBill({ end_date: '2031-07-31' });
+  await pauseOn(id, '2031-01-15');
+  await resumeOn(id, '2031-04-20');
+  await pauseOn(id, '2031-04-25');
+  await resumeOn(id, '2031-08-10');
+  expect(await openOn(id, '2031-08-11')).toEqual(['2031-01-09']);
+  expect((await saved(id)).end_date).toBe('2031-07-31');
+});
+
+test('an earlier end date after resuming brings no missed payment back', async () => {
+  at('2031-01-05');
+  const id = await createBill();
+  await pauseOn(id, '2031-01-15');
+  await resumeOn(id, '2031-04-20');
+  await edit(id, { end_date: '2031-04-30' });
+  expect(await openOn(id, '2031-04-21')).toEqual(['2031-01-09']);
+});
+
+test('a template read back from a JSON cache gives the same plan', async () => {
+  at('2031-01-05');
+  const id = await createBill();
+  await pauseOn(id, '2031-01-15');
+  at('2031-04-20');
+  const template = await saved(id);
+  const planOf = async (input: typeof template) =>
+    (await service().getPaymentPlans(FIXTURE_WORKSPACE, [input])).get(id)!;
+  const fromCache = await planOf(JSON.parse(JSON.stringify(template)));
+  const direct = await planOf(template);
+  expect(fromCache.history).toEqual(direct.history);
+  expect(fromCache.missedWhilePaused).toBe(3);
+});
+
 describe('a bill edited while it is paused', () => {
+  test('a new name after the end date passed brings nothing back', async () => {
+    at('2031-01-05');
+    const id = await createBill({ end_date: '2031-03-31' });
+    await pauseOn(id, '2031-01-05');
+    at('2031-04-20');
+    await edit(id, { name: 'Renamed bill' });
+    await edit(id, { name: 'Renamed again' });
+    const resumed = await resumeOn(id, '2031-04-21');
+    expect(resumed).toMatchObject({ status: 'completed', nextPaymentDate: null });
+    expect(pending(id)).toEqual([]);
+  });
+
   test('a new name keeps the missed payments out and the overdue one in', async () => {
     at('2031-01-05');
     const id = await createBill();

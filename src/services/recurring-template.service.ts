@@ -28,7 +28,6 @@ import {
   editedSchedule,
   nextNumber,
   numberRefusal,
-  openUpcomingNumber,
   paymentOutlook,
   planAfterPause,
   type PaymentHistory,
@@ -495,9 +494,7 @@ export class RecurringTemplateService {
         .map((field) => [field, updatePayload[field]])
     );
     if (savedPlan) {
-      const edited = editedSchedule(savedPlan, scheduleEdit);
-      updatePayload.start_date = edited.start_date;
-      updatePayload.end_date = edited.end_date;
+      updatePayload.start_date = editedSchedule(savedPlan, scheduleEdit).start_date;
       this.assertNumberIsFree(savedPlan, scheduleEdit.starting_occurrence_number);
     }
 
@@ -658,10 +655,10 @@ export class RecurringTemplateService {
     }
 
     const plan = await this.getPaymentPlan(template);
-    const { start_date, end_date } = plan.schedule;
+    const { start_date } = plan.schedule;
     runTransaction(this.db, (tx) => {
       tx.update(this.schema.recurringTemplates)
-        .set({ status: 'active', start_date, end_date, updated_at: new Date() })
+        .set({ status: 'active', start_date, updated_at: new Date() })
         .where(
           and(
             eq(this.schema.recurringTemplates.id, id),
@@ -669,12 +666,7 @@ export class RecurringTemplateService {
           )
         )
         .run();
-      this.replanPendingOccurrences(
-        tx,
-        { ...template, start_date, end_date, status: 'active' },
-        plan,
-        {}
-      );
+      this.replanPendingOccurrences(tx, { ...template, start_date, status: 'active' }, plan, {});
     });
 
     void logAuditEvent({
@@ -1059,7 +1051,7 @@ export class RecurringTemplateService {
         return [
           template.id,
           template.status === 'paused'
-            ? planAfterPause(plan, getCurrentDateISO(timeZone, template.updated_at))
+            ? planAfterPause(plan, getCurrentDateISO(timeZone, new Date(template.updated_at)))
             : { ...plan, missedWhilePaused: 0 },
         ];
       })
@@ -1085,12 +1077,7 @@ export class RecurringTemplateService {
   ): void {
     const occurrences = this.schema.recurringOccurrences;
     const lookaheadEnd = occurrenceLookaheadEnd(saved.today);
-    const moved = template.starting_occurrence_number - saved.schedule.starting_occurrence_number;
-    const openUpcoming = edit.start_date === undefined ? openUpcomingNumber(saved) : undefined;
-    const planThroughNumber = Math.max(
-      saved.history.doneOrSkippedNumbers.at(-1) ?? 0,
-      (openUpcoming ?? 0) + moved
-    );
+    const planThroughNumber = saved.history.doneOrSkippedNumbers.at(-1) ?? 0;
     const rows: Array<typeof recurringOccurrences.$inferInsert> = [];
     let exhausted = true;
     for (const { number, dueDate } of editedPayments(saved, edit)) {

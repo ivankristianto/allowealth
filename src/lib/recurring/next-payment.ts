@@ -66,12 +66,9 @@ function firstUnplannedNumber({ schedule, history }: SavedPlan): number {
   return last > 0 ? last + 1 : schedule.starting_occurrence_number;
 }
 
-export function openUpcomingNumber(plan: SavedPlan): number | undefined {
-  return plan.history.openWithOverdue.find((payment) => !keepsItsOwnDate(plan, payment))?.number;
-}
-
 export function upcomingNumber(plan: SavedPlan): number {
-  return openUpcomingNumber(plan) ?? firstUnplannedNumber(plan);
+  const upcoming = plan.history.openWithOverdue.find((payment) => !keepsItsOwnDate(plan, payment));
+  return upcoming?.number ?? firstUnplannedNumber(plan);
 }
 
 export function dueDateOfNumber(schedule: PaymentSchedule, number: number): string {
@@ -187,11 +184,7 @@ function takeUntil(
   return taken;
 }
 
-function dayBefore(date: string): string {
-  return new Date(Date.parse(`${date}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
-}
-
-function countedFromToday(plan: SavedPlan, moving: number[], later: PlannedPayment[]) {
+function continuedFromToday(plan: SavedPlan, moving: number[], later: PlannedPayment[]) {
   const { schedule, today } = plan;
   const withoutEnd = { ...schedule, total_occurrences: null, end_date: null };
   const firstNumberAfter = Math.max(firstUnplannedNumber(plan), moving.at(-1)! + 1);
@@ -208,26 +201,6 @@ function countedFromToday(plan: SavedPlan, moving: number[], later: PlannedPayme
     upcoming: moving
       .map((number, index) => ({ number, dueDate: dates[index]! }))
       .filter(({ number, dueDate }) => shouldGenerateOccurrence(schedule, number, dueDate)),
-  };
-}
-
-function uncountedFromToday(
-  plan: SavedPlan,
-  missed: PlannedPayment[],
-  kept: PlannedPayment[],
-  later: PlannedPayment[]
-) {
-  const { schedule, today } = plan;
-  if (later.length > 0) return { schedule, upcoming: later };
-  for (const payment of paymentsFrom(schedule, firstUnplannedNumber(plan))) {
-    if (payment.dueDate >= today) return { schedule, upcoming: [payment] };
-  }
-  const endedWhilePaused = kept.length > 0 && schedule.end_date !== null;
-  return {
-    schedule: endedWhilePaused
-      ? { ...schedule, end_date: dayBefore(missed[0]!.dueDate) }
-      : schedule,
-    upcoming: [],
   };
 }
 
@@ -248,10 +221,7 @@ export function planAfterPause(plan: SavedPlan, pausedOn: string): PaymentPlan {
   };
   if (missed.length === 0) return unchanged;
   const moving = [...missed, ...later].map(({ number }) => number).sort((a, b) => a - b);
-  const resumed =
-    schedule.total_occurrences === null
-      ? uncountedFromToday(plan, missed, kept, later)
-      : countedFromToday(plan, moving, later);
+  const resumed = continuedFromToday(plan, moving, later);
   if (resumed === null) return unchanged;
   return {
     today,
