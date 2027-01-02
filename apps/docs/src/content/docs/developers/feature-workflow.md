@@ -1,16 +1,44 @@
 ---
-title: Developer Feature Workflow
-description: Recommended implementation order and quality process for product changes.
+title: Feature workflow
+description: Where things live in the repository, and the order of work for a change.
 draft: false
 head: []
-sidebar:
-  label: Feature Workflow
-  order: 2
 audience:
   - developer
 ---
 
-Follow this workflow to keep changes predictable and reviewable.
+## Where things live
+
+- `src/pages/`: Astro routes and server-rendered page entries
+- `src/components/`: reusable UI building blocks
+- `src/services/`: framework-agnostic business logic
+- `src/pages/api/`: HTTP API endpoints
+- `src/cli/`: `aw` command definitions
+- `src/db/`: schema, [SQLite migrations](/developers/database-migrations/), connection, seed scripts
+- `apps/docs/`: Starlight user/developer docs site
+- `docs/architecture/`: ADRs and deeper architecture decisions
+
+## Request flow
+
+```text
+Browser/Client
+  -> Astro page route (src/pages)
+  -> Service layer (src/services)
+  -> DB abstraction (src/db)
+  -> Response (HTML/JSON)
+```
+
+For operational automations, the flow can enter through CLI first:
+
+```text
+CLI (src/cli)
+  -> Service layer (src/services)
+  -> DB abstraction (src/db)
+```
+
+## Design principle
+
+Keep business rules in services so UI, API, and CLI stay consistent and easier to test.
 
 ## Implementation order
 
@@ -52,4 +80,4 @@ Run targeted tests for your affected area, then run broader suites if risk is hi
 - Update command docs in `COMMANDS.md` when scripts change.
 - Update OpenAPI artifacts when API response/contract changes.
 
-Use [Reference: API Overview](/reference/api-overview/) and [Reference: CLI](/reference/cli/) while implementing.
+Use [API overview](/reference/api-overview/) and [Commands](/reference/commands/) while implementing.

@@ -1,22 +1,14 @@
 ---
 title: Transactions
-description: Record, filter, import, and export transactions. Keep your financial records accurate and complete.
-draft: false
-head: []
-sidebar:
-  label: Transactions
-  order: 5
+description: Add, find, correct, import and export your expenses and income.
 audience:
   - user
 ---
 
 import Screen from '../../../components/Screen.astro';
+import { Steps } from '@astrojs/starlight/components';
 
-Transactions form the foundation of your financial data. Accurate transaction records produce accurate budgets and reports.
-
-## Viewing Transactions
-
-The Transactions page displays all income and expense records.
+Transactions lists every expense and income, one month at a time. On a phone the menu calls it **Activity**.
 
 <Screen
   name="transactions"
@@ -24,29 +16,20 @@ The Transactions page displays all income and expense records.
   caption="Transactions on a phone, called Activity in the menu there."
 />
 
-### Transaction List
+## Add an expense or income
 
-Each row shows:
+<Steps>
 
-- **Date** - When the transaction occurred
-- **Category** - Icon and name for classification
-- **Description** - Notes about the transaction
-- **Account** - Where the money moved
-- **Amount** - Value with currency indicator
+1. Press the green plus button, or **New Transaction** on a computer.
+2. Choose **Expense** or **Income**.
+3. Enter the amount, a title, the category, the date and the account.
+4. Press **Save Entry**.
 
-Transactions group by date for easier scanning. The most recent transactions appear first.
+</Steps>
 
-### Month Navigation
+The balance of a bank, cash or e-wallet account does not change when you add an expense. [Update it yourself](/end-users/accounts/#which-balances-move-by-themselves) now and then. What you owe on a credit card does change.
 
-Use the month selector in the header to view transactions from different periods. Select **Today** to return to the current month.
-
-**See transactions** on the Reports [Creeping up](/end-users/reports/#creeping-up) card opens three months at once. The month selector then shows the range, such as Sep to Nov 2026. Choose any month to go back to one month.
-
-### Type Filter
-
-Toggle between **Expenses** and **Income** using the tabs. The page defaults to the **Expenses** view.
-
-## Adding Transactions
+Deposits, loans and investments are not in the account list. To put money into one, add a [transfer](/end-users/transfers/).
 
 <Screen
   name="add-expense"
@@ -54,168 +37,81 @@ Toggle between **Expenses** and **Income** using the tabs. The page defaults to 
   caption="The form for a new expense."
 />
 
-### Add a Single Transaction
+## Find a transaction
 
-1. Click **New Transaction**, or the green plus button on a phone.
-2. Select the **Expense** or **Income** tab.
-3. Fill in the form:
-   - **Amount** - The transaction value
-   - **Title** - Transaction description
-   - **Category** - Select from your category list
-   - **Date** - When it occurred (defaults to today)
-   - **Account** - Where the money came from or went to
-4. Click **Save Entry**.
+- **Another month:** use the month selector at the top. **Today** brings you back.
+- **Expenses or income:** switch with the two buttons above the list. The page opens on expenses.
+- **Search:** it looks at the title, not the amount. On a phone it is inside **Filters**.
+- **Filters:** choose categories, accounts or a member. Press the **×** on a filter to remove it, or **Clear all**.
 
-The transaction appears immediately in the list.
+With a filter on, the list starts with its own count and total. The numbers at the top of the page still cover the whole month.
 
-The account list holds only accounts you can pay from or be paid into. An expense can come from a cash, bank or e-wallet account, or a credit card. Income lands in a cash, bank or e-wallet account. A [refund on a credit card](/end-users/credit-cards-and-transfers/#record-a-refund) is income on the card. Investment, deposit and loan accounts are left out; record money moving into them as a transfer. When you edit a transaction that already sits on one of those accounts, the form keeps it selected.
+## Correct a transaction
 
-## Filtering Transactions
+Press a transaction to open it. You can then choose:
 
-The toolbar above the list holds the **Expenses**/**Income** toggle, a search field and a **Filters** button. On a phone the search field is inside **Filters**.
+- **Edit**, then **Save Changes**.
+- **Duplicate**, to add the same one again.
+- **Convert to recurring**, if it comes back every month.
+- **View edit history**, to see who changed what.
 
-### Available Filters
+On a phone, you can also swipe a row to the left for **Edit** and **Delete**.
 
-- **Search** - Find by description text
-- **Category** - Filter by one or more categories
-- **Account** - Show transactions from specific accounts
-- **Member** - Filter by the user who created the transaction
+## Deleting transactions
 
-### Apply Multiple Filters
+Open the transaction and press **Delete**, then confirm. If you swipe on a phone, the row goes at once. **Undo** stays on the screen for a few seconds.
 
-1. Click **Filters**. The number on the button shows how many filters are on.
-2. Tick one or more categories and accounts, or pick a member.
-3. Results update as you choose.
+A deleted transaction is gone for good. Your budgets and reports change with it.
 
-Each active filter shows as a chip under the toolbar. Click the **×** on a chip to remove that filter, or **Clear all** to remove them all. The month and the Expenses/Income choice stay as they are.
+## Change several at once
 
-While a filter is on, the list starts with the number of matching transactions and their total. The summary strip above the toolbar always covers the whole month, or every month in the range.
+<Steps>
 
-## Editing Transactions
+1. Open the **⋯** menu and choose **Select transactions**.
+2. Tick the ones you want, or **Select all**.
+3. In the bar that appears, change the category, change the account, or delete them.
+4. Press **Done** to leave.
 
-### Transaction Details
+</Steps>
 
-Click or tap a transaction to see its details. On a computer they open in a panel on the right; click another row to switch to it. On a phone they open from the bottom of the screen. The details hold **Edit**, **Duplicate**, **Delete**, **View edit history** and **Convert to recurring**.
+## Importing transactions
 
-### Edit a Single Transaction
+You can bring in a CSV file, a plain table that any spreadsheet can save. One file can have 500 rows and 5 MB.
 
-1. Find the transaction in the list.
-2. On a computer, point at the row and click the pencil. On a phone, swipe the row left and tap **Edit**. You can also open the row's details and choose **Edit**.
-3. Modify fields as needed.
-4. Click **Save**.
+<Steps>
 
-### Bulk Edit
+1. Open the **⋯** menu and choose **Import CSV**.
+2. Press **Download CSV template** and fill it in, or choose your own file.
+3. Check the first rows, then press **Map Columns**. Say which column is the date, the amount and so on.
+4. Press **Import Transactions**.
 
-Select multiple transactions to apply changes to all:
+</Steps>
 
-1. Open the **⋯** menu next to **New Transaction** and choose **Select transactions**. On a computer you can also point at a row and tick the box that replaces its category icon; on a phone, press and hold a row.
-2. Tick each transaction, or use **Select all**. With a keyboard, press Enter on a row to tick it. **Done**, or **Done selecting** in the **⋯** menu, leaves select mode, and so does deleting the selection.
-3. Choose an action from the bulk action bar:
-   - **Change Category** - Apply a new category to all selected
-   - **Change Account** - Move transactions to a cash, bank or e-wallet account, or, for expenses, a credit card
-   - **Delete** - Remove all selected transactions
-4. Confirm the action.
+Write dates as `2027-01-31` and amounts without a currency sign. The type is `expense` or `income`. Categories and accounts must already exist, with exactly the same name.
 
-## Deleting Transactions
+Rows with a mistake are listed with the reason. Correct them, and import only those rows again.
 
-### Delete a Single Transaction
+## Exporting transactions
 
-1. On a computer, point at the row and click the bin, or open the row's details and click **Delete**.
-2. Confirm in the dialog.
+<Steps>
 
-On a phone, swipe the row left and tap **Delete**, or keep swiping. The row goes at once and **Undo** stays on screen for a few seconds.
+1. Choose the month and the filters you want.
+2. Open the **⋯** menu and choose **Export CSV**.
 
-### Bulk Delete
+</Steps>
 
-1. Select multiple transactions (see **Bulk Edit**).
-2. Click **Delete** in the bulk action bar.
-3. Confirm the number of transactions to delete.
-4. Click **Delete All**.
+The file has every transaction that matches, also those on the next pages of the list. For several months at once, use **Settings → Data → Export transactions** and enter two dates.
 
-_Warning: Deletion permanently removes transactions. This affects budgets and reports. Export data before bulk deletion if you need a backup._
+## If something looks wrong
 
-## Importing Transactions
+### A transaction is missing
 
-Import multiple transactions from a CSV file.
+Check the month, then the currency button at the top. Then clear the filters, and look under both **Expenses** and **Income**. Transfers are never in this list. See [Transfers](/end-users/transfers/).
 
-### Prepare Your CSV
+### The same expense is there twice
 
-Your file should contain these columns:
+Search for its title, open the extra one and delete it. If it came from a bill, the payment may be confirmed in [Recurring](/end-users/recurring/) and also added by hand.
 
-- `date` - Transaction date (YYYY-MM-DD format)
-- `amount` - Transaction amount
-- `currency` - Currency code, such as IDR or USD
-- `description` - Transaction notes
-- `category` - Category name (must exist in your workspace)
-- `account` - Account name (must exist in your workspace)
-- `type` - "expense" or "income"
+### The import refuses a row
 
-### Import Steps
-
-1. Open the **⋯** menu next to **New Transaction** and choose **Import CSV**. It is also in **Settings > Data**.
-2. Select your CSV file.
-3. Map CSV columns to Allowealth fields if needed.
-4. Review the import preview.
-5. Click **Import**.
-
-Failed rows display with error messages. Fix the CSV and re-import failed rows.
-
-## Exporting Transactions
-
-Export transactions to CSV for backup or external analysis.
-
-### Export Steps
-
-1. Apply filters to select the transactions you want.
-2. Open the **⋯** menu next to **New Transaction** and choose **Export CSV**. It is also in **Settings > Data**.
-3. The file downloads with every transaction that matches, on all pages of the list. Its name has the month or dates you chose.
-
-Each row has the date, type, amount, currency, category, account and description.
-
-## Transferring Between Accounts
-
-A transfer is not income or an expense, so it does not appear in the Transactions list. See [Move money between accounts](/end-users/credit-cards-and-transfers/#move-money-between-accounts), and [Edit or delete a transfer](/end-users/credit-cards-and-transfers/#edit-or-delete-a-transfer) to fix one.
-
-For what you buy and pay with a card, see [Credit cards and transfers](/end-users/credit-cards-and-transfers/).
-
-## Pagination
-
-Transaction lists paginate when you have more than 25 records. Use the pagination controls at the bottom:
-
-- **Previous** / **Next** - Move one page
-- **First page** / **Last page** (double arrows) - Jump to either end
-- **Page indicator** - Shows current page and total pages
-
-## Troubleshooting
-
-### Transaction Not Appearing
-
-1. Check that the month selector matches the transaction date.
-2. Clear all filters.
-3. Verify the transaction saved (check for success notification).
-4. Refresh the page.
-
-### Import Fails
-
-1. Verify CSV format (dates as YYYY-MM-DD).
-2. Confirm category and account names match exactly.
-3. Check for special characters in descriptions.
-4. Ensure amounts are numbers without currency symbols.
-
-### Cannot Edit Transaction
-
-1. Check if the transaction is part of a transfer (open it from the account's page or the Dashboard).
-2. Confirm the account remains open.
-
-### Duplicate Transactions
-
-1. Search for the description. Search does not look at amounts.
-2. Select the extra ones.
-3. Delete them in one go (see **Bulk Delete**).
-
-## Best Practices
-
-- **Add transactions daily** - Prevents backlog and forgotten expenses.
-- **Use consistent descriptions** - Makes searching easier.
-- **Review weekly** - Catch errors before they compound.
-- **Export monthly** - Maintain external backups.
+Compare the names of the category and the account, letter by letter. Then check the date.

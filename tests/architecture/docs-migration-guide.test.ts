@@ -26,9 +26,9 @@ if (builtApps.includes('apps/docs')) {
   const guidePath = '/developers/database-migrations/';
   it('the built migration links lead to the SQLite guide', async () => {
     for (const [path, label] of [
-      ['developers/database-management/', 'Database Migrations'],
-      ['developers/setup-and-deployment/', 'Database Migrations'],
-      ['reference/architecture/', 'SQLite migrations'],
+      ['developers/database-management/', 'Database migrations'],
+      ['developers/setup-and-deployment/', 'Database migrations'],
+      ['developers/feature-workflow/', 'SQLite migrations'],
     ]) {
       const html = await Bun.file(new URL(`${path}index.html`, dist)).text();
       expect(html).toContain(`<a href="${guidePath}">${label}</a>`);
@@ -108,12 +108,48 @@ if (builtApps.includes('apps/docs')) {
       .trim()
       .split('\n')
       .map((line) => line.split(' '));
-    for (const from of ['/end-users', '/end-users/daily-workflow', '/end-users/offline-copy']) {
+    for (const from of [
+      '/end-users',
+      '/end-users/daily-workflow',
+      '/end-users/offline-copy',
+      '/core-concepts',
+      '/admins/onboarding',
+      '/reference/architecture',
+      '/reference/cli',
+    ]) {
       expect(rules.map(([source]) => source)).toContain(from);
       expect(rules.map(([source]) => source)).toContain(`${from}/`);
     }
     for (const [, to] of rules) {
       expect(existsSync(new URL(`.${to}index.html`, dist))).toBe(true);
+    }
+  });
+
+  it('every menu entry has the name of the page it opens', async () => {
+    const home = await Bun.file(new URL('index.html', dist)).text();
+    const menu = home.slice(home.indexOf('id="starlight__sidebar"'), home.indexOf('<main'));
+    const entries = [...menu.matchAll(/<a href="(\/[^"]*)"[^>]*>\s*<span[^>]*>([^<]+)<\/span>/g)];
+    expect(entries.length).toBeGreaterThan(0);
+    for (const [, href, label] of entries) {
+      const page = await Bun.file(new URL(`.${href}index.html`, dist)).text();
+      expect(page.match(/<h1[^>]*>([^<]+)<\/h1>/)?.[1]).toBe(label);
+    }
+  });
+
+  it('addresses used by the app, the changelog and the repository still lead to a heading', async () => {
+    for (const [path, anchors] of [
+      [
+        'self-host/',
+        [
+          'upgrading-from-a-version-before-100',
+          'backups-before-an-update',
+          'operational-events-opentelemetry',
+        ],
+      ],
+      ['self-host-details/', ['go-back-to-the-version-before']],
+    ] as const) {
+      const html = await Bun.file(new URL(`${path}index.html`, dist)).text();
+      for (const anchor of anchors) expect(html).toContain(`id="${anchor}"`);
     }
   });
 
