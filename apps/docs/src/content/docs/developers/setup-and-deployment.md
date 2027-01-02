@@ -147,4 +147,4 @@ routes = [
 
 - [Feature workflow](/developers/feature-workflow/)
 - [Commands](/reference/commands/)
-- [Database Migrations](/developers/database-migrations/)
+- [Database migrations](/developers/database-migrations/)
