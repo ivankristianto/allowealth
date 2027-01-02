@@ -215,7 +215,7 @@ This empties the workspaces, transactions and budgets. It does **not** remove th
 
 ```bash
 docker compose --env-file .env -f docker/docker-compose.prod.yml down
-docker volume rm allowealth-data
+docker volume rm allowealth-data redis-data
 docker compose --env-file .env -f docker/docker-compose.prod.yml up -d
 ```
 

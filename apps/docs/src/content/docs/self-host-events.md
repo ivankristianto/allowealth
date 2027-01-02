@@ -27,7 +27,7 @@ OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic%20<base64 of name:token>,stream-n
 OTEL_RESOURCE_ATTRIBUTES=deployment.environment.name=production
 ```
 
-Restart the container after a change. To turn the events off, remove the endpoint and restart.
+After a change, run the `up -d` command again. To turn the events off, remove the endpoint and do the same.
 
 ### What is sent
 

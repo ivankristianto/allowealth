@@ -23,7 +23,7 @@ At sign-in, you type your password and then a code from an app on your phone. Yo
 
 1. Open **Settings → Sign-in & security**.
 2. Next to **Two-step verification**, press **Turn on** and enter your password.
-3. Scan the QR code with your authenticator app.
+3. Scan the QR code with your authenticator app. On the same phone? Copy the **Setup key** into that app instead.
 4. Enter the code of 6 digits and press **Verify and turn on**.
 5. Save the backup codes somewhere other than your phone.
 
@@ -33,7 +33,7 @@ A backup code signs you in once when you do not have your phone. To get new ones
 
 Sign in with a backup code. Turn two-step verification off, then on again with your new phone.
 
-No backup codes? Use a device that is still signed in, and do the same there. If you have neither, ask the person who runs your Allowealth.
+No backup codes? Use a device that is still signed in, and do the same there. If you have neither, the app has no button to let you in. So keep the backup codes safe.
 
 ## Passkeys
 

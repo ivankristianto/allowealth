@@ -50,14 +50,14 @@ Open `.env` in a text editor and change:
 
 ### 4. Start the app
 
+On a Mac with an Apple chip, first run `export DOCKER_DEFAULT_PLATFORM=linux/amd64`. Do this in every new terminal window, also for an update.
+
 ```bash
 docker compose --env-file .env -f docker/docker-compose.prod.yml pull
 docker compose --env-file .env -f docker/docker-compose.prod.yml up -d
 ```
 
 Wait a minute, then open your address.
-
-On a Mac with an Apple chip, run `export DOCKER_DEFAULT_PLATFORM=linux/amd64` first.
 
 ### 5. Create the first account
 
@@ -81,7 +81,7 @@ You do not want Google? Type any word in both. People then sign in with email an
 
 ### Email
 
-Without email, the app cannot send invitations or links for a new password. To set it up, make an account at Resend or SendGrid and change these in `.env`:
+Without email, the app cannot send invitations or links for a new password. To set it up, make an account at Resend or SendGrid and change these in `.env`. Remove the `#` at the start of a line to turn it on:
 
 - `EMAIL_MODE=real`
 - `EMAIL_PROVIDER=resend` or `EMAIL_PROVIDER=sendgrid`
@@ -113,7 +113,7 @@ docker run --rm \
 docker compose --env-file .env -f docker/docker-compose.prod.yml start app
 ```
 
-The app is off for a few seconds. The archive is in the `allowealth` folder, with today's date in its name. Check what is in it:
+The app is off for a few seconds. The archive is in the `allowealth` folder, with the date in its name. A second backup on the same day replaces the first. Check what is in it:
 
 ```bash
 tar tzf allowealth-backup-YYYYMMDD.tar.gz
@@ -151,11 +151,16 @@ Replace `YYYYMMDD` with the date in the name of your archive.
 ```bash
 docker compose --env-file .env -f docker/docker-compose.prod.yml stop
 docker run --rm -v allowealth-data:/data -v redis-data:/cache -v "$(pwd)":/backup busybox sh -c '
+  set -e
+  backup=/backup/allowealth-backup-YYYYMMDD.tar.gz
+  tar tzf "$backup" data/allowealth.db
   rm -f /data/allowealth.db-wal /data/allowealth.db-shm /cache/dump.rdb
-  tar xzf /backup/allowealth-backup-YYYYMMDD.tar.gz -C /
+  tar xzf "$backup" -C /
 '
 docker compose --env-file .env -f docker/docker-compose.prod.yml start
 ```
+
+It shows `data/allowealth.db` when the archive is good. If you see an error instead, nothing was changed. Check the file name and try again.
 
 Everyone signs in again. Then check your accounts and your last transactions.
 

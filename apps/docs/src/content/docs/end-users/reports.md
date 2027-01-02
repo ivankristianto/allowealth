@@ -35,7 +35,7 @@ Press **Expense Report**. It shows, from top to bottom:
 
 In the monthly view, press a category to see its transactions.
 
-Two categories above their budget? Change the limit in [Budget](/end-users/budgets/), or look at what you bought.
+Is a category above its budget? Change its limit in [Budget](/end-users/budgets/), or look at what you bought.
 
 ## Income report
 
