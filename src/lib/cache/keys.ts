@@ -29,6 +29,13 @@ export const CacheKeys = {
   budget: (workspaceId: string, year: number, month: number, currency: string): string =>
     `${PREFIX}:budget:${workspaceId}:${year}:${month}:${currency}`,
 
+  budgetPastSpending: (
+    workspaceId: string,
+    year: number,
+    month: number,
+    currency: string
+  ): string => `${PREFIX}:budget-past-spending:${workspaceId}:${year}:${month}:${currency}`,
+
   dashboard: (workspaceId: string, year: number, month: number, currency: string): string =>
     `${PREFIX}:dashboard:v3:${workspaceId}:${year}:${month}:${currency}`,
 

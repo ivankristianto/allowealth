@@ -39,10 +39,10 @@ test('a budget row opens beside the list, follows an edit and hands focus back',
 
   const edit = panel(names[1]).getByRole('button', { name: 'Edit budget' });
   await edit.click();
-  const amount = page.getByRole('textbox', { name: 'Budget amount' });
+  const amount = page.getByRole('textbox', { name: `${names[1]} budget` });
   await amount.fill('');
   await amount.press('Enter');
-  await expect(page.getByTestId('toast-error')).toContainText('Budget amount is required');
+  await expect(page.getByText('Type an amount first. 0 is fine.')).toBeVisible();
   await amount.fill('250000');
   await amount.press('Enter');
   await expect(panel(names[1])).toContainText('Rp250.000');

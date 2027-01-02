@@ -60,7 +60,6 @@ test('the ledger keeps amounts, review filters and focus in sync across month ch
   const row = table.locator(`[data-testid="budget-table-row"][data-category-id="${categoryId}"]`);
   await expect(row.locator('[data-budget-balance]')).toHaveText('Rp110.000');
   await expect(row).toContainText('Overspent');
-  await expect(row.locator('[data-budget-share]')).toHaveText('100% share');
   await expect(page.locator('#budget-advice-container')).toContainText(name);
   await expect(page.getByRole('link', { name: 'Review spending' })).toHaveAttribute(
     'href',
@@ -113,7 +112,7 @@ test('the ledger keeps amounts, review filters and focus in sync across month ch
   const edit = row.getByRole('button', { name: `Edit ${name}` });
   await edit.focus();
   await page.keyboard.press('Enter');
-  const amount = page.getByRole('textbox', { name: 'Budget amount' });
+  const amount = page.getByRole('textbox', { name: `${name} budget` });
   await expect(amount).toBeFocused();
   await amount.fill('200000');
   await amount.press('Enter');
@@ -147,8 +146,7 @@ test('the ledger keeps amounts, review filters and focus in sync across month ch
   const newRow = table.locator(
     `[data-testid="budget-table-row"][data-category-id="${newCategory}"]`
   );
-  await expect(newRow.locator('[data-budget-share]')).toHaveText('80% share');
-  await expect(row.locator('[data-budget-share]')).toHaveText('20% share');
+  await expect(newRow).toBeVisible();
   await page.getByRole('button', { name: 'Set new budget' }).click();
   await expect(page.getByRole('option', { name: `${nextName} (already set)` })).toBeDisabled();
   await page.keyboard.press('Escape');

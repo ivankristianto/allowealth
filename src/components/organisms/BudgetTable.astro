@@ -3,22 +3,25 @@ import { Pencil } from '@lucide/astro';
 import OpenRowHint from '@/components/atoms/OpenRowHint.astro';
 import RecurringOverBudget from '@/components/atoms/RecurringOverBudget.astro';
 import type { Currency } from '@/lib/constants/currency';
-import type { BudgetOverview } from '@/services/budget.service';
+import type { BudgetOverview, PastMonthSpending } from '@/services/budget.service';
 import {
   formatBudgetMoney,
   formatBudgetPercent,
   getBudgetBalance,
   needsBudgetReview,
 } from '@/lib/budget/ledger';
+import { getLastMonthSpending, getPastSpendingChoices } from '@/lib/budget/past-spending';
+import { getMonthName } from '@/lib/utils/date';
 
 interface Props {
   budgets: BudgetOverview[];
+  pastSpending: PastMonthSpending[];
   currency: Currency;
   month: number;
   year: number;
 }
 
-const { budgets, currency, month, year } = Astro.props;
+const { budgets, pastSpending, currency, month, year } = Astro.props;
 const period = `${year}-${String(month).padStart(2, '0')}`;
 const usage = (budget: BudgetOverview) =>
   Number(budget.budget_amount) === 0 && Number(budget.spent_amount) > 0
@@ -27,7 +30,7 @@ const usage = (budget: BudgetOverview) =>
 const sorted = [...budgets].sort(
   (a, b) => usage(b) - usage(a) || a.category_name.localeCompare(b.category_name)
 );
-const hasAllocation = budgets.some((category) => Number(category.budget_amount) > 0);
+const lastMonthName = getMonthName(month === 1 ? 12 : month - 1, 'short');
 ---
 
 <section
@@ -47,13 +50,15 @@ const hasAllocation = budgets.some((category) => Number(category.budget_amount) 
     >
       <table class="w-full border-collapse text-sm" data-budget-table>
         <caption class="sr-only">
-          Monthly category budgets. Share compares category allocation with the total allocated this
-          month. Used compares spending with that category’s allocation.
+          Monthly category budgets. Used compares spending with that category’s allocation.
         </caption>
         <thead class="bg-surface-raised text-xs text-ink-muted">
           <tr>
             <th scope="col" class="px-2 py-1.5 text-left sm:px-3.5">
               Category
+            </th>
+            <th scope="col" class="budget-past-column px-3.5 py-1.5 text-right">
+              Spent in {lastMonthName}
             </th>
             <th scope="col" class="budget-wide-column px-3.5 py-1.5 text-right">
               Allocated
@@ -83,9 +88,7 @@ const hasAllocation = budgets.some((category) => Number(category.budget_amount) 
                 : [balanceAmount];
             const usageText =
               Number(budget.budget_amount) > 0 ? formatBudgetPercent(budget.percentage_used) : '—';
-            const share = hasAllocation
-              ? `${formatBudgetPercent(Number(budget.percentage))} share`
-              : 'No allocation share';
+            const lastMonthSpent = getLastMonthSpending(pastSpending, budget.category_id, currency);
             return (
               <tr
                 class="group/row relative border-t border-edge hover:bg-surface-raised has-aria-expanded:bg-surface-raised"
@@ -94,6 +97,9 @@ const hasAllocation = budgets.some((category) => Number(category.budget_amount) 
                 data-category-id={budget.category_id}
                 data-category-name={budget.category_name}
                 data-budget-status={budget.status}
+                data-past-spending={JSON.stringify(
+                  getPastSpendingChoices(pastSpending, budget.category_id, currency)
+                )}
                 data-budget-review={needsBudgetReview(budget)}
                 data-sort-title={budget.category_name}
                 data-sort-budget={budget.budget_amount}
@@ -116,12 +122,15 @@ const hasAllocation = budgets.some((category) => Number(category.budget_amount) 
                     data-period={period}
                   >
                     <span class="font-bold [overflow-wrap:anywhere]">{budget.category_name}</span>
-                    <span
-                      class="text-xs font-medium text-ink-muted font-mono tabular-nums"
-                      data-budget-share
-                    >
-                      {share}
-                    </span>
+                    {lastMonthSpent && (
+                      <span
+                        class="budget-past-line text-xs font-medium text-ink-muted font-mono tabular-nums"
+                        data-budget-last-month
+                      >
+                        <span class="sr-only">Spent in </span>
+                        {lastMonthName}: {lastMonthSpent}
+                      </span>
+                    )}
                     <span class="sr-only">details</span>
                     {budget.isRecurringOverBudget && (
                       <span class="basis-full text-xs font-medium text-balance text-warning">
@@ -134,6 +143,12 @@ const hasAllocation = budgets.some((category) => Number(category.budget_amount) 
                     )}
                   </button>
                 </th>
+                <td
+                  class="budget-past-column px-3.5 py-1 text-right font-mono tabular-nums"
+                  data-testid="budget-last-month"
+                >
+                  {lastMonthSpent ?? '–'}
+                </td>
                 <td
                   class="budget-wide-column px-3.5 py-1 text-right font-mono tabular-nums"
                   data-testid="budget-amount"
@@ -228,8 +243,20 @@ const hasAllocation = budgets.some((category) => Number(category.budget_amount) 
     margin-inline-start: 0.35rem;
   }
 
-  @container ledger (width < 46rem) {
+  @container ledger (width < 48rem) {
     .budget-wide-column {
+      display: none;
+    }
+  }
+
+  @container ledger (width < 54rem) {
+    .budget-past-column {
+      display: none;
+    }
+  }
+
+  @container ledger (width >= 54rem) {
+    .budget-past-line {
       display: none;
     }
   }
