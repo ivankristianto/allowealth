@@ -11,6 +11,8 @@ import {
   isBeyondAYear,
   nextPaymentLabel,
   outlookSentence,
+  pausedSentence,
+  resumedMessage,
   savedMessage,
 } from './payment-words';
 
@@ -64,6 +66,22 @@ test('the list shows the next date or the reason there is none', () => {
   expect(nextPaymentLabel('cancelled', null, TODAY)).toBe('Cancelled');
 });
 
+test('a paused bill says what resuming does, before and after', () => {
+  expect(pausedSentence('2031-02-28', 1)).toBe(
+    'Paused. If you resume, the next payment is 28 February 2031. 1 missed payment is left out.'
+  );
+  expect(pausedSentence('2031-02-28')).toBe(
+    'Paused. If you resume, the next payment is 28 February 2031.'
+  );
+  expect(pausedSentence(null, 2)).toBe(
+    'Paused. No payments are ahead if you resume. 2 missed payments are left out.'
+  );
+  expect(resumedMessage('2031-02-28', 3)).toBe(
+    'Resumed. The next payment is 28 February 2031. 3 missed payments are left out.'
+  );
+  expect(resumedMessage(null, 0)).toBe('Resumed. No payments are ahead.');
+});
+
 test('asks when nothing is due within 12 months', () => {
   expect(isBeyondAYear('2032-01-02', TODAY)).toBe(false);
   expect(isBeyondAYear('2032-01-03', TODAY)).toBe(true);
@@ -79,7 +97,7 @@ test('a number too large to count with still comes to an end', () => {
     lastDoneOrSkippedDate: '2030-12-28',
     openWithOverdue: [],
   };
-  const saved = { schedule, history, today: TODAY, isPaused: false };
+  const saved = { schedule, history, today: TODAY };
   expect(Array.from(editedPayments(saved, {})).length).toBeLessThanOrEqual(10_000);
   expect(editedSchedule(saved, { interval_count: 3 }).interval_count).toBe(3);
 });

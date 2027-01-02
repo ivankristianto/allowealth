@@ -116,7 +116,11 @@ Find any template in the list and click the **Actions** button (three dots) to m
   - **Month of the next payment** (**First month** until a payment is done), under **More**, moves the payments to another month. Confirm or skip an overdue payment first.
   - **Next one is number** renumbers the open payments without changing their dates.
   - A new name, amount, account, category or note leaves the dates alone.
-- **Pause** - Stop generating occurrences temporarily. Resume anytime.
+- **Pause** - Stop the payments for a while. While a template is paused, the list shows the next payment date if you resume it and how many payments you have missed.
+- **Resume** - Payments continue from the next date, on the same day and rhythm. A payment due today counts as the next one. Payments missed during the pause are left out:
+  - A payment that was already overdue before the pause stays in the queue.
+  - An item that ends after some payments keeps the number still to pay, so it ends later.
+  - An item that ends on a date keeps that date, so it has fewer payments. If the date has passed and nothing is overdue, the item is completed.
 - **Cancel** - End the template and cancel its pending occurrences. Confirmed past transactions remain intact.
 
 ### Recurring Workflow Tips

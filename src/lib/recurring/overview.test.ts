@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, mock } from 'bun:test';
+import type { RecurringTemplate } from '@/lib/types/recurring';
 import { mockModuleForFile } from '@/lib/test-helpers/mock-module';
 import * as realServices from '@/services';
 import { parseRecurringOverviewParams } from './overview-params';
@@ -134,12 +135,21 @@ mockModuleForFile('@/services', realServices, () => ({
   recurringTemplateService: {
     findAll,
     hasTemplates: () => Promise.resolve(true),
-    getPaymentHistories: (_workspaceId: string, ids: string[]) =>
+    getPaymentPlans: (_workspaceId: string, templates: RecurringTemplate[]) =>
       Promise.resolve(
         new Map(
-          ids.map((id) => [
-            id,
-            { doneOrSkippedNumbers: [], lastDoneOrSkippedDate: null, openWithOverdue: [] },
+          templates.map((schedule) => [
+            schedule.id,
+            {
+              schedule,
+              history: {
+                doneOrSkippedNumbers: [],
+                lastDoneOrSkippedDate: null,
+                openWithOverdue: [],
+              },
+              today: '2026-12-19',
+              missedWhilePaused: 0,
+            },
           ])
         )
       ),

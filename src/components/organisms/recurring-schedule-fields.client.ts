@@ -107,7 +107,6 @@ export function recurringScheduleFields(form: HTMLFormElement) {
       schedule: saved,
       history: saved.history,
       today: getWorkspaceToday(),
-      isPaused: saved.status === 'paused',
     };
 
   const anchorNumber = () => upcomingNumber(plan()!);

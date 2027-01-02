@@ -21,6 +21,7 @@ export interface RecurringTemplateSeed {
   description?: string;
   status?: 'active' | 'paused' | 'completed' | 'cancelled';
   leavePastUnpaid?: boolean;
+  pausedSince?: AnchorOffset;
 }
 
 export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
@@ -66,6 +67,7 @@ export const RECURRING_TEMPLATE_DATA: RecurringTemplateSeed[] = [
     category: 'Kids Expenses',
     account: 'BCA - 2332',
     status: 'paused',
+    pausedSince: { months: -2, day: 20 },
     start: { months: -6, day: 1 },
     totalOccurrences: 12,
   },

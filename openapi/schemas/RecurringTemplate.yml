@@ -138,3 +138,19 @@ RecurringTemplate:
           type: string
         type:
           type: string
+
+ResumedRecurringTemplate:
+  allOf:
+    - $ref: '#/RecurringTemplate'
+    - type: object
+      required: [nextPaymentDate, missedWhilePaused]
+      properties:
+        nextPaymentDate:
+          type: string
+          format: date
+          nullable: true
+          description: First occurrence due today or later. `null` when none is ahead. `nextDueDate` can be earlier, for an occurrence that was overdue before the pause.
+        missedWhilePaused:
+          type: integer
+          minimum: 0
+          description: Occurrences that fell due during the pause and were left out

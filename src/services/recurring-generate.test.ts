@@ -4,7 +4,6 @@ import * as sqliteSchema from '@/db/schema/sqlite';
 import { resetCacheManager } from '@/lib/cache';
 import { createMemoryDb, seedWorkspaceOwner } from '@/db/test-helpers/memory-db';
 import type { MemoryDb } from '@/db/test-helpers/memory-db';
-import type { RecurringTemplate } from '@/lib/types/recurring';
 import {
   FIXTURE_USER,
   FIXTURE_WORKSPACE,
@@ -91,16 +90,13 @@ const statuses = (raw: MemoryDb['raw']) =>
 
 describe('RecurringTemplateService.generateOccurrences()', () => {
   let batched: MemoryDb;
-  let reference: MemoryDb;
   let queries: string[];
   let service: RecurringTemplateService;
 
   beforeEach(() => {
     resetCacheManager();
     batched = createMemoryDb();
-    reference = createMemoryDb();
     seedFixture(batched);
-    seedFixture(reference);
     queries = [];
     service = new RecurringTemplateService(
       drizzle(batched.raw, {
@@ -110,30 +106,35 @@ describe('RecurringTemplateService.generateOccurrences()', () => {
     );
   });
 
-  /** The pre-batching behaviour: each active template generated on its own. */
   async function generatePerTemplate() {
-    const referenceService = new RecurringTemplateService(reference.db);
-    const templates = await reference.db.query.recurringTemplates.findMany();
+    const templates = await batched.db.query.recurringTemplates.findMany({
+      orderBy: (template, { asc }) => asc(template.id),
+    });
+    const rows: unknown[] = [];
+    const states: unknown[] = [];
     let created = 0;
-    for (const template of templates) {
-      const result = await (
-        referenceService as unknown as {
-          _generateForTemplate(t: RecurringTemplate): Promise<{ created: number }>;
-        }
-      )._generateForTemplate(template as unknown as RecurringTemplate);
-      created += result.created;
+    for (const { id } of templates) {
+      const alone = createMemoryDb();
+      seedFixture(alone);
+      alone.raw.run('DELETE FROM recurring_occurrences WHERE template_id <> ?', [id]);
+      alone.raw.run('DELETE FROM recurring_templates WHERE id <> ?', [id]);
+      created += (
+        await new RecurringTemplateService(alone.db).generateOccurrences(FIXTURE_WORKSPACE)
+      ).created;
+      rows.push(...occurrences(alone.raw));
+      states.push(...statuses(alone.raw));
     }
-    return { created };
+    return { created, rows, states };
   }
 
   it('creates the same occurrences and completes the same templates as one template at a time', async () => {
     const result = await service.generateOccurrences(FIXTURE_WORKSPACE);
     const expected = await generatePerTemplate();
 
-    expect(result).toEqual(expected);
+    expect(result.created).toBe(expected.created);
     expect(result.created).toBeGreaterThan(10);
-    expect(occurrences(batched.raw)).toEqual(occurrences(reference.raw));
-    expect(statuses(batched.raw)).toEqual(statuses(reference.raw));
+    expect(occurrences(batched.raw)).toEqual(expected.rows);
+    expect(statuses(batched.raw)).toEqual(expected.states);
     expect(statuses(batched.raw)).toContainEqual({ id: 'settled', status: 'completed' });
     expect(statuses(batched.raw)).toContainEqual({ id: 'installment', status: 'active' });
   });

@@ -1,14 +1,19 @@
 import { and, asc, desc, eq, gt, inArray, like, ne, sql } from 'drizzle-orm';
 import { nanoid } from 'nanoid';
-import { type IDatabase, getActiveSchema, runTransaction } from '@/db';
+import { type DbTransaction, type IDatabase, getActiveSchema, runTransaction } from '@/db';
 import type { recurringOccurrences } from '@/db/schema';
 import { logAuditEvent } from '@/lib/audit-log';
 import { CacheKeys, CacheTags, hashFilters, invalidateTags } from '@/lib/cache';
 import { cacheOrFetch } from '@/lib/cache/cache-or-fetch';
 import { type PerfCollector, trackQuery } from '@/lib/perf';
+import { getCurrentDateISO } from '@/lib/utils/date';
 import { assertCategoriesAllowed } from '@/lib/token-write-limits';
 import { parse } from 'valibot';
-import type { RecurringTemplate, RecurringTemplateOutput } from '@/lib/types/recurring';
+import type {
+  RecurringTemplate,
+  RecurringTemplateOutput,
+  ResumedRecurringTemplateOutput,
+} from '@/lib/types/recurring';
 import {
   createRecurringTemplateSchema,
   updateRecurringTemplateSchema,
@@ -23,7 +28,10 @@ import {
   editedSchedule,
   nextNumber,
   numberRefusal,
+  paymentOutlook,
+  planAfterPause,
   type PaymentHistory,
+  type PaymentPlan,
   type PaymentSchedule,
   type SavedPlan,
 } from '@/lib/recurring/next-payment';
@@ -472,19 +480,20 @@ export class RecurringTemplateService {
       }
     }
 
-    const scheduleEdit: Partial<PaymentSchedule> = Object.fromEntries(
-      SCHEDULE_FIELDS.filter(
-        (field) => updatePayload[field] !== undefined && updatePayload[field] !== existing[field]
-      ).map((field) => [field, updatePayload[field]])
+    const isPaused = existing.status === 'paused';
+    const sentSchedule = SCHEDULE_FIELDS.filter(
+      (field) => updatePayload[field] !== undefined && updatePayload[field] !== existing[field]
     );
-    let savedPlan: SavedPlan | null = null;
-    if (Object.keys(scheduleEdit).length > 0) {
-      savedPlan = {
-        schedule: existing as RecurringTemplate,
-        history: (await this.getPaymentHistories(workspaceId, [id])).get(id)!,
-        today: await this.workspaceMetaService.getWorkspaceToday(workspaceId),
-        isPaused: existing.status === 'paused',
-      };
+    const savedPlan =
+      isPaused || sentSchedule.length > 0
+        ? await this.getPaymentPlan(existing as RecurringTemplate)
+        : null;
+    const scheduleEdit: Partial<PaymentSchedule> = Object.fromEntries(
+      sentSchedule
+        .filter((field) => updatePayload[field] !== savedPlan?.schedule[field])
+        .map((field) => [field, updatePayload[field]])
+    );
+    if (savedPlan) {
       updatePayload.start_date = editedSchedule(savedPlan, scheduleEdit).start_date;
       this.assertNumberIsFree(savedPlan, scheduleEdit.starting_occurrence_number);
     }
@@ -527,26 +536,21 @@ export class RecurringTemplateService {
       status: existing.status,
     });
 
-    await this.db
-      .update(this.schema.recurringTemplates)
-      .set(updatePayload)
-      .where(
-        and(
-          eq(this.schema.recurringTemplates.id, id),
-          eq(this.schema.recurringTemplates.workspace_id, workspaceId)
+    runTransaction(this.db, (tx) => {
+      tx.update(this.schema.recurringTemplates)
+        .set(updatePayload)
+        .where(
+          and(
+            eq(this.schema.recurringTemplates.id, id),
+            eq(this.schema.recurringTemplates.workspace_id, workspaceId)
+          )
         )
-      );
-
-    const updated = await this.db.query.recurringTemplates.findFirst({
-      where: and(
-        eq(this.schema.recurringTemplates.id, id),
-        eq(this.schema.recurringTemplates.workspace_id, workspaceId)
-      ),
+        .run();
+      if (savedPlan && ['active', 'paused'].includes(existing.status)) {
+        const updated = { ...existing, ...updatePayload } as RecurringTemplate;
+        this.replanPendingOccurrences(tx, updated, savedPlan, scheduleEdit);
+      }
     });
-
-    if (updated && savedPlan && ['active', 'paused'].includes(updated.status)) {
-      this.replanPendingOccurrences(updated as RecurringTemplate, savedPlan, scheduleEdit);
-    }
 
     if (Object.keys(updatePayload).length > 1) {
       void logAuditEvent({
@@ -632,7 +636,7 @@ export class RecurringTemplateService {
     id: string,
     workspaceId: string,
     performedByUserId?: string
-  ): Promise<RecurringTemplateOutput> {
+  ): Promise<ResumedRecurringTemplateOutput> {
     const template = await this.findById(id, workspaceId);
     if (!template) {
       throw new RecurringServiceError(
@@ -650,26 +654,20 @@ export class RecurringTemplateService {
       );
     }
 
-    await this.db
-      .update(this.schema.recurringTemplates)
-      .set({ status: 'active', updated_at: new Date() })
-      .where(
-        and(
-          eq(this.schema.recurringTemplates.id, id),
-          eq(this.schema.recurringTemplates.workspace_id, workspaceId)
+    const plan = await this.getPaymentPlan(template);
+    const { start_date } = plan.schedule;
+    runTransaction(this.db, (tx) => {
+      tx.update(this.schema.recurringTemplates)
+        .set({ status: 'active', start_date, updated_at: new Date() })
+        .where(
+          and(
+            eq(this.schema.recurringTemplates.id, id),
+            eq(this.schema.recurringTemplates.workspace_id, workspaceId)
+          )
         )
-      );
-
-    const rawTemplate = await this.db.query.recurringTemplates.findFirst({
-      where: and(
-        eq(this.schema.recurringTemplates.id, id),
-        eq(this.schema.recurringTemplates.workspace_id, workspaceId)
-      ),
+        .run();
+      this.replanPendingOccurrences(tx, { ...template, start_date, status: 'active' }, plan, {});
     });
-
-    if (rawTemplate) {
-      await this._generateForTemplate(rawTemplate as RecurringTemplate);
-    }
 
     void logAuditEvent({
       workspaceId,
@@ -690,7 +688,11 @@ export class RecurringTemplateService {
       );
     }
 
-    return result;
+    return {
+      ...result,
+      nextPaymentDate: paymentOutlook(editedPayments(plan, {}), plan.today, false).next,
+      missedWhilePaused: plan.missedWhilePaused,
+    };
   }
 
   async cancel(
@@ -1031,6 +1033,35 @@ export class RecurringTemplateService {
     return histories;
   }
 
+  async getPaymentPlans(
+    workspaceId: string,
+    templates: RecurringTemplate[]
+  ): Promise<Map<string, PaymentPlan>> {
+    const [histories, timeZone] = await Promise.all([
+      this.getPaymentHistories(
+        workspaceId,
+        templates.map(({ id }) => id)
+      ),
+      this.workspaceMetaService.getTimezone(workspaceId),
+    ]);
+    const today = getCurrentDateISO(timeZone);
+    return new Map(
+      templates.map((template) => {
+        const plan = { schedule: template, history: histories.get(template.id)!, today };
+        return [
+          template.id,
+          template.status === 'paused'
+            ? planAfterPause(plan, getCurrentDateISO(timeZone, new Date(template.updated_at)))
+            : { ...plan, missedWhilePaused: 0 },
+        ];
+      })
+    );
+  }
+
+  private async getPaymentPlan(template: RecurringTemplate): Promise<PaymentPlan> {
+    return (await this.getPaymentPlans(template.workspace_id, [template])).get(template.id)!;
+  }
+
   private assertNumberIsFree({ schedule, history }: SavedPlan, startingNumber?: number): void {
     if (startingNumber === undefined) return;
     const moved = startingNumber - schedule.starting_occurrence_number;
@@ -1039,25 +1070,18 @@ export class RecurringTemplateService {
   }
 
   private replanPendingOccurrences(
+    tx: DbTransaction,
     template: RecurringTemplate,
     saved: SavedPlan,
     edit: Partial<PaymentSchedule>
   ): void {
     const occurrences = this.schema.recurringOccurrences;
-    const ofTemplate = and(
-      eq(occurrences.template_id, template.id),
-      eq(occurrences.workspace_id, template.workspace_id)
-    );
     const lookaheadEnd = occurrenceLookaheadEnd(saved.today);
     const planThroughNumber = saved.history.doneOrSkippedNumbers.at(-1) ?? 0;
-    const lastPlanned = saved.history.openWithOverdue.at(-1)?.number ?? 0;
-    const moved = template.starting_occurrence_number - saved.schedule.starting_occurrence_number;
-    const isPaused = template.status === 'paused';
     const rows: Array<typeof recurringOccurrences.$inferInsert> = [];
     let exhausted = true;
     for (const { number, dueDate } of editedPayments(saved, edit)) {
-      const isLater = dueDate > lookaheadEnd || (isPaused && number > lastPlanned + moved);
-      if (rows.length > 0 && isLater && number > planThroughNumber) {
+      if (rows.length > 0 && dueDate > lookaheadEnd && number > planThroughNumber) {
         exhausted = false;
         break;
       }
@@ -1065,66 +1089,34 @@ export class RecurringTemplateService {
     }
     const settled = template.status === 'active' && isSettled({ rows, exhausted }, false);
 
-    runTransaction(this.db, (tx) => {
-      tx.delete(occurrences)
-        .where(and(ofTemplate, eq(occurrences.status, 'pending')))
-        .run();
-      for (let i = 0; i < rows.length; i += OCCURRENCE_INSERT_CHUNK) {
-        tx.insert(occurrences)
-          .values(rows.slice(i, i + OCCURRENCE_INSERT_CHUNK))
-          .onConflictDoNothing()
-          .run();
-      }
-      if (settled) {
-        tx.update(this.schema.recurringTemplates)
-          .set({ status: 'completed', updated_at: new Date() })
-          .where(eq(this.schema.recurringTemplates.id, template.id))
-          .run();
-      }
-    });
-  }
-
-  private async _generateForTemplate(template: RecurringTemplate) {
-    if (template.status !== 'active') {
-      return { created: 0, completedTransition: false };
-    }
-
-    const latestOccurrence = await this.db.query.recurringOccurrences.findFirst({
-      where: and(
-        eq(this.schema.recurringOccurrences.template_id, template.id),
-        eq(this.schema.recurringOccurrences.workspace_id, template.workspace_id)
-      ),
-      orderBy: [desc(this.schema.recurringOccurrences.occurrence_number)],
-    });
-
-    const { rows, exhausted } = this.planOccurrences(
-      template,
-      latestOccurrence ? latestOccurrence.occurrence_number : null,
-      await this.workspaceMetaService.getWorkspaceToday(template.workspace_id)
+    const dates = new Map(rows.map((row) => [row.occurrence_number, row.due_date]));
+    const isPending = and(
+      eq(occurrences.template_id, template.id),
+      eq(occurrences.workspace_id, template.workspace_id),
+      eq(occurrences.status, 'pending')
     );
-
-    if (rows.length > 0) {
-      await this.db.insert(this.schema.recurringOccurrences).values(rows).onConflictDoNothing();
+    const staleNumbers = tx.query.recurringOccurrences
+      .findMany({ where: isPending, columns: { occurrence_number: true, due_date: true } })
+      .sync()
+      .filter((row) => dates.get(row.occurrence_number) !== row.due_date)
+      .map((row) => row.occurrence_number);
+    for (let i = 0; i < staleNumbers.length; i += OCCURRENCE_INSERT_CHUNK) {
+      const chunk = staleNumbers.slice(i, i + OCCURRENCE_INSERT_CHUNK);
+      tx.delete(occurrences)
+        .where(and(isPending, inArray(occurrences.occurrence_number, chunk)))
+        .run();
     }
-
-    const pendingOccurrence = await this.db.query.recurringOccurrences.findFirst({
-      where: and(
-        eq(this.schema.recurringOccurrences.template_id, template.id),
-        eq(this.schema.recurringOccurrences.workspace_id, template.workspace_id),
-        eq(this.schema.recurringOccurrences.status, 'pending')
-      ),
-      columns: { id: true },
-    });
-
-    let completedTransition = false;
-    if (isSettled({ rows, exhausted }, pendingOccurrence !== undefined)) {
-      await this.db
-        .update(this.schema.recurringTemplates)
+    for (let i = 0; i < rows.length; i += OCCURRENCE_INSERT_CHUNK) {
+      tx.insert(occurrences)
+        .values(rows.slice(i, i + OCCURRENCE_INSERT_CHUNK))
+        .onConflictDoNothing()
+        .run();
+    }
+    if (settled) {
+      tx.update(this.schema.recurringTemplates)
         .set({ status: 'completed', updated_at: new Date() })
-        .where(eq(this.schema.recurringTemplates.id, template.id));
-      completedTransition = true;
+        .where(eq(this.schema.recurringTemplates.id, template.id))
+        .run();
     }
-
-    return { created: rows.length, completedTransition };
   }
 }

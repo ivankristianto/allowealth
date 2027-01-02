@@ -37,7 +37,10 @@ export interface SavedPlan {
   schedule: PaymentSchedule;
   history: PaymentHistory;
   today: string;
-  isPaused: boolean;
+}
+
+export interface PaymentPlan extends SavedPlan {
+  missedWhilePaused: number;
 }
 
 const COUNTED_PAYMENTS = 1200;
@@ -58,12 +61,14 @@ function keepsItsOwnDate({ history, today }: SavedPlan, { number, dueDate }: Pla
   return dueDate < today || number < (lastSettled(history) ?? 0);
 }
 
+function firstUnplannedNumber({ schedule, history }: SavedPlan): number {
+  const last = Math.max(history.openWithOverdue.at(-1)?.number ?? 0, lastSettled(history) ?? 0);
+  return last > 0 ? last + 1 : schedule.starting_occurrence_number;
+}
+
 export function upcomingNumber(plan: SavedPlan): number {
-  const { openWithOverdue } = plan.history;
-  const upcoming = openWithOverdue.find((payment) => !keepsItsOwnDate(plan, payment));
-  if (upcoming) return upcoming.number;
-  const last = Math.max(openWithOverdue.at(-1)?.number ?? 0, lastSettled(plan.history) ?? 0);
-  return last > 0 ? last + 1 : plan.schedule.starting_occurrence_number;
+  const upcoming = plan.history.openWithOverdue.find((payment) => !keepsItsOwnDate(plan, payment));
+  return upcoming?.number ?? firstUnplannedNumber(plan);
 }
 
 export function dueDateOfNumber(schedule: PaymentSchedule, number: number): string {
@@ -107,9 +112,7 @@ function isMissed(plan: SavedPlan): boolean {
   const isOpen = plan.history.openWithOverdue.some(({ number }) => number === upcoming);
   const isNew =
     plan.history.openWithOverdue.length + plan.history.doneOrSkippedNumbers.length === 0;
-  return (
-    !plan.isPaused && !isNew && !isOpen && dueDateOfNumber(plan.schedule, upcoming) < plan.today
-  );
+  return !isNew && !isOpen && dueDateOfNumber(plan.schedule, upcoming) < plan.today;
 }
 
 function firstDateOfNewRhythm(plan: SavedPlan, edited: PaymentSchedule): string {
@@ -169,6 +172,65 @@ export function newPayments(schedule: PaymentSchedule): Generator<PlannedPayment
   return paymentsFrom(schedule, schedule.starting_occurrence_number);
 }
 
+function takeUntil(
+  payments: Iterable<PlannedPayment>,
+  isReached: (payment: PlannedPayment) => boolean
+): PlannedPayment[] {
+  const taken: PlannedPayment[] = [];
+  for (const payment of payments) {
+    if (isReached(payment)) break;
+    taken.push(payment);
+  }
+  return taken;
+}
+
+function continuedFromToday(plan: SavedPlan, moving: number[], later: PlannedPayment[]) {
+  const { schedule, today } = plan;
+  const withoutEnd = { ...schedule, total_occurrences: null, end_date: null };
+  const firstNumberAfter = Math.max(firstUnplannedNumber(plan), moving.at(-1)! + 1);
+  const dates = later.map(({ dueDate }) => dueDate);
+  for (const { dueDate } of paymentsFrom(withoutEnd, firstUnplannedNumber(plan))) {
+    if (dates.length > moving.length) break;
+    if (dueDate >= today) dates.push(dueDate);
+  }
+  const dateAfter = dates[moving.length];
+  if (dateAfter === undefined) return null;
+  const stepsBefore = firstNumberAfter - schedule.starting_occurrence_number;
+  return {
+    schedule: { ...schedule, start_date: startDateFor(dateAfter, stepsBefore, schedule) },
+    upcoming: moving
+      .map((number, index) => ({ number, dueDate: dates[index]! }))
+      .filter(({ number, dueDate }) => shouldGenerateOccurrence(schedule, number, dueDate)),
+  };
+}
+
+export function planAfterPause(plan: SavedPlan, pausedOn: string): PaymentPlan {
+  const { schedule, history, today } = plan;
+  const unplanned = takeUntil(
+    paymentsFrom(schedule, firstUnplannedNumber(plan)),
+    ({ dueDate }) => dueDate >= today
+  );
+  const open = [...history.openWithOverdue, ...unplanned];
+  const kept = open.filter(({ dueDate }) => dueDate < pausedOn);
+  const missed = open.filter(({ dueDate }) => dueDate >= pausedOn && dueDate < today);
+  const later = open.filter(({ dueDate }) => dueDate >= today);
+  const unchanged = {
+    ...plan,
+    history: { ...history, openWithOverdue: [...kept, ...later] },
+    missedWhilePaused: 0,
+  };
+  if (missed.length === 0) return unchanged;
+  const moving = [...missed, ...later].map(({ number }) => number).sort((a, b) => a - b);
+  const resumed = continuedFromToday(plan, moving, later);
+  if (resumed === null) return unchanged;
+  return {
+    today,
+    schedule: resumed.schedule,
+    history: { ...history, openWithOverdue: [...kept, ...resumed.upcoming] },
+    missedWhilePaused: missed.length,
+  };
+}
+
 function onNewDay(dueDate: string, saved: PaymentSchedule, edited: PaymentSchedule): string {
   const wasOnSavedDay = calculateDueDate(dueDate, saved.day_of_month, 0) === dueDate;
   const isMonthly = saved.frequency === 'monthly' && edited.frequency === 'monthly';
@@ -202,8 +264,7 @@ export function* editedPayments(
     const wasThere =
       openDate !== undefined &&
       (startMoved || monthOfDate(openDate) === monthOfDate(payment.dueDate));
-    if (settled.has(payment.number) || (!plan.isPaused && payment.dueDate < today && !wasThere))
-      continue;
+    if (settled.has(payment.number) || (payment.dueDate < today && !wasThere)) continue;
     yield payment;
   }
 }
