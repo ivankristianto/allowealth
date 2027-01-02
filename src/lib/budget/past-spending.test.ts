@@ -32,6 +32,14 @@ describe('getPastSpendingChoices', () => {
     ]);
   });
 
+  it('leaves out a month that cannot be a budget but still averages it', () => {
+    const refunded = [{ year: 2031, month: 1, byCategory: { food: '-25' } }, months[1]!];
+    expect(getPastSpendingChoices(refunded, 'food', 'USD').map(({ amount }) => amount)).toEqual([
+      '35',
+      '95',
+    ]);
+  });
+
   it('offers nothing without history', () => {
     expect(getPastSpendingChoices([], 'food', 'USD')).toEqual([]);
   });

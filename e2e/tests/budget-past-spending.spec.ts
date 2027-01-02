@@ -101,15 +101,22 @@ test('a refused save keeps the popover and the typed amount', async ({ page }) =
   const { name } = await seedCategoryWithHistory(page);
   await page.goto('/budget');
   await page.route('**/api/budgets/*', (route) =>
-    route.fulfill({ status: 400, json: { message: 'That amount is too large' } })
+    route.fulfill({
+      status: 409,
+      json: { success: false, error: { message: 'This budget changed elsewhere' } },
+    })
   );
   await page.getByRole('button', { name: `Edit ${name}` }).click();
   const field = page.getByRole('textbox', { name: `${name} budget` });
   await field.fill('123456');
   await field.press('Enter');
-  await expectReadable(popover(page).getByText('That amount is too large'));
+  await expectReadable(popover(page).getByText('This budget changed elsewhere'));
   await expect(field).toHaveValue('123.456');
   await expect(popover(page).getByRole('button', { name: 'Save' })).toBeEnabled();
+
+  await field.fill('9'.repeat(16));
+  await field.press('Enter');
+  await expectReadable(popover(page).getByText('Use 15 digits or fewer.'));
 });
 
 test('the table column and the category panel show the same past spending', async ({ page }) => {

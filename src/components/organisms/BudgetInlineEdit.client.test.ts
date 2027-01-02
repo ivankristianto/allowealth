@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
 
 let validateBudgetAmount: typeof import('./BudgetInlineEdit.client').validateBudgetAmount;
 let matchesAmount: typeof import('./BudgetInlineEdit.client').matchesAmount;
+let refusalReason: typeof import('./BudgetInlineEdit.client').refusalReason;
 const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
 
 beforeAll(async () => {
@@ -16,7 +17,8 @@ beforeAll(async () => {
     },
   });
 
-  ({ matchesAmount, validateBudgetAmount } = await import('./BudgetInlineEdit.client'));
+  ({ matchesAmount, refusalReason, validateBudgetAmount } =
+    await import('./BudgetInlineEdit.client'));
 });
 
 // A plain value redefinition is read-only, which breaks later files that assign globalThis.document.
@@ -69,6 +71,32 @@ describe('validateBudgetAmount', () => {
       valid: false,
       error: 'Type the amount in numbers.',
     });
+  });
+});
+
+describe('validateBudgetAmount length', () => {
+  it('stops at the digits the server stores', () => {
+    expect(validateBudgetAmount('9'.repeat(15) + '.75')).toEqual({ valid: true });
+    expect(validateBudgetAmount('9'.repeat(16))).toEqual({
+      valid: false,
+      error: 'Use 15 digits or fewer.',
+    });
+  });
+});
+
+describe('refusalReason', () => {
+  it('reads the reason from an API refusal', async () => {
+    const { errorResponse } = await import('@/lib/api-utils');
+    const details = [{ message: 'Too precise' }];
+    const validation = errorResponse('Validation failed', 400, 'VALIDATION_ERROR', details);
+    expect(refusalReason(await validation.json())).toBe('Too precise');
+    expect(refusalReason(await errorResponse('Budget not found', 404).json())).toBe(
+      'Budget not found'
+    );
+  });
+
+  it('has an answer when the server gives none', () => {
+    expect(refusalReason(null)).toBe('The budget was not saved. Try again.');
   });
 });
 

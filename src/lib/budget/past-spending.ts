@@ -1,6 +1,6 @@
 import type { Currency } from '@/lib/constants/currency';
 import { getMonthName } from '@/lib/utils/date';
-import { decimalAverage } from '@/lib/utils/decimal';
+import { decimalAverage, decimalIsNegative } from '@/lib/utils/decimal';
 import type { PastMonthSpending } from '@/services/budget.service';
 import { formatBudgetMoney } from './ledger';
 
@@ -31,7 +31,9 @@ export function getPastSpendingChoices(
       ),
     });
   }
-  return choices.map((choice) => ({ ...choice, text: formatBudgetMoney(choice.amount, currency) }));
+  return choices
+    .filter(({ amount }) => !decimalIsNegative(amount))
+    .map((choice) => ({ ...choice, text: formatBudgetMoney(choice.amount, currency) }));
 }
 
 export function getLastMonthSpending(

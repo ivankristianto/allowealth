@@ -12,6 +12,8 @@ import { readViewport } from '@/lib/ui/popover.client';
 
 const TRIGGER_GAP = 4;
 const VIEWPORT_MARGIN = 8;
+const MAX_WHOLE_DIGITS = 15;
+const SAVE_FAILED = 'The budget was not saved. Try again.';
 const PAST_SPENDING_HINT = 'What you spent before. Press one to use it.';
 const NO_HISTORY_HINT = 'There is no spending from earlier months to show yet.';
 
@@ -34,7 +36,16 @@ export function validateBudgetAmount(value: string): { valid: boolean; error?: s
   const amount = Number(value);
   if (isNaN(amount)) return { valid: false, error: 'Type the amount in numbers.' };
   if (amount < 0) return { valid: false, error: 'The amount must be 0 or more.' };
+  if (value.trim().split('.')[0]!.length > MAX_WHOLE_DIGITS) {
+    return { valid: false, error: `Use ${MAX_WHOLE_DIGITS} digits or fewer.` };
+  }
   return { valid: true };
+}
+
+export function refusalReason(body: unknown): string {
+  const error = (body as { error?: { message?: string; details?: { message?: string }[] } } | null)
+    ?.error;
+  return error?.details?.[0]?.message || error?.message || SAVE_FAILED;
 }
 
 export function matchesAmount(typed: string, amount: string): boolean {
@@ -237,11 +248,10 @@ async function save(edit: ActiveEdit): Promise<void> {
       body: JSON.stringify({ budget_amount: amount }),
     });
     if (!response.ok) {
-      const { message } = (await response.json().catch(() => ({}))) as { message?: string };
-      throw new Error(message || 'Failed to update budget');
+      throw new Error(refusalReason(await response.json().catch(() => null)));
     }
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to update budget';
+    const message = err instanceof Error ? err.message : SAVE_FAILED;
     if (activeEdit !== edit) {
       addToast(message, 'error');
       return;
